@@ -1378,6 +1378,7 @@ function syncEnqueteFilterOptions() {
             changed = true;
         }
         select.hidden = true;
+        delete select.dataset.signature;
         if (select.innerHTML !== '') select.innerHTML = '';
         return changed;
     }
@@ -2104,6 +2105,8 @@ function clusterColorIndex(label) {
         const targetKey = groupKey(label);
         const idx = vals.findIndex(v => groupKey(v) === targetKey);
         if (idx >= 0) return idx;
+        const catalogIdx = groupCatalog(state.nodes).findIndex(v => groupKey(v) === targetKey);
+        if (catalogIdx >= 0) return catalogIdx;
     } else if (state.colorBy === 'lieu') {
         const target = label.toLocaleLowerCase('fr');
         const idx = vals.findIndex(v => String(v).toLocaleLowerCase('fr') === target);
@@ -2210,7 +2213,11 @@ function updateVisibility() {
         .style('pointer-events', d => curveIsVisible(d) ? 'stroke' : 'none');
     renderClusterHulls();
     updateCurveControls();
-    if (state.panelId) highlightConnected(state.panelId);
+    if (state.panelId) {
+        const openNode = state.nodes.find(item => item.id === state.panelId);
+        if (openNode) syncPanelNetworkTools(openNode);
+        highlightConnected(state.panelId);
+    }
 }
 
 // ── Detail panel ───────────────────────────────────────────────
@@ -2746,6 +2753,7 @@ async function openPanel(d, { origin = false, addRelation = false, preselectTarg
         // Le bureau se resserre à côté du dossier au lieu d'être recouvert.
         document.body.classList.add('pnj-panel-open');
         if (opening) document.getElementById('pnj-detail-title')?.focus();
+        renderPanelPrivateBody();
         syncPanelNetworkTools(d);
         highlightConnected(d.id);
     };
