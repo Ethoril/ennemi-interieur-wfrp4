@@ -124,6 +124,7 @@ const ASSETS_LOCAUX = [
   './js/pnj-notes-template.js',
   './js/pnj-enquetes-bridge.js',
   './js/pnj-graph-hulls.js',
+  './js/pnj-graph-analysis.js',
   './js/protected-images.js',
   './js/protected-image-scope.js',
   './js/storage-reference.js',

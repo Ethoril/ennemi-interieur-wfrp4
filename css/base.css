@@ -2070,7 +2070,23 @@ strong {
   white-space: nowrap;
 }
 .pnj-group-filter-drawer > summary::-webkit-details-marker { display: none; }
-.pnj-group-filter-count { color: var(--gold); font-variant-numeric: tabular-nums; }
+.pnj-group-filter-count,
+.pnj-rel-filter-count { color: var(--gold); font-variant-numeric: tabular-nums; }
+.rel-type-option {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 20px;
+  font-size: .75rem;
+  color: var(--text-primary);
+  cursor: pointer;
+}
+.rel-type-option input {
+  accent-color: var(--gold);
+  cursor: pointer;
+}
 .pnj-group-filter-drawer[open] > .filter-group {
   position: relative;
   display: flex;
@@ -2335,6 +2351,11 @@ strong {
 
 .pnj-node--hidden-mj .node-card {
   stroke-dasharray: 5 3;
+}
+
+.pnj-node--path-active .node-card {
+  stroke: var(--gold-bright);
+  stroke-width: 4.5px;
 }
 
 .secret-mj-disc {
@@ -2665,6 +2686,116 @@ strong {
 .pnj-private-panel-actions {
   display: flex;
   justify-content: flex-end;
+}
+
+.pnj-network-tools {
+  margin-top: var(--space-md);
+  padding-top: var(--space-sm);
+  border-top: 1px dashed var(--border-subtle);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+}
+
+.pnj-depth-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-sm);
+  flex-wrap: wrap;
+}
+
+.pnj-network-label {
+  font-family: var(--font-heading);
+  font-size: 0.72rem;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.pnj-depth-toggle {
+  display: inline-flex;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+}
+
+.pnj-depth-btn {
+  background: transparent;
+  border: none;
+  color: var(--text-secondary);
+  cursor: pointer;
+  font-size: 0.76rem;
+  padding: 4px 10px;
+  transition: var(--transition-fast);
+  transition-property: color, background-color;
+}
+
+.pnj-depth-btn:not(:last-child) {
+  border-right: 1px solid var(--border-subtle);
+}
+
+.pnj-depth-btn.active {
+  background: rgba(201, 168, 76, 0.16);
+  color: var(--gold);
+}
+
+.pnj-path-finder {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.pnj-path-finder input,
+.pnj-path-finder select {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  color: var(--text-primary);
+  font-family: inherit;
+  font-size: 0.82rem;
+  padding: 5px 8px;
+  width: 100%;
+}
+
+.pnj-path-result {
+  padding: 8px;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  background: var(--bg-card);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.pnj-path-chain {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.82rem;
+}
+
+.pnj-path-node-btn {
+  background: rgba(201, 168, 76, 0.12);
+  border: 1px solid var(--border-gold);
+  border-radius: var(--radius-sm);
+  color: var(--gold-bright);
+  cursor: pointer;
+  font-size: 0.78rem;
+  font-weight: 600;
+  padding: 2px 7px;
+}
+
+.pnj-path-sep {
+  color: var(--text-secondary);
+  font-size: 0.75rem;
+}
+
+.pnj-path-empty {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  margin: 0;
 }
 
 /* Pas de filet ici : la section qui suit (description ou relations, toujours

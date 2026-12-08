@@ -364,6 +364,21 @@
   stroke-opacity: 0.55;
 }
 
+[data-theme="parchment"] .pnj-depth-btn.active {
+  background: rgba(122, 92, 16, 0.14);
+  color: var(--gold);
+}
+
+[data-theme="parchment"] .pnj-path-result {
+  background: var(--node-paper);
+  border-color: var(--border-gold);
+}
+
+[data-theme="parchment"] .pnj-path-node-btn {
+  background: rgba(122, 92, 16, 0.1);
+  color: var(--gold);
+}
+
 /* Les badges de statut suivent les jetons --statut-* de ce thème pour la
    bordure et le lavis ; le texte reste brun foncé : sur une ligne rayée ou
    survolée du tableau, la couleur de statut tombait à 3,3-4,6:1. */

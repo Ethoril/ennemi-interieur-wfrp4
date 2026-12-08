@@ -23,6 +23,7 @@ import { anchorToTrigger } from './modal-origin.js';
 import { insertNotesTemplate } from './pnj-notes-template.js';
 import { createPnjEnquetesBridge, enquetesForPnj, pnjIdsForEnquete, availableEnquetesList } from './pnj-enquetes-bridge.js';
 import { computeClusterHulls } from './pnj-graph-hulls.js';
+import { collectRelationTypes, isRelationTypeActive, neighborhoodNetwork, shortestPathBetween, relationTypeKey } from './pnj-graph-analysis.js';
 
 // ── Constants ──────────────────────────────────────────────────
 const STATUT_COLOR   = { 'allié': 'var(--statut-allie, #4caf7d)', 'ennemi': 'var(--statut-ennemi, #c94c4c)', 'neutre': 'var(--statut-neutre, #8a8a9a)' };
@@ -61,8 +62,13 @@ const state = {
     isAdmin: false,
     nodes: [], links: [],
     active: { statut: new Set(), vivant: new Set(), lieu: new Set(), groupe: new Set() },
+    hiddenRelTypes: new Set(),
     enqueteFilterId: '',
     enqueteBridge: { authenticated: false, ready: false, session: null, records: [] },
+    networkDepth: 1,
+    pathTargetId: '',
+    pathSearchQ: '',
+    activePath: null,
     searchQ: '',
     nodeSel: null, linkSel: null, linkLabelSel: null, hullsG: null, simulation: null,
     colorBy: 'statut', dimColorMap: null, showHulls: false,
@@ -116,6 +122,7 @@ let _pnjModalReturn = null;
 // Signature des pastilles de filtre rendues : une émission qui ne change ni
 // les valeurs ni les libellés ne doit pas les recréer (focus, région live).
 let _filterSignature = null;
+let _relFilterSignature = null;
 // Fiche affichée : le rendu temps réel rappelle openPanel() à chaque émission,
 // on ne réécrit le panneau que si son HTML a changé.
 let _panelHtml = '';
@@ -463,6 +470,7 @@ function handleAuth(user, isAdmin) {
             state.links = [];
             state.searchQ = '';
             Object.values(state.active).forEach(values => values.clear());
+            state.hiddenRelTypes.clear();
             state.enqueteFilterId = '';
             resetPnjView();
         }
@@ -1291,10 +1299,66 @@ function clearFilterGroups() {
 
 function clearFilters() {
     clearFilterGroups();
+    _relFilterSignature = null;
+    state.hiddenRelTypes.clear();
+    const relDrawer = document.getElementById('pnj-rel-filter-drawer');
+    const relGroup = document.getElementById('filter-rel-type');
+    if (relDrawer) relDrawer.hidden = true;
+    if (relGroup) { relGroup.innerHTML = ''; relGroup.hidden = true; }
     state.enqueteFilterId = '';
     syncEnqueteFilterOptions();
     setFilterCount('Aucun filtre');
     graphDisplay?.updateGroups({ availableCount: 0, selectedCount: 0 });
+}
+
+function buildRelTypeFilters() {
+    const drawer = document.getElementById('pnj-rel-filter-drawer');
+    const container = document.getElementById('filter-rel-type');
+    if (!drawer || !container) return;
+    const types = collectRelationTypes(state.links);
+    const allowedKeys = new Set(types.map(relationTypeKey));
+    for (const hiddenKey of state.hiddenRelTypes) {
+        if (!allowedKeys.has(hiddenKey)) state.hiddenRelTypes.delete(hiddenKey);
+    }
+    drawer.hidden = !types.length;
+    container.hidden = !types.length;
+    if (!types.length) {
+        _relFilterSignature = null;
+        if (container.innerHTML !== '') container.innerHTML = '';
+        return;
+    }
+    const signature = JSON.stringify(types);
+    if (signature === _relFilterSignature) {
+        container.querySelectorAll('input[type="checkbox"]').forEach(cb => {
+            cb.checked = !state.hiddenRelTypes.has(cb.value);
+        });
+        return;
+    }
+    _relFilterSignature = signature;
+    container.innerHTML = '';
+    types.forEach(label => {
+        const key = relationTypeKey(label);
+        const option = document.createElement('label');
+        option.className = 'rel-type-option';
+        const cb = document.createElement('input');
+        cb.type = 'checkbox';
+        cb.value = key;
+        cb.checked = !state.hiddenRelTypes.has(key);
+        cb.addEventListener('change', () => {
+            if (cb.checked) state.hiddenRelTypes.delete(key);
+            else state.hiddenRelTypes.add(key);
+            updateFilterBadge();
+            updateVisibility();
+            if (state.panelId) {
+                const node = state.nodes.find(item => item.id === state.panelId);
+                if (node) syncPanelNetworkTools(node);
+            }
+        });
+        const span = document.createElement('span');
+        span.textContent = label;
+        option.append(cb, span);
+        container.appendChild(option);
+    });
 }
 
 function syncEnqueteFilterOptions() {
@@ -1408,6 +1472,7 @@ function buildFilters() {
                 btn.setAttribute('aria-pressed', String(on));
             });
         });
+        buildRelTypeFilters();
         updateFilterBadge();
         return;
     }
@@ -1444,6 +1509,7 @@ function buildFilters() {
             el.appendChild(btn);
         });
     });
+    buildRelTypeFilters();
     updateFilterBadge();
     if (focusedDim === undefined) return;
     // Pastille équivalente, sinon premier bouton du même groupe, sinon la recherche.
@@ -1455,9 +1521,16 @@ function buildFilters() {
 
 function updateFilterBadge() {
     const activeCount = Object.values(state.active).reduce((count, values) => count + values.size, 0)
+        + state.hiddenRelTypes.size
         + (state.enqueteFilterId ? 1 : 0);
     setFilterCount(activeCount ? `${activeCount} filtre${activeCount > 1 ? 's' : ''}` : 'Aucun filtre');
     graphDisplay?.updateGroups({ availableCount: groupCatalog(state.nodes).length, selectedCount: state.active.groupe.size });
+    const relCount = document.querySelector('#pnj-rel-filter-drawer .pnj-rel-filter-count');
+    if (relCount) {
+        const hiddenCount = state.hiddenRelTypes.size;
+        relCount.dataset.hiddenCount = String(hiddenCount);
+        relCount.textContent = hiddenCount ? `${hiddenCount} masqué${hiddenCount > 1 ? 's' : ''}` : '';
+    }
 }
 
 function graphPositionStatus(message, kind = '') {
@@ -1570,7 +1643,15 @@ function curveRelationName(link) {
 function curveIsVisible(link) {
     const source = state.nodes.find(node => node.id === (link.source?.id ?? link.source));
     const target = state.nodes.find(node => node.id === (link.target?.id ?? link.cible ?? link.target));
-    return Boolean(source && target && isVisible(source) && isVisible(target));
+    return Boolean(source && target && isVisible(source) && isVisible(target) && isRelationTypeActive(link, state.hiddenRelTypes));
+}
+
+function visibleLinksForAnalysis() {
+    const visIds = new Set(state.nodes.filter(isVisible).map(d => d.id));
+    return state.links.filter(link => {
+        const [s, t] = linkEnds(link);
+        return visIds.has(s) && visIds.has(t) && isRelationTypeActive(link, state.hiddenRelTypes);
+    });
 }
 
 function curveStatus(message, kind = '') {
@@ -2099,17 +2180,21 @@ function updateVisibility() {
     state.linkSel?.style('opacity', d => {
         // d.source/.target peuvent être soit un id (string) soit l'objet node après simulation
         const s = d.source.id ?? d.source, t = d.target.id ?? d.target;
-        return visIds.has(s) && visIds.has(t) ? 0.6 : 0.04;
+        return visIds.has(s) && visIds.has(t) && isRelationTypeActive(d, state.hiddenRelTypes) ? 0.6 : 0.04;
+    }).style('pointer-events', d => {
+        const s = d.source.id ?? d.source, t = d.target.id ?? d.target;
+        return visIds.has(s) && visIds.has(t) && isRelationTypeActive(d, state.hiddenRelTypes) ? null : 'none';
     });
     state.linkLabelSel?.style('opacity', d => {
         const s = d.source.id ?? d.source, t = d.target.id ?? d.target;
-        return visIds.has(s) && visIds.has(t) ? 0.7 : 0;
+        return visIds.has(s) && visIds.has(t) && isRelationTypeActive(d, state.hiddenRelTypes) ? 0.7 : 0;
     });
     state.linkHitSel?.attr('tabindex', d => curveIsVisible(d) ? 0 : -1)
         .attr('aria-hidden', d => curveIsVisible(d) ? null : 'true')
         .style('pointer-events', d => curveIsVisible(d) ? 'stroke' : 'none');
     renderClusterHulls();
     updateCurveControls();
+    if (state.panelId) highlightConnected(state.panelId);
 }
 
 // ── Detail panel ───────────────────────────────────────────────
@@ -2286,6 +2371,69 @@ function buildEnquetesSectionHtml(d, panelRole) {
     </div>`;
 }
 
+function syncPanelNetworkTools(d) {
+    if (!d || state.panelId !== d.id) return;
+    document.querySelectorAll('#pnj-detail .pnj-depth-btn').forEach(btn => {
+        const on = Number(btn.dataset.depth) === state.networkDepth;
+        btn.classList.toggle('active', on);
+        btn.setAttribute('aria-pressed', String(on));
+    });
+    const searchInput = document.getElementById('pnj-path-search');
+    if (searchInput && searchInput.value !== state.pathSearchQ) searchInput.value = state.pathSearchQ;
+    const targetSelect = document.getElementById('pnj-path-target');
+    if (targetSelect) {
+        const q = stripAccents(state.pathSearchQ.trim().toLowerCase());
+        const candidates = state.nodes
+            .filter(n => n.id !== d.id && isVisible(n) && (
+                n.id === state.pathTargetId
+                || !q
+                || stripAccents((n.nom || '').toLowerCase()).includes(q)
+            ))
+            .sort((a, b) => (a.nom || '').localeCompare(b.nom || '', 'fr', { sensitivity: 'base' }));
+        const sig = JSON.stringify([d.id, state.pathTargetId, candidates.map(c => [c.id, c.nom || ''])]);
+        if (targetSelect.dataset.signature !== sig) {
+            targetSelect.dataset.signature = sig;
+            targetSelect.innerHTML = '<option value="">— Choisir un PNJ —</option>'
+                + candidates.map(n => `<option value="${esc(n.id)}">${esc(n.nom || '?')}</option>`).join('');
+        }
+        targetSelect.value = candidates.some(c => c.id === state.pathTargetId) ? state.pathTargetId : '';
+        if (state.pathTargetId && targetSelect.value !== state.pathTargetId) {
+            state.pathTargetId = '';
+            state.activePath = null;
+        }
+    }
+    const resultEl = document.getElementById('pnj-path-result');
+    if (!resultEl) return;
+    if (!state.pathTargetId) {
+        state.activePath = null;
+        resultEl.innerHTML = '';
+        resultEl.hidden = true;
+        return;
+    }
+    const analysisLinks = visibleLinksForAnalysis();
+    const path = shortestPathBetween(d.id, state.pathTargetId, analysisLinks);
+    state.activePath = path;
+    resultEl.hidden = false;
+    if (!path) {
+        resultEl.innerHTML = `<p class="pnj-path-empty">Aucun lien visible entre ces personnages.</p><button type="button" class="btn-ghost-sm" id="pnj-path-reset">Réinitialiser le chemin</button>`;
+        return;
+    }
+    const nodeById = new Map(state.nodes.map(n => [n.id, n]));
+    const linkById = new Map(analysisLinks.map(l => [l.id, l]));
+    const chain = [];
+    path.nodeIds.forEach((nodeId, idx) => {
+        const node = nodeById.get(nodeId);
+        const label = node?.nom || nodeId;
+        chain.push(`<button type="button" class="pnj-path-node-btn" data-id="${esc(nodeId)}">${esc(label)}</button>`);
+        if (idx < path.linkIds.length) {
+            const rel = linkById.get(path.linkIds[idx]);
+            const relText = rel?.label || rel?.type || 'Lié';
+            chain.push(`<span class="pnj-path-sep">→ (${esc(relText)}) →</span>`);
+        }
+    });
+    resultEl.innerHTML = `<div class="pnj-path-chain">${chain.join(' ')}</div><button type="button" class="btn-ghost-sm" id="pnj-path-reset">Réinitialiser le chemin</button>`;
+}
+
 // `origin` : ouverture depuis le nœud ou la ligne du PNJ, où le focus reviendra.
 // Une navigation par les relations garde l'origine de la première ouverture ;
 // une ouverture sans origine (lien profond) rend le focus au nœud du PNJ.
@@ -2295,6 +2443,11 @@ async function openPanel(d, { origin = false, addRelation = false } = {}) {
     const panelRole = state.isAdmin;
     if (origin) _panelReturnId = d.id;
     else if (!document.getElementById('pnj-detail').classList.contains('open')) _panelReturnId = d.id;
+    if (_panelShownId !== d.id) {
+        state.activePath = null;
+        state.pathTargetId = '';
+        state.pathSearchQ = '';
+    }
     state.panelId = d.id;
     const panelIsCurrent = () => {
         const currentNode = state.nodes.find(node => node.id === d.id);
@@ -2395,6 +2548,21 @@ async function openPanel(d, { origin = false, addRelation = false } = {}) {
                         <button id="rel-cancel-btn" class="btn-ghost-sm">Annuler</button>
                     </div>
                 </div>` : ''}
+            <div class="pnj-network-tools">
+                <div class="pnj-depth-row">
+                    <span class="pnj-network-label">Réseau :</span>
+                    <div class="pnj-depth-toggle" role="group" aria-label="Profondeur du voisinage">
+                        <button type="button" class="pnj-depth-btn" id="pnj-depth-1" data-depth="1" aria-pressed="true">1er degré</button>
+                        <button type="button" class="pnj-depth-btn" id="pnj-depth-2" data-depth="2" aria-pressed="false">2e degré</button>
+                    </div>
+                </div>
+                <div class="pnj-path-finder">
+                    <label for="pnj-path-target" class="pnj-network-label">Relier jusqu’à…</label>
+                    <input type="search" id="pnj-path-search" placeholder="Filtrer la destination…" aria-label="Filtrer la destination du chemin" autocomplete="off">
+                    <select id="pnj-path-target" aria-label="Personnage destination du plus court chemin"></select>
+                    <div id="pnj-path-result" class="pnj-path-result" hidden></div>
+                </div>
+            </div>
         </div>`;
 
     const secretBadge = panelRole && !visiblePourJoueurs(d)
@@ -2492,6 +2660,7 @@ async function openPanel(d, { origin = false, addRelation = false } = {}) {
         // Le bureau se resserre à côté du dossier au lieu d'être recouvert.
         document.body.classList.add('pnj-panel-open');
         if (opening) document.getElementById('pnj-detail-title')?.focus();
+        syncPanelNetworkTools(d);
         highlightConnected(d.id);
     };
     const cachedClues = panelLinkedClues.id === d.id && panelLinkedClues.role === panelRole
@@ -2532,6 +2701,10 @@ function closePanel({ restoreFocus = false } = {}) {
     relationContributionActions.forEach(action => action.dispose());
     relationContributionActions = [];
     state.panelId = null;
+    state.activePath = null;
+    state.pathTargetId = '';
+    state.pathSearchQ = '';
+    state.nodeSel?.classed('pnj-node--path-active', false);
     updateVisibility();
     if (restoreFocus || focusWasInside) focusPnjOrigin(_panelReturnId);
     _panelReturnId = null;
@@ -2575,6 +2748,10 @@ function resetPnjView() {
     state.redrawCurves = null;
     state.dimColorMap = null;
     state.panelId = null;
+    state.networkDepth = 1;
+    state.pathTargetId = '';
+    state.pathSearchQ = '';
+    state.activePath = null;
     state.searchQ = '';
     clearFilters();
     document.getElementById('pnj-search').value = '';
@@ -2594,23 +2771,54 @@ function resetPnjView() {
     document.getElementById('pnj-loading').querySelector('.loading-text').textContent = 'Chargement des personnages...';
 }
 
-function highlightConnected(id) {
-    const connected = new Set([id]);
-    state.links.forEach(l => {
-        const s = l.source.id ?? l.source, t = l.target.id ?? l.target;
-        if (s === id) connected.add(t);
-        if (t === id) connected.add(s);
-    });
+function linkInSet(link, idSet) {
+    if (link?.id && idSet.has(link.id)) return true;
+    return Array.isArray(link?._curveMemberIds) && link._curveMemberIds.some(memberId => idSet.has(memberId));
+}
+
+function highlightConnected(id, depth = state.networkDepth) {
+    const analysisLinks = visibleLinksForAnalysis();
+    const hasPath = Boolean(state.activePath && state.activePath.nodeIds?.[0] === id);
+    if (hasPath) {
+        const pathNodes = new Set(state.activePath.nodeIds);
+        const pathLinks = state.activePath.memberLinkIds || new Set(state.activePath.linkIds);
+        state.nodeSel
+            ?.classed('pnj-node--path-active', d => pathNodes.has(d.id))
+            .style('opacity', d => isVisible(d) ? (pathNodes.has(d.id) ? 1 : 0.16) : 0.02);
+        state.linkSel?.style('opacity', d => {
+            const s = d.source.id ?? d.source, t = d.target.id ?? d.target;
+            const visible = isVisibleById(s) && isVisibleById(t) && isRelationTypeActive(d, state.hiddenRelTypes);
+            return visible && linkInSet(d, pathLinks) ? 0.95 : 0.04;
+        });
+        state.linkLabelSel?.style('opacity', d => {
+            const s = d.source.id ?? d.source, t = d.target.id ?? d.target;
+            const visible = isVisibleById(s) && isVisibleById(t) && isRelationTypeActive(d, state.hiddenRelTypes);
+            return visible && linkInSet(d, pathLinks) ? 0.9 : 0;
+        });
+        return;
+    }
+    const { nodeIds: connected, linkIds: connectedLinks } = neighborhoodNetwork(id, analysisLinks, depth);
     // Atténuation douce : les autres PNJ restent lisibles pour garder le contexte.
-    state.nodeSel?.style('opacity', d => isVisible(d) ? (connected.has(d.id) ? 1 : 0.25) : 0.02);
+    state.nodeSel
+        ?.classed('pnj-node--path-active', false)
+        .style('opacity', d => isVisible(d) ? (connected.has(d.id) ? 1 : 0.25) : 0.02);
     state.linkSel?.style('opacity', d => {
         const s = d.source.id ?? d.source, t = d.target.id ?? d.target;
-        return (s === id || t === id) ? 0.9 : 0.15;
+        const visible = isVisibleById(s) && isVisibleById(t) && isRelationTypeActive(d, state.hiddenRelTypes);
+        if (!visible) return 0.04;
+        return linkInSet(d, connectedLinks) ? 0.9 : 0.15;
     });
     state.linkLabelSel?.style('opacity', d => {
         const s = d.source.id ?? d.source, t = d.target.id ?? d.target;
-        return (s === id || t === id) ? 0.8 : 0;
+        const visible = isVisibleById(s) && isVisibleById(t) && isRelationTypeActive(d, state.hiddenRelTypes);
+        if (!visible) return 0;
+        return linkInSet(d, connectedLinks) ? 0.8 : 0;
     });
+}
+
+function isVisibleById(id) {
+    const node = state.nodes.find(item => item.id === id);
+    return Boolean(node && isVisible(node));
 }
 
 // ── Detail panel events (délégation — bindé une seule fois) ────
@@ -2630,6 +2838,33 @@ document.getElementById('pnj-detail-content').addEventListener('click', e => {
 
     if (e.target.closest('#panel-edit-btn')) { openPnjModal(state.panelId); return; }
     if (e.target.closest('#panel-edit-notes-btn')) { openPnjModal(state.panelId, { focusField: 'f-notes-privees' }); return; }
+
+    const depthBtn = e.target.closest('.pnj-depth-btn');
+    if (depthBtn) {
+        state.networkDepth = Number(depthBtn.dataset.depth) === 2 ? 2 : 1;
+        state.activePath = null;
+        state.pathTargetId = '';
+        const node = state.nodes.find(item => item.id === state.panelId);
+        if (node) syncPanelNetworkTools(node);
+        if (state.panelId) highlightConnected(state.panelId, state.networkDepth);
+        return;
+    }
+
+    const pathNodeBtn = e.target.closest('.pnj-path-node-btn');
+    if (pathNodeBtn) {
+        const n = state.nodes.find(item => item.id === pathNodeBtn.dataset.id);
+        if (n) void openPanel(n);
+        return;
+    }
+
+    if (e.target.closest('#pnj-path-reset')) {
+        state.activePath = null;
+        state.pathTargetId = '';
+        const node = state.nodes.find(item => item.id === state.panelId);
+        if (node) syncPanelNetworkTools(node);
+        if (state.panelId) highlightConnected(state.panelId, state.networkDepth);
+        return;
+    }
 
     const styleBtn = e.target.closest('.style-btn');
     if (styleBtn) {
@@ -2742,6 +2977,23 @@ document.getElementById('pnj-detail-content').addEventListener('click', e => {
             document.getElementById('rel-bidir')?.checked || false,
         ).catch(error => alert(`Création de la relation impossible : ${error.message}`));
         return;
+    }
+});
+
+document.getElementById('pnj-detail-content').addEventListener('input', e => {
+    if (e.target.id === 'pnj-path-search') {
+        state.pathSearchQ = e.target.value;
+        const node = state.nodes.find(item => item.id === state.panelId);
+        if (node) syncPanelNetworkTools(node);
+    }
+});
+
+document.getElementById('pnj-detail-content').addEventListener('change', e => {
+    if (e.target.id === 'pnj-path-target') {
+        state.pathTargetId = e.target.value || '';
+        const node = state.nodes.find(item => item.id === state.panelId);
+        if (node) syncPanelNetworkTools(node);
+        if (state.panelId) highlightConnected(state.panelId, state.networkDepth);
     }
 });
 

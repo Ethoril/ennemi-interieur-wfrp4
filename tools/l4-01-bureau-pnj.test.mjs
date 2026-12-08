@@ -162,7 +162,7 @@ test('les médaillons remplacent les cartouches', () => {
 
 test('l’atténuation autour d’un PNJ sélectionné est plus douce', () => {
     assert.match(pnjs, /connected\.has\(d\.id\) \? 1 : 0\.25/u);
-    assert.match(pnjs, /\(s === id \|\| t === id\) \? 0\.9 : 0\.15/u);
+    assert.match(pnjs, /linkInSet\(d, connectedLinks\) \? 0\.9 : 0\.15/u);
 });
 
 test('le tableau expose des boutons et l’état de tri', () => {
