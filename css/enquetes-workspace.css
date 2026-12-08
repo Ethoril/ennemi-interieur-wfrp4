@@ -204,6 +204,52 @@
 .enq-graph text {
   font-size:12px
 }
+.enq-graph line {
+  stroke:var(--enq-line);
+  stroke-opacity:.7;
+  stroke-width:1.5
+}
+.enq-graph-node {
+  cursor:grab
+}
+.enq-graph-node:active {
+  cursor:grabbing
+}
+.enq-graph-ring {
+  stroke:var(--enq-border);
+  stroke-width:2
+}
+.enq-graph-node--enquetes .enq-graph-ring {
+  stroke:var(--enq-wax);
+  stroke-width:2.5
+}
+.enq-graph-node--pnjs .enq-graph-ring {
+  stroke:var(--enq-accent);
+  stroke-width:2
+}
+.enq-graph-initials {
+  fill:var(--enq-ground);
+  font-family:var(--font-heading);
+  font-size:12px;
+  font-weight:700;
+  pointer-events:none
+}
+.enq-graph-node--enquetes .enq-graph-initials {
+  fill:var(--text-on-status)
+}
+.enq-graph-initials.is-hidden {
+  display:none
+}
+.enq-graph-label {
+  fill:currentColor;
+  font-size:12px;
+  font-weight:600;
+  paint-order:stroke;
+  stroke:var(--enq-ground);
+  stroke-width:3px;
+  stroke-linejoin:round;
+  pointer-events:none
+}
 
 .enq-workspace dialog {
   background:var(--enq-raised);

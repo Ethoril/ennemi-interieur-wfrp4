@@ -4,6 +4,12 @@ import { selectEnqueteExport } from './data/enquetes-export.js';
 import { recordTitle, buildSearch, fold } from './data/enquetes-domain.js';
 let mobileSpace={uid:null,section:'enquetes',filter:'',category:'',search:'',scope:''};
 const mobileTabs=new Map(),mobileContexts=new Map();
+const DOSSIER_COVERS=new Map([
+  ['la main pourpre',new URL('../img/enquete-main-pourpre.webp',import.meta.url).href],
+  ['main pourpre',new URL('../img/enquete-main-pourpre.webp',import.meta.url).href],
+]);
+const dossierCoverUrl=record=>(record?.type==='enquetes'?DOSSIER_COVERS.get(fold(record.titre||'').trim())||null:null);
+const pnjInitials=value=>String(value||'').trim().split(/\s+/u).filter(Boolean).slice(0,2).map(word=>word[0]).join('').toUpperCase()||'?';
 export function createEnqueteWorkspaceView({container,id=null,initialAction=null,loadRuntime=()=>import('./enquetes-runtime.js'),onOpen=()=>{},onOpenPnj=()=>{},onMenuLabelChange=()=>{},layout='desktop'}={}) {
   const d=container.ownerDocument;
   let initialOpened=false,legacyResolved=false,detailSignature='',linksIndex=new Map();
@@ -27,6 +33,19 @@ export function createEnqueteWorkspaceView({container,id=null,initialAction=null
   const canEdit=r=>r.authorUid===state.session?.uid||isGm()&&!r.zone?.startsWith('user:');
   const showError=error=>{if(mounted)status.textContent=error?.message||'Opération impossible';};
   const release=()=>{menus.splice(0).forEach(menu=>menu.close(false));handles.splice(0).forEach(h=>h.release());graph?.stop?.();graph=null;};
+  function resolvePnjPortraitUrl(pnj,viewToken,onUrl,{bucket=handles,isAlive=()=>true}={}){
+    const fallbackUrl=layout!=='mobile'&&pnj?.imageUrl?.startsWith('https://')?pnj.imageUrl:null;
+    if(pnj?.imagePath&&typeof client?.objectUrl==='function'){
+      client.objectUrl({id:'pnj:'+pnj.id,path:pnj.imagePath}).then(h=>{
+        if(viewToken!==token||!mounted||!isAlive()){h.release();return;}
+        bucket.push(h);onUrl(h.url);
+      }).catch(()=>{
+        if(viewToken===token&&mounted&&isAlive()&&fallbackUrl)onUrl(fallbackUrl);
+      });
+      return;
+    }
+    if(fallbackUrl)onUrl(fallbackUrl);
+  }
   const linkedIds=target=>new Set([target,...(linksIndex.get(target)||[])]);
   function textView(text){
     const box=node('div','','enq-text');let list=null;
@@ -346,7 +365,7 @@ export function createEnqueteWorkspaceView({container,id=null,initialAction=null
     const panel=node('div','','enq-dossier-panel');panel.id='enq-dossier-panel';panel.setAttribute('role','tabpanel');panel.setAttribute('aria-labelledby','enq-dossier-tab-'+dossierTab);detail.append(panel);
     if(r.conclusion)panel.append(renderConclusion(r));
     if(dossierTab==='graph'){const host=node('div','','enq-graph');panel.append(host);showGraph(r,host).catch(showError);return;}
-    panel.append(renderPieces(r,viewToken));const lower=node('div','','enq-dossier-lower');lower.append(renderCast(r),renderTimeline(r));panel.append(lower);
+    panel.append(renderPieces(r,viewToken));const lower=node('div','','enq-dossier-lower');lower.append(renderCast(r,viewToken),renderTimeline(r));panel.append(lower);
     const others=state.records.filter(v=>v.type==='enquetes'&&v.id!==r.id&&linkedIds(r.id).has(v.id));if(others.length){const box=node('div','Dossiers liés : ');for(const other of others)box.append(button(recordTitle(other),()=>openObject(other),'quiet'));detail.append(box);}
   }
   function renderMobileDossier(r,viewToken){
@@ -354,7 +373,7 @@ export function createEnqueteWorkspaceView({container,id=null,initialAction=null
     if(r.conclusion)detail.append(renderConclusion(r));
     detail.append(tabs([['pieces','Pièces '+pieces.length],['pnjs','PNJ '+cast.length],['timeline','Chronologie'],['notes','Mes notes '+notes.length]],active,value=>{mobileTabs.set(r.id,value);renderDetail();},'Contenu du dossier'));
     const panel=node('div','','enq-tab-panel');panel.id='enq-content-panel';panel.setAttribute('aria-labelledby','enq-content-tab-'+active);panel.setAttribute('role','tabpanel');panel.setAttribute('aria-label',{pieces:'Pièces',pnjs:'Personnages',timeline:'Chronologie',notes:'Mes notes'}[active]);
-    if(active==='pieces')panel.append(renderPieces(r,viewToken));else if(active==='pnjs')panel.append(renderCast(r));else if(active==='timeline')panel.append(renderTimeline(r));else{renderNotebook();panel.append(notebook);}detail.append(panel);
+    if(active==='pieces')panel.append(renderPieces(r,viewToken));else if(active==='pnjs')panel.append(renderCast(r,viewToken));else if(active==='timeline')panel.append(renderTimeline(r));else{renderNotebook();panel.append(notebook);}detail.append(panel);
   }
   function renderConclusion(r){const box=node('section','','enq-conclusion');box.append(node('h3','Conclusion'),textView(r.conclusion));return box;}
   function graphDialog(r){
@@ -379,11 +398,12 @@ export function createEnqueteWorkspaceView({container,id=null,initialAction=null
     const entry={signature,promise:client.read('files',doc.id)};fileCache.set(doc.id,entry);
     entry.promise.catch(()=>{if(fileCache.get(doc.id)===entry)fileCache.delete(doc.id);});return entry.promise;
   }
-  function renderCast(r){
+  function renderCast(r,viewToken=token){
     const box=node('section','','enq-cast');box.append(node('h3','Personnages','enq-section-title'));
     for(const {pnj,role,lien}of dossierPnjs(r,state.records,state.pnjs)){
-      const row=node('div','','enq-cast-card'),open=button('',()=>onOpenPnj(pnj.id),'quiet'),portrait=node('span',pnj.nom.split(/\s+/u).map(v=>v[0]).slice(0,2).join(''),'enq-medallion');
-      if(pnj.imageUrl?.startsWith('https://')){const image=node('img');image.src=pnj.imageUrl;image.alt='';portrait.replaceChildren(image);}const text=node('span');text.append(node('strong',pnj.nom),node('span',role,role==='Suspect'?'enq-suspect':'enq-secondary'));open.append(portrait,text);row.append(open);
+      const row=node('div','','enq-cast-card'),open=button('',()=>onOpenPnj(pnj.id),'quiet'),initials=pnjInitials(pnj.nom),portrait=node('span',initials,'enq-medallion');
+      resolvePnjPortraitUrl(pnj,viewToken,url=>{const image=node('img');image.src=url;image.alt='';image.addEventListener('error',()=>{portrait.textContent=initials;},{once:true});portrait.replaceChildren(image);});
+      const text=node('span');text.append(node('strong',pnj.nom),node('span',role,role==='Suspect'?'enq-suspect':'enq-secondary'));open.append(portrait,text);row.append(open);
       if(canEdit(lien))row.append(actionMenu('Actions du lien avec '+pnj.nom,[{label:'Retirer le lien',variant:'danger',action:()=>performAction(lien,'trash')}]).element);box.append(row);
     }
     box.append(button('Relier un personnage',()=>openLinkEditor(r,'pnjs'),'quiet'));return box;
@@ -549,15 +569,37 @@ export function createEnqueteWorkspaceView({container,id=null,initialAction=null
   }
   async function showGraph(r,host){
     const viewToken=token,{select,forceSimulation,forceLink,forceManyBody,forceCenter,drag}=await import('./vendor/enquetes-d3.js');if(viewToken!==token||!mounted)return;
-    graph?.stop();host.replaceChildren();const ids=linkedIds(r.id),nodes=all().filter(v=>ids.has(v.id)&&['documents','pnjs','notes','enquetes'].includes(v.type)).map(v=>({id:v.id,label:v.nom||recordTitle(v),type:v.type}));
+    graph?.stop();host.replaceChildren();
+    const graphHandles=[];let graphActive=true;
+    const ids=linkedIds(r.id),nodes=all().filter(v=>ids.has(v.id)&&['documents','pnjs','notes','enquetes'].includes(v.type)).map((v,index)=>{
+      const radius=v.type==='enquetes'?28:v.type==='pnjs'?22:16;
+      return {id:v.id,label:v.nom||recordTitle(v),type:v.type,isRoot:v.id===r.id,record:v,radius,clipId:`enq-node-clip-${viewToken}-${index}`,initials:v.type==='pnjs'||v.type==='enquetes'?pnjInitials(v.nom||recordTitle(v)):''};
+    });
     const links=state.records.filter(v=>['liens','relations'].includes(v.type)&&ids.has(v.a)&&ids.has(v.b)).map(v=>({source:v.a,target:v.b}));
-    const layout=state.records.find(v=>v.type==='dispositions'&&v.enquete===r.id);for(const n of nodes){const pos=layout?.positions?.[n.id];if(pos){n.x=pos[0];n.y=pos[1];}}
-    const svg=select(host).append('svg').attr('viewBox','0 0 800 500').attr('role','img').attr('aria-label','Graphe personnel des pièces et personnages');const lines=svg.append('g').selectAll('line').data(links).join('line').attr('stroke','currentColor');
-    const dots=svg.append('g').selectAll('g').data(nodes).join('g');dots.append('circle').attr('r',12).attr('fill',n=>'var('+({documents:'--enq-paper',pnjs:'--enq-accent',notes:'--enq-state-paused',enquetes:'--enq-wax'}[n.type]||'--enq-accent')+')');dots.append('text').attr('x',16).attr('fill','currentColor').text(n=>n.label.slice(0,30));
-    graph=forceSimulation(nodes).force('link',forceLink(links).id(n=>n.id).distance(140)).force('charge',forceManyBody().strength(-500)).force('center',forceCenter(400,250));
-    dots.call(drag().on('start',(event,n)=>{n.fx=n.x;n.fy=n.y;}).on('drag',(event,n)=>{n.fx=event.x;n.fy=event.y;graph.alpha(.3).restart();}).on('end',()=>{})).on('click',(_,n)=>openObject(all().find(v=>v.id===n.id)));
-    graph.on('tick',()=>{lines.attr('x1',l=>l.source.x).attr('y1',l=>l.source.y).attr('x2',l=>l.target.x).attr('y2',l=>l.target.y);dots.attr('transform',n=>`translate(${n.x},${n.y})`);});
-    host.prepend(button('Enregistrer ma disposition',async()=>{const positions=Object.fromEntries(nodes.map(n=>[n.id,[n.x,n.y]]));await client.save({type:'dispositions',id:layout?.id,zone:`user:${state.session.uid}`,baseRevision:layout?.revision||0,body:{enquete:r.id,positions}});status.textContent='Disposition personnelle enregistrée.';}));
+    const layoutRecord=state.records.find(v=>v.type==='dispositions'&&v.enquete===r.id);for(const n of nodes){const pos=layoutRecord?.positions?.[n.id];if(pos){n.x=pos[0];n.y=pos[1];}}
+    const svg=select(host).append('svg').attr('viewBox','0 0 800 500').attr('role','img').attr('aria-label','Graphe personnel des pièces et personnages');
+    const defs=svg.append('defs');
+    defs.selectAll('clipPath').data(nodes).join('clipPath').attr('id',n=>n.clipId).append('circle').attr('r',n=>Math.max(1,n.radius-2));
+    const lines=svg.append('g').selectAll('line').data(links).join('line');
+    const dots=svg.append('g').selectAll('g').data(nodes).join('g').attr('class',n=>`enq-graph-node enq-graph-node--${n.type}${n.isRoot?' enq-graph-node--root':''}`);
+    dots.append('circle').attr('class','enq-graph-bg').attr('r',n=>n.radius).attr('fill',n=>'var('+({documents:'--enq-paper',pnjs:'--enq-accent',notes:'--enq-state-paused',enquetes:'--enq-wax'}[n.type]||'--enq-accent')+')');
+    dots.append('text').attr('class','enq-graph-initials').attr('text-anchor','middle').attr('dy','0.35em').text(n=>n.initials);
+    dots.append('circle').attr('class','enq-graph-ring').attr('r',n=>n.radius).attr('fill','none');
+    dots.append('text').attr('class','enq-graph-label').attr('y',n=>n.radius+16).attr('text-anchor','middle').text(n=>n.label.slice(0,30));
+    dots.each(function(n){
+      const group=select(this),inner=Math.max(1,n.radius-2),attachImage=url=>{
+        const initialsNode=group.select('.enq-graph-initials').classed('is-hidden',true);
+        const img=group.insert('image','.enq-graph-ring').attr('x',-inner).attr('y',-inner).attr('width',inner*2).attr('height',inner*2).attr('preserveAspectRatio','xMidYMid slice').attr('clip-path',`url(#${n.clipId})`).attr('href',url);
+        img.node()?.addEventListener('error',()=>{img.remove();initialsNode.classed('is-hidden',false);},{once:true});
+      };
+      if(n.type==='enquetes'){const cover=dossierCoverUrl(n.record);if(cover)attachImage(cover);}
+      else if(n.type==='pnjs')resolvePnjPortraitUrl(n.record,viewToken,attachImage,{bucket:graphHandles,isAlive:()=>graphActive});
+    });
+    const sim=forceSimulation(nodes).force('link',forceLink(links).id(n=>n.id).distance(170)).force('charge',forceManyBody().strength(-700)).force('center',forceCenter(400,250));
+    graph={stop(){graphActive=false;sim.stop();graphHandles.splice(0).forEach(h=>h.release());}};
+    dots.call(drag().on('start',(event,n)=>{n.fx=n.x;n.fy=n.y;}).on('drag',(event,n)=>{n.fx=event.x;n.fy=event.y;sim.alpha(.3).restart();}).on('end',()=>{})).on('click',(_,n)=>openObject(all().find(v=>v.id===n.id)));
+    sim.on('tick',()=>{lines.attr('x1',l=>l.source.x).attr('y1',l=>l.source.y).attr('x2',l=>l.target.x).attr('y2',l=>l.target.y);dots.attr('transform',n=>`translate(${n.x},${n.y})`);});
+    host.prepend(button('Enregistrer ma disposition',async()=>{const positions=Object.fromEntries(nodes.map(n=>[n.id,[n.x,n.y]]));await client.save({type:'dispositions',id:layoutRecord?.id,zone:`user:${state.session.uid}`,baseRevision:layoutRecord?.revision||0,body:{enquete:r.id,positions}});status.textContent='Disposition personnelle enregistrée.';}));
   }
   async function exportSpace(r=null){
     const {default:JSZip}=await import('./vendor/enquetes-zip.js');const zip=new JSZip();
