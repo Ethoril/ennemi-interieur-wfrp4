@@ -1,3 +1,12 @@
+## [2.45.0] - 2026-12-08
+
+### Nouveautés (PNJs)
+- **Pont Enquêtes en direct (`pnjs.html`)** : la fiche d’un personnage affiche les dossiers d’enquête et pièces liées auxquels l’utilisateur a accès, avec filtre par enquête dans la barre d’outils (chargé paresseusement après connexion, sans double écoute `pnjs` ni modification de la persistance Firestore).
+- **Confort MJ** : pastilles et icône discrète « Secret MJ » sur le graphe, la fiche et le tableau pour les personnages masqués aux joueurs ; panneau replié « Notes privées MJ » dans la fiche avec raccourci direct vers l’édition des notes.
+- **Graphe PNJ — lisibilité et navigation** : enveloppes visuelles de groupes et de lieux (bouton « Enveloppes »), barre flottante `＋` / `−` / `⌖ Recentrer` et cadrage automatique sur les résultats de recherche.
+- **Graphe PNJ — analyse réseau et saisie** : tiroir de filtrage par type de lien, bascule de voisinage `1er degré` / `2e degré`, recherche de plus court chemin « Relier jusqu’à… », filtre texte de cible dans le formulaire de relation et mode Admin `⇢ Relier` en 2 clics sur le graphe.
+- Cache de l’application actualisé.
+
 ## [2.44.4] - 2026-12-08
 
 ### Sécurité
