@@ -230,6 +230,72 @@
   }
 }
 
+.m-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  padding: 0.45rem 0.85rem;
+  min-height: 2.2rem;
+  color: var(--text-heading);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-gold);
+  border-radius: var(--radius-sm);
+  font-family: var(--font-heading);
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  cursor: pointer;
+  transition: var(--transition-fast);
+  transition-property: color, background-color, border-color;
+}
+.m-button[hidden] { display: none; }
+.m-button:disabled { opacity: 0.55; cursor: not-allowed; }
+.m-button:focus-visible {
+  outline: 2px solid var(--gold-bright);
+  outline-offset: 2px;
+  border-color: var(--gold-bright);
+  background: var(--gold-wash);
+}
+.m-button-primary {
+  color: var(--bg-darkest);
+  background: var(--gold);
+  border-color: var(--gold);
+  font-weight: 700;
+}
+.m-button-primary:focus-visible { background: var(--gold-bright); border-color: var(--gold-bright); }
+.m-button-danger {
+  color: var(--text-heading);
+  background: var(--blood);
+  border-color: var(--blood-bright);
+}
+.m-button-danger:focus-visible { background: var(--blood-bright); border-color: var(--blood-bright); }
+@media (hover: hover) {
+  .m-button:hover:not(:disabled) { border-color: var(--gold-bright); background: var(--gold-wash); }
+  .m-button-primary:hover:not(:disabled) { background: var(--gold-bright); border-color: var(--gold-bright); }
+  .m-button-danger:hover:not(:disabled) { background: var(--blood-bright); border-color: var(--blood-bright); }
+}
+.pnj-admin-actions .m-button {
+  min-height: auto;
+  padding: 5px 12px;
+  border-radius: var(--radius-md);
+  font-size: 0.75rem;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+  background: transparent;
+  border-color: var(--border-subtle);
+  color: var(--text-muted);
+}
+@media (hover: hover) {
+  .pnj-admin-actions .m-button:hover:not(:disabled) {
+    border-color: var(--border-gold);
+    color: var(--gold);
+    background: var(--gold-wash);
+  }
+}
+.pnj-dossier-body > .m-button { margin-top: 0.65rem; }
+.rel-chip-row .m-button { min-height: auto; padding: 3px 8px; font-size: 0.72rem; }
+
 .contribution-dialog {
   width: min(42rem, calc(100vw - 2rem));
   max-height: min(88vh, 52rem);

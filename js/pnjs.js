@@ -209,7 +209,7 @@ if (contributionToolbar) createContributionAction = mountContributionButton({
 let createRelationContributionAction = null;
 if (contributionToolbar) createRelationContributionAction = mountContributionButton({ container: contributionToolbar,
     getClient: () => import('./contributions/firebase-client.js').then(module => module.contributionClient),
-    signIn: loginWithGoogle, kind: 'relation', action: 'create', documentRef: document,
+    signIn: loginWithGoogle, kind: 'relation', action: 'create', hideWithoutContribution: true, documentRef: document,
     announce: message => showPnjDeletionStatus(message) });
 let contentTrashPanel = null;
 if (contributionToolbar) contentTrashPanel = mountContentTrashPanel({ container: contributionToolbar,
@@ -2738,7 +2738,7 @@ async function openPanel(d, { origin = false, addRelation = false, preselectTarg
                     const host = content.querySelector(`#rel-row-${CSS.escape(item.relId)}`);
                     return host ? mountContributionButton({ container: host,
                         getClient: () => import('./contributions/firebase-client.js').then(module => module.contributionClient),
-                        signIn: loginWithGoogle, kind: 'relation', id: item.relId, documentRef: document,
+                        signIn: loginWithGoogle, kind: 'relation', id: item.relId, hideWithoutContribution: true, documentRef: document,
                         announce: message => showPnjDeletionStatus(message) }) : null;
                 }).filter(Boolean);
             if (rewrite && !opening && focusWasInside) (panel.querySelector(rewrite.focus) || document.getElementById('pnj-detail-title'))?.focus();

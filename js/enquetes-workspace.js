@@ -183,7 +183,7 @@ export function createEnqueteWorkspaceView({container,id=null,initialAction=null
   function selectLinkedTarget(onSelect){
     const anchor=d.activeElement,dialog=node('dialog'),select=node('select');dialog.setAttribute('aria-label','Objet à relier');select.setAttribute('aria-label','Objet à relier');
     for(const target of all().filter(r=>['enquetes','documents','pnjs'].includes(r.type))){const option=node('option',target.nom||recordTitle(target));option.value=target.id;select.append(option);}
-    dialog.append(select,button('Relier',()=>{const target=all().find(r=>r.id===select.value);if(target)onSelect(target);dialog.close();}),button('Annuler',()=>dialog.close()));dialog.addEventListener('close',()=>{dialog.remove();restoreFocus(anchor);},{once:true});root.append(dialog);dialog.showModal();
+    dialog.append(select,button('Relier',()=>{const target=all().find(r=>r.id===select.value);if(target)onSelect(target);dialog.close();},'primary'),button('Annuler',()=>dialog.close()));dialog.addEventListener('close',()=>{dialog.remove();restoreFocus(anchor);},{once:true});root.append(dialog);dialog.showModal();
   }
   function renderList(){
     rememberMobile();
@@ -526,7 +526,7 @@ export function createEnqueteWorkspaceView({container,id=null,initialAction=null
     const compatible={documents:['enquetes','pnjs','notes'],enquetes:['documents','pnjs','notes'],notes:['documents','enquetes','pnjs'],pnjs:['documents','enquetes','notes']}[r.type]||[];
     for(const target of all().filter(t=>t.id!==r.id&&compatible.includes(t.type)&&(!onlyType||t.type===onlyType))){const o=node('option',target.nom||recordTitle(target));o.value=target.id;select.append(o);}
     const role=node('input');role.placeholder='Rôle dans l’affaire, si utile';role.setAttribute('aria-label','Rôle');form.append(node('h2','Ajouter un lien'),select,role);
-    const submit=node('button','Relier');submit.type='submit';form.append(submit,button('Annuler',()=>{dialog.close();dialog.remove();}));
+    const submit=node('button','Relier','enq-button enq-button--primary');submit.type='submit';form.append(submit,button('Annuler',()=>{dialog.close();dialog.remove();}));
     form.addEventListener('submit',async e=>{e.preventDefault();try{const target=all().find(t=>t.id===select.value);if(!target)return;const zones=[r.zone,target.zone];
       const destination=zones.find(z=>z.startsWith('user:'))||(zones.includes('mj')?'mj':'commun');await addLink(r.id,target.id,destination,role.value);dialog.close();dialog.remove();render();}catch(error){showError(error);}});
     dialog.append(form);root.append(dialog);dialog.showModal();

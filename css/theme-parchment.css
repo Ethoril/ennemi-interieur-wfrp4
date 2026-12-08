@@ -144,6 +144,13 @@
   color: rgba(210, 170, 100, 0.7);
 }
 
+@media (max-width: 1599px) {
+  [data-theme="parchment"] .nav-links {
+    background: rgba(38, 8, 8, 0.98);
+    border-left-color: rgba(140, 85, 25, 0.35);
+  }
+}
+
 /* ── Titres ──────────────────────────────────────── */
 [data-theme="parchment"] h1 {
   background: linear-gradient(135deg, #3d0f0f 0%, #6a1818 40%, #2a0808 100%);
@@ -391,6 +398,42 @@
   border-color: var(--border-gold);
 }
 
+[data-theme="parchment"] .m-button {
+  background: var(--bg-card);
+  color: var(--text-heading);
+  border-color: var(--border-gold);
+}
+[data-theme="parchment"] .m-button-primary,
+[data-theme="parchment"] .m-button-danger {
+  color: var(--text-on-status);
+}
+[data-theme="parchment"] .m-button-primary {
+  background: var(--gold);
+  border-color: var(--gold-dim);
+}
+[data-theme="parchment"] .m-button-primary:focus-visible {
+  background: var(--gold);
+  border-color: var(--gold-dim);
+}
+@media (hover: hover) {
+  [data-theme="parchment"] .m-button-primary:hover:not(:disabled) {
+    background: var(--gold);
+    border-color: var(--gold-dim);
+  }
+}
+[data-theme="parchment"] .pnj-admin-actions .m-button {
+  background: transparent;
+  color: var(--text-muted);
+  border-color: var(--border-subtle);
+}
+@media (hover: hover) {
+  [data-theme="parchment"] .pnj-admin-actions .m-button:hover:not(:disabled) {
+    color: var(--gold);
+    border-color: var(--border-gold);
+    background: var(--gold-wash);
+  }
+}
+
 /* Les badges de statut suivent les jetons --statut-* de ce thème pour la
    bordure et le lavis ; le texte reste brun foncé : sur une ligne rayée ou
    survolée du tableau, la couleur de statut tombait à 3,3-4,6:1. */
@@ -526,6 +569,7 @@
 }
 [data-theme="parchment"] .enq-workspace h2 { color:var(--text-heading); }
 [data-theme="parchment"] .enq-workspace .enq-section-title { color:var(--enq-accent); }
+[data-theme="parchment"] .enq-workspace .enq-button--primary { color:var(--text-on-status); }
 @media (hover: hover) {
-  [data-theme="parchment"] .enq-workspace .enq-button--primary:hover { background:var(--enq-accent); }
+  [data-theme="parchment"] .enq-workspace .enq-button--primary:hover { background:var(--enq-accent); color:var(--text-on-status); }
 }

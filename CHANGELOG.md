@@ -1,3 +1,11 @@
+## [2.45.1] - 2026-12-08
+
+### Corrections
+- **Enquêtes (bureau & mobile)** : style `.enq-button enq-button--primary` rétabli sur les boutons « Relier » des dialogues de liaison (évite le rendu natif gris non stylé).
+- **Contributions & PNJs (bureau)** : styles `.m-button`, `.m-button-primary` et `.m-button-danger` ajoutés dans `css/components.css` et `css/theme-parchment.css` (boutons « Se connecter pour contribuer », actions de dialogue et fiches PNJ) ; masquage hors connexion des boutons secondaires de création/édition de relation sur `pnjs.html` pour éviter les doublons côte à côte.
+- **Navigation mobile (parchemin)** : fond bordeaux opaque rétabli sur le tiroir burger sous 1600 px pour préserver le contraste des liens.
+- Cache de l’application actualisé.
+
 ## [2.45.0] - 2026-12-08
 
 ### Nouveautés (PNJs)
