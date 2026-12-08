@@ -344,6 +344,26 @@
   border-color: var(--border-gold);
 }
 
+[data-theme="parchment"] .pnj-graph-ctrl-btn,
+[data-theme="parchment"] .pnj-fullscreen-toggle {
+  background: var(--bg-card);
+  color: var(--gold);
+  border-color: var(--border-gold);
+}
+
+@media (hover: hover) {
+  [data-theme="parchment"] .pnj-graph-ctrl-btn:hover,
+  [data-theme="parchment"] .pnj-fullscreen-toggle:hover {
+    background: var(--bg-card-hover);
+    border-color: var(--border-strong);
+  }
+}
+
+[data-theme="parchment"] .pnj-hull {
+  fill-opacity: 0.1;
+  stroke-opacity: 0.55;
+}
+
 /* Les badges de statut suivent les jetons --statut-* de ce thème pour la
    bordure et le lavis ; le texte reste brun foncé : sur une ligne rayée ou
    survolée du tableau, la couleur de statut tombait à 3,3-4,6:1. */

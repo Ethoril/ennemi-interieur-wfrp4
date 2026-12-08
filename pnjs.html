@@ -62,6 +62,7 @@
                         <button class="colorby-btn active" data-dim="statut" aria-pressed="true">Statut</button>
                         <button class="colorby-btn" data-dim="lieu" aria-pressed="false">Lieu</button>
                         <button class="colorby-btn" data-dim="groupe" aria-pressed="false">Groupe</button>
+                        <button type="button" class="colorby-btn pnj-hulls-toggle" id="pnj-hulls-toggle" aria-pressed="false">Enveloppes</button>
                     </div>
 
                     <!-- Admin : avant les filtres, pour rester sur la ligne des commandes
@@ -89,7 +90,12 @@
                 <!-- Graphe -->
                 <p id="pnj-graph-help" class="visually-hidden">Réseau des personnages non-joueurs rencontrés durant la campagne. Chaque personnage est un bouton : Tab pour passer de l'un à l'autre, Entrée ou Espace pour afficher sa fiche, Échap pour la fermer. Cliquez sur une liaison pour ajuster sa courbure avec une poignée ou les flèches du clavier.</p>
                 <div id="pnj-graph" tabindex="-1" role="group" aria-label="Réseau des personnages" aria-describedby="pnj-graph-help">
-                    <button type="button" id="pnj-fullscreen-toggle" class="pnj-fullscreen-toggle" aria-pressed="false" aria-label="Afficher le graphe en plein écran">⛶ Plein écran</button>
+                    <div class="pnj-graph-controls" role="group" aria-label="Contrôles du graphe">
+                        <button type="button" id="pnj-zoom-in" class="pnj-graph-ctrl-btn" aria-label="Zoomer sur le graphe">＋</button>
+                        <button type="button" id="pnj-zoom-out" class="pnj-graph-ctrl-btn" aria-label="Dézoomer sur le graphe">−</button>
+                        <button type="button" id="pnj-fit-btn" class="pnj-graph-ctrl-btn" aria-label="Recentrer tout le graphe">⌖ Recentrer</button>
+                        <button type="button" id="pnj-fullscreen-toggle" class="pnj-fullscreen-toggle" aria-pressed="false" aria-label="Afficher le graphe en plein écran">⛶ Plein écran</button>
+                    </div>
                     <p id="pnj-position-status" class="pnj-position-status" role="status" hidden></p>
                     <div id="pnj-curve-controls" class="pnj-curve-controls" role="group" aria-label="Réglage de la courbure" hidden>
                         <div class="pnj-curve-heading"><strong id="pnj-curve-name"></strong><button type="button" id="pnj-curve-close" aria-label="Fermer le réglage de courbure">×</button></div>

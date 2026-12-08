@@ -1996,11 +1996,21 @@ strong {
   min-height: 0;
 }
 
-.pnj-fullscreen-toggle {
+.pnj-graph-controls {
   position: absolute;
   z-index: 8;
   top: 8px;
   right: 8px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+  max-width: calc(100% - 16px);
+}
+
+.pnj-graph-ctrl-btn,
+.pnj-fullscreen-toggle {
   padding: 5px 9px;
   border: 1px solid var(--border-gold);
   border-radius: var(--radius-sm);
@@ -2008,7 +2018,41 @@ strong {
   color: var(--gold);
   font: inherit;
   font-size: .78rem;
+  line-height: 1.2;
   cursor: pointer;
+  white-space: nowrap;
+}
+
+@media (hover: hover) {
+  .pnj-graph-ctrl-btn:hover,
+  .pnj-fullscreen-toggle:hover {
+    background: var(--bg-surface);
+    border-color: var(--border-strong);
+  }
+}
+
+.pnj-hulls {
+  pointer-events: none;
+}
+
+.pnj-hull {
+  fill: var(--hull-color, var(--dim-0));
+  fill-opacity: 0.08;
+  stroke: var(--hull-color, var(--dim-0));
+  stroke-opacity: 0.48;
+  stroke-width: 1.5;
+  stroke-dasharray: 6 4;
+}
+
+.pnj-hull-label {
+  font-family: var(--font-heading);
+  font-size: 12px;
+  font-weight: 600;
+  fill: var(--hull-color, var(--text-secondary));
+  paint-order: stroke;
+  stroke: var(--node-paper);
+  stroke-width: 4px;
+  stroke-linejoin: round;
 }
 
 .pnj-group-filter-drawer { position: relative; }
@@ -2087,7 +2131,7 @@ strong {
     width: calc(100% - 16px);
     max-width: none;
   }
-  .pnj-position-status { top: 44px; max-width: calc(100% - 16px); }
+  .pnj-position-status { top: 48px; max-width: calc(100% - 16px); }
 }
 
 #pnj-loading {

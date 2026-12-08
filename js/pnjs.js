@@ -22,6 +22,7 @@ import { createLiveImages, graphStructureKey } from './pnj-live-images.js';
 import { anchorToTrigger } from './modal-origin.js';
 import { insertNotesTemplate } from './pnj-notes-template.js';
 import { createPnjEnquetesBridge, enquetesForPnj, pnjIdsForEnquete, availableEnquetesList } from './pnj-enquetes-bridge.js';
+import { computeClusterHulls } from './pnj-graph-hulls.js';
 
 // ── Constants ──────────────────────────────────────────────────
 const STATUT_COLOR   = { 'allié': 'var(--statut-allie, #4caf7d)', 'ennemi': 'var(--statut-ennemi, #c94c4c)', 'neutre': 'var(--statut-neutre, #8a8a9a)' };
@@ -63,8 +64,8 @@ const state = {
     enqueteFilterId: '',
     enqueteBridge: { authenticated: false, ready: false, session: null, records: [] },
     searchQ: '',
-    nodeSel: null, linkSel: null, linkLabelSel: null, simulation: null,
-    colorBy: 'statut', dimColorMap: null,
+    nodeSel: null, linkSel: null, linkLabelSel: null, hullsG: null, simulation: null,
+    colorBy: 'statut', dimColorMap: null, showHulls: false,
     graphW: 800, graphH: 550,
     // Taille du cadre au moment du build : forceCenter et les centres de
     // « Couleur : Lieu/Groupe » s'y rapportent, un redimensionnement ne la change pas.
@@ -576,6 +577,7 @@ async function loadData({ init = false, generation = bureauGeneration } = {}) {
                 state.nodeSel = null;
                 state.linkSel = null;
                 state.linkLabelSel = null;
+                state.hullsG = null;
                 if (state.simulation) { state.simulation.stop(); state.simulation = null; }
 
                 // Pas de clearFilters() ici : buildFilters() ne recrée les pastilles que
@@ -1684,6 +1686,7 @@ function buildGraph() {
 
     const svg = d3.select('#pnj-graph').append('svg').attr('width', '100%').attr('height', '100%');
     const g   = svg.append('g');
+    state.hullsG = g.append('g').attr('class', 'pnj-hulls').attr('aria-hidden', 'true');
 
     const initialScale = GRAPH_INITIAL_SCALE;
     const zoom = d3.zoom().scaleExtent([0.1, 5]).on('zoom', e => {
@@ -1769,11 +1772,12 @@ function buildGraph() {
         .attr('aria-label', nodeAriaLabel)
         .call(d3.drag()
             .on('start', (e, d) => { d._dragGeneration = positionsGeneration; draggingNodes.add(d.id); if (!e.active) state.simulation.alphaTarget(0.3).restart(); d.fx = d.x; d.fy = d.y; })
-            .on('drag',  (e, d) => { d.x = d.fx = e.x; d.y = d.fy = e.y; })
+            .on('drag',  (e, d) => { d.x = d.fx = e.x; d.y = d.fy = e.y; renderClusterHulls(); })
             .on('end',   (e, d) => {
                 if (!e.active) state.simulation.alphaTarget(0);
                 d.x = d.fx = e.x; d.y = d.fy = e.y;
                 draggingNodes.delete(d.id);
+                renderClusterHulls();
                 void saveGraphPosition(d);
             }))
         .on('click', (e, d) => { e.stopPropagation(); openPanel(d, { origin: true }); })
@@ -1918,9 +1922,11 @@ function buildGraph() {
             state.graphTicked = true;
             state.redrawCurves();
             state.nodeSel.attr('transform', d => `translate(${d.x},${d.y})`);
+            renderClusterHulls();
         })
         .on('end', () => {
             state.nodes.forEach(d => { if (d.fx == null) { d.fx = d.x; d.fy = d.y; } });
+            renderClusterHulls();
             // Seulement si un redimensionnement l'a demandé : la fin d'un
             // glisser ne doit pas recadrer la vue sous la main du joueur.
             if (state.pendingFit) {
@@ -1985,10 +1991,86 @@ function applyColorBy(dim) {
             .alpha(0.4).restart();
     }
     updateLegend();
-    document.querySelectorAll('.colorby-btn').forEach(b => {
+    renderClusterHulls();
+    document.querySelectorAll('.colorby-btn[data-dim]').forEach(b => {
         b.classList.toggle('active', b.dataset.dim === dim);
         b.setAttribute('aria-pressed', String(b.dataset.dim === dim));
     });
+}
+
+function clusterColorIndex(label) {
+    if (!state.dimColorMap || !label) return 0;
+    const vals = [...state.dimColorMap.keys()];
+    const exact = vals.indexOf(label);
+    if (exact >= 0) return exact;
+    if (state.colorBy === 'groupe') {
+        const targetKey = groupKey(label);
+        const idx = vals.findIndex(v => groupKey(v) === targetKey);
+        if (idx >= 0) return idx;
+    } else if (state.colorBy === 'lieu') {
+        const target = label.toLocaleLowerCase('fr');
+        const idx = vals.findIndex(v => String(v).toLocaleLowerCase('fr') === target);
+        if (idx >= 0) return idx;
+    }
+    return 0;
+}
+
+function renderClusterHulls() {
+    if (!state.hullsG) return;
+    if (!state.showHulls || (state.colorBy !== 'groupe' && state.colorBy !== 'lieu')) {
+        state.hullsG.selectAll('g.pnj-hull-group').remove();
+        return;
+    }
+    const visibleNodes = state.nodes.filter(isVisible);
+    const hulls = computeClusterHulls(visibleNodes, state.colorBy, {
+        margin: NODE_R + 34,
+        colorIndexFor: clusterColorIndex,
+    });
+    const groups = state.hullsG.selectAll('g.pnj-hull-group')
+        .data(hulls, d => d.key)
+        .join(enter => {
+            const gEnter = enter.append('g').attr('class', 'pnj-hull-group');
+            gEnter.append('path').attr('class', 'pnj-hull');
+            gEnter.append('text').attr('class', 'pnj-hull-label').attr('text-anchor', 'middle');
+            return gEnter;
+        });
+    groups.style('--hull-color', d => d.colorVar);
+    groups.select('path.pnj-hull').attr('d', d => d.path);
+    groups.select('text.pnj-hull-label')
+        .attr('x', d => d.labelX)
+        .attr('y', d => d.labelY)
+        .text(d => d.label);
+}
+
+const prefersReducedMotion = () => globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches === true;
+
+function zoomGraphBy(factor) {
+    if (!state.svgSel || !state.zoom) return;
+    const duration = prefersReducedMotion() ? 0 : 200;
+    if (duration > 0) state.svgSel.transition().duration(duration).call(state.zoom.scaleBy, factor);
+    else state.svgSel.call(state.zoom.scaleBy, factor);
+}
+
+function fitNodesInView(nodes) {
+    if (!state.svgSel || !state.zoom || !state.graphTicked) return;
+    const placed = (nodes || []).filter(d => Number.isFinite(d.x) && Number.isFinite(d.y));
+    if (!placed.length) return;
+    const duration = prefersReducedMotion() ? 0 : 220;
+    if (placed.length === 1) {
+        const d = placed[0];
+        if (duration > 0) state.svgSel.transition().duration(duration).call(state.zoom.translateTo, d.x, d.y);
+        else state.svgSel.call(state.zoom.translateTo, d.x, d.y);
+        return;
+    }
+    const side = 70, top = NODE_R + 12, bottom = NODE_R + 36, pad = 24;
+    const x0 = d3.min(placed, d => d.x) - side, x1 = d3.max(placed, d => d.x) + side;
+    const y0 = d3.min(placed, d => d.y) - top, y1 = d3.max(placed, d => d.y) + bottom;
+    const w = state.graphW, h = state.graphH;
+    const k = Math.max(GRAPH_MIN_FIT_SCALE, Math.min(GRAPH_INITIAL_SCALE,
+        (w - pad * 2) / (x1 - x0), (h - pad * 2) / (y1 - y0)));
+    const transform = d3.zoomIdentity.translate(w / 2 - k * (x0 + x1) / 2, h / 2 - k * (y0 + y1) / 2).scale(k);
+    if (duration > 0) state.svgSel.transition().duration(duration).call(state.zoom.transform, transform);
+    else state.svgSel.call(state.zoom.transform, transform);
 }
 
 // ── Visibility ─────────────────────────────────────────────────
@@ -2026,6 +2108,7 @@ function updateVisibility() {
     state.linkHitSel?.attr('tabindex', d => curveIsVisible(d) ? 0 : -1)
         .attr('aria-hidden', d => curveIsVisible(d) ? null : 'true')
         .style('pointer-events', d => curveIsVisible(d) ? 'stroke' : 'none');
+    renderClusterHulls();
     updateCurveControls();
 }
 
@@ -2486,6 +2569,7 @@ function resetPnjView() {
     state.nodeSel = null;
     state.linkSel = null;
     state.linkLabelSel = null;
+    state.hullsG = null;
     state.linkHitSel = null;
     state.curveHandleSel = null;
     state.redrawCurves = null;
@@ -2781,10 +2865,25 @@ function setView(view) {
 }
 
 // ── Events ─────────────────────────────────────────────────────
+let _searchFitTimer = null;
 document.getElementById('pnj-search').addEventListener('input', e => {
     state.searchQ = e.target.value.trim();
     updateVisibility();
     if (state.view === 'table') renderTable();
+    clearTimeout(_searchFitTimer);
+    if (state.searchQ && state.view === 'graph') {
+        _searchFitTimer = setTimeout(() => {
+            const matches = state.nodes.filter(isVisible);
+            if (matches.length >= 1 && matches.length <= 4) fitNodesInView(matches);
+        }, 180);
+    }
+});
+document.getElementById('pnj-search').addEventListener('keydown', e => {
+    if (e.key !== 'Enter' || e.isComposing) return;
+    clearTimeout(_searchFitTimer);
+    if (!state.searchQ || state.view !== 'graph') return;
+    const matches = state.nodes.filter(isVisible);
+    if (matches.length) fitNodesInView(matches);
 });
 document.getElementById('filter-enquete')?.addEventListener('change', e => {
     state.enqueteFilterId = e.target.value || '';
@@ -2865,7 +2964,21 @@ document.getElementById('pnj-curve-close').addEventListener('click', () => {
     state.linkHitSel?.filter(d => d.id === id).node()?.focus();
 });
 document.querySelectorAll('.view-btn').forEach(btn => btn.addEventListener('click', () => setView(btn.dataset.view)));
-document.querySelectorAll('.colorby-btn').forEach(btn => btn.addEventListener('click', () => applyColorBy(btn.dataset.dim)));
+document.querySelectorAll('.colorby-btn[data-dim]').forEach(btn => btn.addEventListener('click', () => applyColorBy(btn.dataset.dim)));
+document.getElementById('pnj-hulls-toggle')?.addEventListener('click', () => {
+    state.showHulls = !state.showHulls;
+    const toggle = document.getElementById('pnj-hulls-toggle');
+    toggle?.classList.toggle('active', state.showHulls);
+    toggle?.setAttribute('aria-pressed', String(state.showHulls));
+    if (state.showHulls && state.colorBy === 'statut') {
+        applyColorBy(groupCatalog(state.nodes).length > 0 ? 'groupe' : 'lieu');
+    } else {
+        renderClusterHulls();
+    }
+});
+document.getElementById('pnj-zoom-in')?.addEventListener('click', () => zoomGraphBy(1.3));
+document.getElementById('pnj-zoom-out')?.addEventListener('click', () => zoomGraphBy(1 / 1.3));
+document.getElementById('pnj-fit-btn')?.addEventListener('click', () => fitGraphView());
 
 loadData({ init: true });
 
