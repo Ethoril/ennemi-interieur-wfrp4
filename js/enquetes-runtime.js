@@ -37,7 +37,8 @@ async function resolveEnqueteSession(user,{force=false}={}){
   inFlightSession={uid,promise};
   return promise;
 }
-export function createEnqueteClient({onChange,onError=()=>{}}={}) {
+export function createEnqueteClient({onChange,onError=()=>{},enablePersistence=true,subscribePnjs=true,types=TYPES}={}) {
+  const activeTypes=(Array.isArray(types)?types:TYPES).filter(t=>TYPES.includes(t));
   let active=true,generation=0,authState='loading',authError=null,session=null,records=new Map(),pnjs=[],stops=[],urls=new Set(),started=false,persisted=isDefaultFirestorePersisted(),unsubscribeControl=()=>{},refreshing=false;
   const refreshSession=async()=>{if(refreshing||!auth.currentUser||!active)return;refreshing=true;try{const next=await resolveEnqueteSession(auth.currentUser,{force:true});if(active&&next.uid===auth.currentUser?.uid){session=next;authState='ready';authError=null;attach(generation);}}catch(error){onError(error);}finally{refreshing=false;}};
   const emit=()=>{if(active)onChange({authState,session,error:authError,records:[...records.values()],pnjs});};
@@ -57,11 +58,13 @@ export function createEnqueteClient({onChange,onError=()=>{}}={}) {
   const attach=token=>{
     stopData();
     if(!session)return;
-    for(const type of TYPES)subscribe(`user:${session.uid}`,type,token);
+    for(const type of activeTypes)subscribe(`user:${session.uid}`,type,token);
     if(session.active&&!session.maintenance&&session.role!=='ancien'){
-      for(const zone of session.role==='mj'?['commun','mj']:['commun'])for(const type of TYPES.filter(t=>!['notes','dispositions'].includes(t)))subscribe(zone,type,token);
-      const target=session.role==='mj'?collection(db,'pnjs'):query(collection(db,'pnjs'),where('visibleJoueurs','==',true));
-      stops.push(onSnapshot(target,s=>{if(active&&generation===token){pnjs=s.docs.map(d=>({...d.data(),id:d.id,type:'pnjs',zone:d.data().visibleJoueurs?'commun':'mj'}));emit();}},error=>{pnjs=[];emit();onError(error);}));
+      for(const zone of session.role==='mj'?['commun','mj']:['commun'])for(const type of activeTypes.filter(t=>!['notes','dispositions'].includes(t)))subscribe(zone,type,token);
+      if(subscribePnjs){
+        const target=session.role==='mj'?collection(db,'pnjs'):query(collection(db,'pnjs'),where('visibleJoueurs','==',true));
+        stops.push(onSnapshot(target,s=>{if(active&&generation===token){pnjs=s.docs.map(d=>({...d.data(),id:d.id,type:'pnjs',zone:d.data().visibleJoueurs?'commun':'mj'}));emit();}},error=>{pnjs=[];emit();onError(error);}));
+      }
     }
     emit();
   };
@@ -74,10 +77,12 @@ export function createEnqueteClient({onChange,onError=()=>{}}={}) {
       const next=await resolveEnqueteSession(user,{force});
       if(!active||generation!==token)return;
       session=next;authState='ready';authError=null;
-      persisted=persisted||isDefaultFirestorePersisted();
-      if(!started){started=true;if(next.role!=='mj'&&!persisted){try{await enableIndexedDbPersistence(db);persisted=true;markDefaultFirestorePersisted(true);}catch{/* memory fallback */}}}
-      if(!active||generation!==token)return;
-      if(next.role==='mj'&&(persisted||isDefaultFirestorePersisted())){unsubscribeControl();markDefaultFirestorePersisted(false);await terminate(db);await clearIndexedDbPersistence(db);globalThis.location.reload();return;}
+      if(enablePersistence){
+        persisted=persisted||isDefaultFirestorePersisted();
+        if(!started){started=true;if(next.role!=='mj'&&!persisted){try{await enableIndexedDbPersistence(db);persisted=true;markDefaultFirestorePersisted(true);}catch{/* memory fallback */}}}
+        if(!active||generation!==token)return;
+        if(next.role==='mj'&&(persisted||isDefaultFirestorePersisted())){unsubscribeControl();markDefaultFirestorePersisted(false);await terminate(db);await clearIndexedDbPersistence(db);globalThis.location.reload();return;}
+      }
       attach(token);
       unsubscribeControl=onSnapshot(doc(db,'enq_control/public'),snapshot=>{
         if(!active||generation!==token||!session||!snapshot.exists())return;
@@ -103,7 +108,7 @@ export function createEnqueteClient({onChange,onError=()=>{}}={}) {
       if(!globalThis.confirm('Déconnexion : les brouillons locaux de ce compte seront effacés. Continuer ?'))return;
       const uid=session?.uid;cachedSession=null;stopData();
       if(uid&&drafts)for(let i=drafts.length-1;i>=0;i--){const key=drafts.key(i);if(key?.startsWith(`wfrp-enq-draft:${uid}:`)||key===`wfrp-enq-session:${uid}`)drafts.removeItem(key);}
-      await logout();if(persisted||isDefaultFirestorePersisted()){markDefaultFirestorePersisted(false);await terminate(db);await clearIndexedDbPersistence(db);}globalThis.location.reload();
+      await logout();if(enablePersistence&&(persisted||isDefaultFirestorePersisted())){markDefaultFirestorePersisted(false);await terminate(db);await clearIndexedDbPersistence(db);}globalThis.location.reload();
     },
     async save({type,id=newEnqueteId(),zone,body,baseRevision=0,operationId=newEnqueteId()}){
       const captured=assertSession(),token=generation;

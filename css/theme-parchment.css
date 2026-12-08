@@ -76,6 +76,11 @@
   --seal-shadow: rgba(80, 40, 10, 0.35);
   --morr-ring: rgba(45, 10, 10, 0.55);
 
+  /* Repère Secret MJ en thème parchemin. */
+  --secret-mj-bg: #f6e1df;
+  --secret-mj-ink: #6a1818;
+  --secret-mj-ring: #9a2a2a;
+
   /* Couleurs de relations adaptées au parchemin */
   --link-allie:     #2d6f47;
   --link-ennemi:    #9a2a2a;
@@ -326,6 +331,17 @@
 
 [data-theme="parchment"] #pnj-search {
   background-color: #faf4e8;
+}
+
+[data-theme="parchment"] .pnj-enquete-filter {
+  background-color: var(--node-paper);
+  color: var(--text-primary);
+  border-color: var(--border-gold);
+}
+
+[data-theme="parchment"] .pnj-private-panel {
+  background: color-mix(in srgb, var(--secret-mj-bg) 45%, var(--bg-card));
+  border-color: var(--border-gold);
 }
 
 /* Les badges de statut suivent les jetons --statut-* de ce thème pour la

@@ -21,6 +21,7 @@ import { rememberGraphNodes, restoreGraphNodes, applySharedGraphPositions } from
 import { createLiveImages, graphStructureKey } from './pnj-live-images.js';
 import { anchorToTrigger } from './modal-origin.js';
 import { insertNotesTemplate } from './pnj-notes-template.js';
+import { createPnjEnquetesBridge, enquetesForPnj, pnjIdsForEnquete, availableEnquetesList } from './pnj-enquetes-bridge.js';
 
 // ── Constants ──────────────────────────────────────────────────
 const STATUT_COLOR   = { 'allié': 'var(--statut-allie, #4caf7d)', 'ennemi': 'var(--statut-ennemi, #c94c4c)', 'neutre': 'var(--statut-neutre, #8a8a9a)' };
@@ -59,6 +60,8 @@ const state = {
     isAdmin: false,
     nodes: [], links: [],
     active: { statut: new Set(), vivant: new Set(), lieu: new Set(), groupe: new Set() },
+    enqueteFilterId: '',
+    enqueteBridge: { authenticated: false, ready: false, session: null, records: [] },
     searchQ: '',
     nodeSel: null, linkSel: null, linkLabelSel: null, simulation: null,
     colorBy: 'statut', dimColorMap: null,
@@ -154,6 +157,14 @@ window.addEventListener('pagehide', () => {
     unsubscribePnjs?.();
     unsubscribeRelations?.();
     unsubscribePrivateNotes?.();
+    unsubscribePanelPrivateNotes?.();
+    unsubscribePanelPrivateNotes = null;
+    panelPrivateState = { id: null, generation: 0, fromDoc: false, notes: '', loading: false, error: '' };
+    enquetesBridge?.close();
+    enquetesBridge = null;
+    state.enqueteBridge = { authenticated: false, ready: false, session: null, records: [] };
+    state.enqueteFilterId = '';
+    syncEnqueteFilterOptions();
     liveImages?.close();
     liveImages = null;
     void bureauData?.close();
@@ -166,6 +177,10 @@ let bureauData = null;
 let unsubscribePnjs = null;
 let unsubscribeRelations = null;
 let unsubscribePrivateNotes = null;
+let unsubscribePanelPrivateNotes = null;
+let panelPrivateState = { id: null, generation: 0, fromDoc: false, notes: '', loading: false, error: '' };
+let enquetesBridge = null;
+let _enqueteFilterCache = { id: '', records: null, ids: null };
 let unsubscribeLinkedIndices = null;
 let linkedIndicesGeneration = 0;
 let bureauGeneration = 0;
@@ -209,10 +224,16 @@ const medallionHref = d => d.imageUrl || (withoutPortrait(d) ? DEFAULT_MEDALLION
 // Valeurs qualifiées (« statut inconnu », « sort inconnu ») : seules, « Inconnu,
 // Inconnu » ne disaient pas de quoi il s'agissait.
 const vitalPhrase = d => vivantKey(d) === 'inconnu' ? 'sort inconnu' : vivantLabel(d.vivant || 'oui').toLowerCase();
-const nodeAriaLabel = d => `${d.nom || '?'}, statut ${statutLabel(d.statut).toLowerCase()}, ${vitalPhrase(d)}, ${d.lieu || 'lieu inconnu'}`;
+const isHiddenFromPlayers = d => state.isAdmin && !visiblePourJoueurs(d);
+const nodeAriaLabel = d => `${d.nom || '?'}, statut ${statutLabel(d.statut).toLowerCase()}, ${vitalPhrase(d)}, ${d.lieu || 'lieu inconnu'}${isHiddenFromPlayers(d) ? ', masqué aux joueurs' : ''}`;
 // d3.forceLink remplace source/target par les nœuds eux-mêmes : on compare
 // toujours des identifiants.
 const linkEnds = l => [l.source?.id ?? l.source, l.target?.id ?? l.target];
+
+function secretMjSvgMarkup({ size = 18, x = -MARK_OFFSET, y = -MARK_OFFSET } = {}) {
+    const half = size / 2;
+    return `<svg class="secret-mj-mark" width="${size}" height="${size}" x="${x - half}" y="${y - half}" viewBox="-12 -12 24 24" role="img"><title>Secret MJ — masqué aux joueurs</title><circle r="10.5" class="secret-mj-disc"/><path d="M-6.5 0 C-4 -4 4 -4 6.5 0 C4 4 -4 4 -6.5 0 Z" class="secret-mj-eye"/><circle r="2" class="secret-mj-pupil"/><path d="M-5.5 5.5 L5.5 -5.5" class="secret-mj-slash"/></svg>`;
+}
 
 // Miroir exact d'une relation (même paire inversée), tel que le dépôt l'a prouvé.
 function exactReciprocal(link) {
@@ -402,6 +423,9 @@ function handleAuth(user, isAdmin) {
         unsubscribeRelations = null;
         unsubscribePrivateNotes?.();
         unsubscribePrivateNotes = null;
+        unsubscribePanelPrivateNotes?.();
+        unsubscribePanelPrivateNotes = null;
+        panelPrivateState = { id: null, generation: 0, fromDoc: false, notes: '', loading: false, error: '' };
         liveImages?.close();
         liveImages = null;
         panelLinkedClues = { id: null, role: null, items: [] };
@@ -438,9 +462,11 @@ function handleAuth(user, isAdmin) {
             state.links = [];
             state.searchQ = '';
             Object.values(state.active).forEach(values => values.clear());
+            state.enqueteFilterId = '';
             resetPnjView();
         }
     }
+    void ensureEnquetesBridge().syncAuth(user);
     if (roleChanged || identityChanged || !bureauData) {
         if (!bureauData) {
             try { bureauData = createBureauData({ isAdmin }); }
@@ -633,6 +659,10 @@ function refreshGraphContent() {
     const nodes = state.nodeSel;
     if (!nodes) return;
     nodes.attr('aria-label', nodeAriaLabel);
+    nodes.classed('pnj-node--hidden-mj', isHiddenFromPlayers);
+    nodes.select('.node-marks').html(d => sealMarkup(d.statut, { size: 22, x: MARK_OFFSET, y: MARK_OFFSET })
+        + (vivantKey(d) === 'non' ? morrMarkup({ size: 20, x: MARK_OFFSET, y: -MARK_OFFSET }) : '')
+        + (isHiddenFromPlayers(d) ? secretMjSvgMarkup({ size: 18, x: -MARK_OFFSET, y: -MARK_OFFSET }) : ''));
     state.linkHitSel?.attr('aria-label', d => `Régler la courbure : ${curveRelationName(d)}`);
     state.curveHandleSel?.attr('aria-label', d => `Déplacer la courbure : ${curveRelationName(d)}. Utilisez les flèches pour ajuster.`);
     nodes.select('.node-name').text(d => d.nom || '');
@@ -885,7 +915,7 @@ async function deleteRelation(relId) {
 }
 
 // ── PNJ Modal ──────────────────────────────────────────────────
-function openPnjModal(pnjId = null) {
+function openPnjModal(pnjId = null, { focusField = null } = {}) {
     const dialog = document.getElementById('pnj-modal');
     if (!dialog.open) {
         const opener = document.activeElement;
@@ -938,7 +968,11 @@ function openPnjModal(pnjId = null) {
                 return context;
             })
             .catch(error => { if (openSession === editorSession) document.getElementById('pnj-private-status').textContent = error.message; return null; })
-            .finally(() => { if (openSession === editorSession) form.inert = false; });
+            .finally(() => {
+                if (openSession !== editorSession) return;
+                form.inert = false;
+                if (focusField && dialog.open) document.getElementById(focusField)?.focus();
+            });
         state.editingContributionContextPromise = contextPromise;
         const p = state.nodes.find(n => n.id === pnjId);
         if (p) {
@@ -963,6 +997,9 @@ function openPnjModal(pnjId = null) {
         const trigger = document.activeElement;
         dialog.showModal();
         anchorToTrigger(dialog.querySelector('.pnj-modal-content'), trigger);
+        if (!pnjId && focusField) document.getElementById(focusField)?.focus();
+    } else if (focusField && !document.getElementById('pnj-form').inert) {
+        document.getElementById(focusField)?.focus();
     }
 }
 
@@ -1252,8 +1289,81 @@ function clearFilterGroups() {
 
 function clearFilters() {
     clearFilterGroups();
+    state.enqueteFilterId = '';
+    syncEnqueteFilterOptions();
     setFilterCount('Aucun filtre');
     graphDisplay?.updateGroups({ availableCount: 0, selectedCount: 0 });
+}
+
+function syncEnqueteFilterOptions() {
+    const select = document.getElementById('filter-enquete');
+    if (!select) return false;
+    const enquetes = state.enqueteBridge.ready ? availableEnquetesList(state.enqueteBridge.records) : [];
+    let changed = false;
+    if (!enquetes.length) {
+        if (state.enqueteFilterId) {
+            state.enqueteFilterId = '';
+            changed = true;
+        }
+        select.hidden = true;
+        if (select.innerHTML !== '') select.innerHTML = '';
+        return changed;
+    }
+    const signature = JSON.stringify(enquetes.map(e => [e.id, e.titre || '', e.archive === true, state.isAdmin && e.zone === 'mj']));
+    if (select.dataset.signature !== signature) {
+        select.dataset.signature = signature;
+        const optionsHtml = [
+            '<option value="">Toutes les enquêtes</option>',
+            ...enquetes.map(e => {
+                const suffix = [
+                    e.archive === true ? 'Archivée' : '',
+                    state.isAdmin && e.zone === 'mj' ? 'Secret MJ' : '',
+                ].filter(Boolean).join(' · ');
+                const label = `${e.titre || 'Sans titre'}${suffix ? ` (${suffix})` : ''}`;
+                return `<option value="${esc(e.id)}">${esc(label)}</option>`;
+            }),
+        ].join('');
+        select.innerHTML = optionsHtml;
+    }
+    if (state.enqueteFilterId && !enquetes.some(e => e.id === state.enqueteFilterId)) {
+        state.enqueteFilterId = '';
+        changed = true;
+    }
+    select.value = state.enqueteFilterId;
+    select.hidden = false;
+    return changed;
+}
+
+function ensureEnquetesBridge() {
+    if (enquetesBridge) return enquetesBridge;
+    enquetesBridge = createPnjEnquetesBridge({
+        onChange: bridgeState => {
+            state.enqueteBridge = bridgeState;
+            _enqueteFilterCache = { id: '', records: null, ids: null };
+            syncEnqueteFilterOptions();
+            updateFilterBadge();
+            updateVisibility();
+            if (state.view === 'table') renderTable();
+            if (state.panelId) {
+                const node = state.nodes.find(item => item.id === state.panelId);
+                if (node) void openPanel(node);
+            }
+        },
+        onError: error => {
+            console.warn('Pont Enquêtes indisponible sur la page PNJs.', error?.message || error);
+        },
+    });
+    return enquetesBridge;
+}
+
+function activeEnquetePnjIds() {
+    if (!state.enqueteFilterId) return null;
+    if (_enqueteFilterCache.id === state.enqueteFilterId && _enqueteFilterCache.records === state.enqueteBridge.records) {
+        return _enqueteFilterCache.ids;
+    }
+    const ids = pnjIdsForEnquete(state.enqueteFilterId, state.enqueteBridge.records);
+    _enqueteFilterCache = { id: state.enqueteFilterId, records: state.enqueteBridge.records, ids };
+    return ids;
 }
 
 // #pnj-filter-count est une région live : la réécrire à l'identique la ferait
@@ -1342,7 +1452,8 @@ function buildFilters() {
 }
 
 function updateFilterBadge() {
-    const activeCount = Object.values(state.active).reduce((count, values) => count + values.size, 0);
+    const activeCount = Object.values(state.active).reduce((count, values) => count + values.size, 0)
+        + (state.enqueteFilterId ? 1 : 0);
     setFilterCount(activeCount ? `${activeCount} filtre${activeCount > 1 ? 's' : ''}` : 'Aucun filtre');
     graphDisplay?.updateGroups({ availableCount: groupCatalog(state.nodes).length, selectedCount: state.active.groupe.size });
 }
@@ -1652,6 +1763,7 @@ function buildGraph() {
     // Nœuds : médaillons déplaçables, atteignables au clavier.
     const nodeG = g.append('g').selectAll('g').data(state.nodes).join('g')
         .attr('class', 'pnj-node')
+        .classed('pnj-node--hidden-mj', isHiddenFromPlayers)
         .attr('tabindex', 0)
         .attr('role', 'button')
         .attr('aria-label', nodeAriaLabel)
@@ -1742,7 +1854,8 @@ function buildGraph() {
         .attr('class', 'node-marks')
         .attr('aria-hidden', 'true')
         .html(d => sealMarkup(d.statut, { size: 22, x: MARK_OFFSET, y: MARK_OFFSET })
-            + (vivantKey(d) === 'non' ? morrMarkup({ size: 20, x: MARK_OFFSET, y: -MARK_OFFSET }) : ''));
+            + (vivantKey(d) === 'non' ? morrMarkup({ size: 20, x: MARK_OFFSET, y: -MARK_OFFSET }) : '')
+            + (isHiddenFromPlayers(d) ? secretMjSvgMarkup({ size: 18, x: -MARK_OFFSET, y: -MARK_OFFSET }) : ''));
 
     state.nodeSel = nodeG;
     state.curveHandleSel = g.append('g').selectAll('g').data(drawnLinks).join('g')
@@ -1887,6 +2000,8 @@ function isVisible(d) {
     if (state.active.vivant.size && !state.active.vivant.has(d.vivant)) return false;
     if (state.active.lieu.size   && !state.active.lieu.has(d.lieu))     return false;
     if (!matchesGroupFilter(d, state.active.groupe)) return false;
+    const enqueteIds = activeEnquetePnjIds();
+    if (enqueteIds && !enqueteIds.has(d.id)) return false;
     return true;
 }
 
@@ -1950,6 +2065,142 @@ function cancelLinkedIndices() {
     const unsubscribe = unsubscribeLinkedIndices;
     unsubscribeLinkedIndices = null;
     unsubscribe?.();
+}
+
+function renderPanelPrivateBody() {
+    if (!state.isAdmin || state.panelId !== panelPrivateState.id) return;
+    const body = document.getElementById('pnj-private-panel-body');
+    if (!body) return;
+    if (panelPrivateState.loading && !panelPrivateState.notes && !panelPrivateState.error) {
+        body.textContent = 'Chargement des notes privées…';
+        return;
+    }
+    if (panelPrivateState.error) {
+        const fallback = panelPrivateState.notes ? `${esc(panelPrivateState.notes).replace(/\n/g, '<br>')}<br>` : '';
+        body.innerHTML = `${fallback}<span class="pnj-private-status-msg">${esc(panelPrivateState.error)}</span>`;
+        return;
+    }
+    if (panelPrivateState.notes) {
+        body.innerHTML = esc(panelPrivateState.notes).replace(/\n/g, '<br>');
+        return;
+    }
+    body.innerHTML = '<span class="pnj-private-empty">Aucune note privée pour le moment.</span>';
+}
+
+function subscribePanelPrivateNotes(d, panelIsCurrent) {
+    if (!state.isAdmin) {
+        unsubscribePanelPrivateNotes?.();
+        unsubscribePanelPrivateNotes = null;
+        panelPrivateState = { id: null, generation: 0, fromDoc: false, notes: '', loading: false, error: '' };
+        return;
+    }
+    if (panelPrivateState.id === d.id && panelPrivateState.generation === bureauGeneration && unsubscribePanelPrivateNotes) {
+        if (!panelPrivateState.fromDoc) {
+            panelPrivateState.notes = legacyNote(d);
+            panelPrivateState.error = legacyNoteError(d);
+        }
+        renderPanelPrivateBody();
+        return;
+    }
+    unsubscribePanelPrivateNotes?.();
+    unsubscribePanelPrivateNotes = null;
+    const subscribePrivate = bureauData?.pnjs?.subscribePrivate;
+    panelPrivateState = {
+        id: d.id,
+        generation: bureauGeneration,
+        fromDoc: false,
+        notes: legacyNote(d),
+        loading: Boolean(subscribePrivate),
+        error: legacyNoteError(d),
+    };
+    renderPanelPrivateBody();
+    if (!subscribePrivate) return;
+    try {
+        unsubscribePanelPrivateNotes = subscribePrivate(d.id, snap => {
+            if (!panelIsCurrent()) return;
+            if (snap) {
+                if (snap.issues?.some(issue => issue.field === 'notes') || typeof snap.notes !== 'string') {
+                    panelPrivateState.fromDoc = true;
+                    panelPrivateState.loading = false;
+                    panelPrivateState.error = 'Notes privées invalides : correction manuelle requise.';
+                    renderPanelPrivateBody();
+                    return;
+                }
+                panelPrivateState.fromDoc = true;
+                panelPrivateState.loading = false;
+                panelPrivateState.notes = snap.notes;
+                panelPrivateState.error = '';
+                renderPanelPrivateBody();
+                return;
+            }
+            panelPrivateState.fromDoc = false;
+            panelPrivateState.loading = false;
+            panelPrivateState.notes = legacyNote(d);
+            panelPrivateState.error = legacyNoteError(d);
+            renderPanelPrivateBody();
+        }, () => {
+            if (!panelIsCurrent()) return;
+            panelPrivateState.loading = false;
+            panelPrivateState.notes = legacyNote(d);
+            panelPrivateState.error = `Lecture des notes privées impossible.${legacyNoteError(d) ? ` ${legacyNoteError(d)}` : ''}`;
+            renderPanelPrivateBody();
+        });
+    } catch {
+        if (!panelIsCurrent()) return;
+        panelPrivateState.loading = false;
+        panelPrivateState.notes = legacyNote(d);
+        panelPrivateState.error = 'Lecture des notes privées impossible.';
+        renderPanelPrivateBody();
+    }
+}
+
+function buildEnquetesSectionHtml(d, panelRole) {
+    const bridge = state.enqueteBridge;
+    let bodyHtml = '';
+    if (!bridge.authenticated) {
+        bodyHtml = '<p class="pnj-enquetes-hint">Connectez-vous pour afficher les dossiers d’enquête liés.</p>';
+    } else if (!bridge.ready) {
+        bodyHtml = '<p class="pnj-enquetes-hint">Dossiers d’enquête indisponibles pour cette session.</p>';
+    } else {
+        const linked = enquetesForPnj(d.id, bridge.records);
+        const itemsHtml = [
+            ...linked.enquetes.map(item => {
+                const record = item.record;
+                const title = record.titre || 'Sans titre';
+                const details = [
+                    record.etat || '',
+                    record.archive === true ? 'Archivée' : '',
+                    item.throughDocument ? 'via pièce' : '',
+                    item.role || '',
+                ].filter(Boolean).join(' · ');
+                const secret = panelRole && record.zone === 'mj'
+                    ? '<span class="pnj-badge pnj-secret-badge">Secret MJ</span>' : '';
+                return `<a href="enquetes.html?id=${esc(record.id)}" class="pnj-clue-badge pnj-enquete-link">
+                    <span class="pnj-enquete-head"><span class="pnj-enquete-kind">Dossier</span><span class="pnj-enquete-title">${esc(title)}</span>${secret}</span>
+                    ${details ? `<span class="pnj-enquete-meta">${esc(details)}</span>` : ''}
+                </a>`;
+            }),
+            ...linked.documents.map(item => {
+                const record = item.record;
+                const title = record.titre || 'Sans titre';
+                const details = [record.categorie || '', item.role || ''].filter(Boolean).join(' · ');
+                const secret = panelRole && record.zone === 'mj'
+                    ? '<span class="pnj-badge pnj-secret-badge">Secret MJ</span>' : '';
+                return `<a href="enquetes.html?id=${esc(record.id)}" class="pnj-clue-badge pnj-enquete-link">
+                    <span class="pnj-enquete-head"><span class="pnj-enquete-kind">Pièce</span><span class="pnj-enquete-title">${esc(title)}</span>${secret}</span>
+                    ${details ? `<span class="pnj-enquete-meta">${esc(details)}</span>` : ''}
+                </a>`;
+            }),
+        ].join('');
+        bodyHtml = itemsHtml
+            ? `<div class="pnj-enquetes-list">${itemsHtml}</div>`
+            : '<p class="pnj-enquetes-hint">Aucun dossier ou pièce liée pour le moment.</p>';
+    }
+    return `<div class="pnj-detail-section">
+        <h3>Documents et enquêtes</h3>
+        ${bodyHtml}
+        <a class="pnj-clue-badge pnj-enquete-carnet" href="enquetes.html?id=${encodeURIComponent(d.id)}">Ouvrir le carnet d’enquêtes</a>
+    </div>`;
 }
 
 // `origin` : ouverture depuis le nœud ou la ligne du PNJ, où le focus reviendra.
@@ -2063,6 +2314,22 @@ async function openPanel(d, { origin = false, addRelation = false } = {}) {
                 </div>` : ''}
         </div>`;
 
+    const secretBadge = panelRole && !visiblePourJoueurs(d)
+        ? '<span class="pnj-badge pnj-secret-badge">Secret MJ</span>' : '';
+    const enquetesSectionHtml = buildEnquetesSectionHtml(d, panelRole);
+    const privateNotesHtml = panelRole ? `
+        <div class="pnj-detail-section">
+            <details class="pnj-private-panel" id="pnj-private-panel">
+                <summary>Notes privées MJ</summary>
+                <div class="pnj-private-panel-content">
+                    <div id="pnj-private-panel-body" class="pnj-private-notes-body">Chargement des notes privées…</div>
+                    <div class="pnj-private-panel-actions">
+                        <button type="button" class="btn-edit" id="panel-edit-notes-btn">✏ Modifier les notes</button>
+                    </div>
+                </div>
+            </details>
+        </div>` : '';
+
     // Le dossier ne dépend pas du délai de lecture des indices liés.
     const renderDetails = linkedClues => {
         if (!panelIsCurrent()) return;
@@ -2084,11 +2351,11 @@ async function openPanel(d, { origin = false, addRelation = false } = {}) {
                 ${portraitHtml}
                 <div class="pnj-dossier-title">
                     <h2 id="pnj-detail-title" tabindex="-1">${esc(d.nom || '?')}</h2>
-                    <div class="pnj-badges">${sealMarkup(d.statut, { size: 34 })}${vitalBadge}</div>
+                    <div class="pnj-badges">${sealMarkup(d.statut, { size: 34 })}${vitalBadge}${secretBadge}</div>
                 </div>
             </div>
             <div class="pnj-dossier-body">
-                ${editActions}${metaHtml}${descHtml}${relHtml}<div class="pnj-detail-section"><h3>Documents et enquêtes</h3><a class="pnj-clue-badge" href="enquetes.html?id=${encodeURIComponent(d.id)}">Consulter les pièces liées et mon carnet</a></div>${cluesHtml}
+                ${editActions}${metaHtml}${descHtml}${privateNotesHtml}${relHtml}${enquetesSectionHtml}${cluesHtml}
             </div>`;
 
         const panel = document.getElementById('pnj-detail');
@@ -2098,11 +2365,16 @@ async function openPanel(d, { origin = false, addRelation = false } = {}) {
         // ouverts à chaque émission temps réel.
         const rewrite = _panelRewrite?.id === d.id ? _panelRewrite : null;
         if (rewrite || html !== _panelHtml) {
+            const privateWasOpen = !opening && Boolean(document.getElementById('pnj-private-panel')?.open);
             // body : l'élément focalisé (bouton du formulaire) a pu être retiré par
             // une réécriture précédente.
             const focusWasInside = panel.contains(document.activeElement) || document.activeElement === document.body;
             const restoreKey = opening ? null : focusKey(panel);
             content.innerHTML = html;
+            if (privateWasOpen) {
+                const detailsEl = document.getElementById('pnj-private-panel');
+                if (detailsEl) detailsEl.open = true;
+            }
             _panelHtml = html;
             _panelRewrite = null;
             panelContributionAction?.dispose?.();
@@ -2142,6 +2414,7 @@ async function openPanel(d, { origin = false, addRelation = false } = {}) {
     const cachedClues = panelLinkedClues.id === d.id && panelLinkedClues.role === panelRole
         ? panelLinkedClues.items : [];
     renderDetails(cachedClues);
+    subscribePanelPrivateNotes(d, panelIsCurrent);
     try {
         const linkedClues = await readLinkedIndices(d.id);
         if (!panelIsCurrent()) return;
@@ -2160,6 +2433,9 @@ async function openPanel(d, { origin = false, addRelation = false } = {}) {
 function closePanel({ restoreFocus = false } = {}) {
     currentPanelGeneration += 1;
     cancelLinkedIndices();
+    unsubscribePanelPrivateNotes?.();
+    unsubscribePanelPrivateNotes = null;
+    panelPrivateState = { id: null, generation: 0, fromDoc: false, notes: '', loading: false, error: '' };
     const panel = document.getElementById('pnj-detail');
     const focusWasInside = panel.contains(document.activeElement);
     panel.classList.remove('open');
@@ -2201,6 +2477,9 @@ function focusPnjOrigin(id) {
 
 function resetPnjView() {
     currentPanelGeneration += 1;
+    unsubscribePanelPrivateNotes?.();
+    unsubscribePanelPrivateNotes = null;
+    panelPrivateState = { id: null, generation: 0, fromDoc: false, notes: '', loading: false, error: '' };
     clearPnjAdminStatuses();
     if (state.simulation) { state.simulation.stop(); state.simulation = null; }
     d3.select('#pnj-graph > svg').remove();
@@ -2266,6 +2545,7 @@ document.getElementById('pnj-detail-content').addEventListener('click', e => {
     }
 
     if (e.target.closest('#panel-edit-btn')) { openPnjModal(state.panelId); return; }
+    if (e.target.closest('#panel-edit-notes-btn')) { openPnjModal(state.panelId, { focusField: 'f-notes-privees' }); return; }
 
     const styleBtn = e.target.closest('.style-btn');
     if (styleBtn) {
@@ -2435,7 +2715,7 @@ function renderTable() {
         const portraitCell = `<td class="col-portrait"><span class="table-portrait-wrap">${portrait}<span class="table-portrait-seal" aria-hidden="true">${sealMarkup(d.statut, { size: 16 })}</span></span></td>`;
 
         const cells = TABLE_COLS.map(c => {
-            if (c.key === 'nom') return `<td><button type="button" class="pnj-table-name" data-id="${esc(d.id)}">${esc(d.nom || '—')}</button></td>`;
+            if (c.key === 'nom') return `<td><button type="button" class="pnj-table-name" data-id="${esc(d.id)}">${esc(d.nom || '—')}</button>${isHiddenFromPlayers(d) ? ' <span class="pnj-badge pnj-secret-badge">Secret MJ</span>' : ''}</td>`;
             if (c.key === 'statut') return `<td><span class="pnj-badge statut-${esc((d.statut || '').toLowerCase())}">${esc(cap(d.statut) || '—')}</span></td>`;
             if (c.key === 'vivant') {
                 // Même clé et même libellé que le graphe et la fiche : vide vaut « Vivant ».
@@ -2503,6 +2783,12 @@ function setView(view) {
 // ── Events ─────────────────────────────────────────────────────
 document.getElementById('pnj-search').addEventListener('input', e => {
     state.searchQ = e.target.value.trim();
+    updateVisibility();
+    if (state.view === 'table') renderTable();
+});
+document.getElementById('filter-enquete')?.addEventListener('change', e => {
+    state.enqueteFilterId = e.target.value || '';
+    updateFilterBadge();
     updateVisibility();
     if (state.view === 'table') renderTable();
 });

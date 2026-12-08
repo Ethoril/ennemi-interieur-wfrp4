@@ -122,6 +122,7 @@ const ASSETS_LOCAUX = [
   './js/pnj-groups.js',
   './js/pnj-group-picker.js',
   './js/pnj-notes-template.js',
+  './js/pnj-enquetes-bridge.js',
   './js/protected-images.js',
   './js/protected-image-scope.js',
   './js/storage-reference.js',

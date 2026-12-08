@@ -115,6 +115,11 @@
   --morr-ink: #ece2cf;
   --morr-ring: rgba(232, 220, 200, 0.6);
 
+  /* Repère Secret MJ (visibilité restreinte au MJ). */
+  --secret-mj-bg: #3b1318;
+  --secret-mj-ink: #f7d5d5;
+  --secret-mj-ring: #e06a6a;
+
   /* Shadows */
   --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.4);
   --shadow-md: 0 4px 20px rgba(0, 0, 0, 0.6);
@@ -2280,6 +2285,38 @@ strong {
   pointer-events: none;
 }
 
+.pnj-node--hidden-mj {
+  opacity: 0.86;
+}
+
+.pnj-node--hidden-mj .node-card {
+  stroke-dasharray: 5 3;
+}
+
+.secret-mj-disc {
+  fill: var(--secret-mj-bg);
+  stroke: var(--secret-mj-ring);
+  stroke-width: 1.4;
+}
+
+.secret-mj-eye {
+  fill: none;
+  stroke: var(--secret-mj-ink);
+  stroke-width: 1.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.secret-mj-pupil {
+  fill: var(--secret-mj-ink);
+}
+
+.secret-mj-slash {
+  stroke: var(--secret-mj-ring);
+  stroke-width: 1.7;
+  stroke-linecap: round;
+}
+
 /* Pas de halo : sur un textPath, le contour est peint lettre par lettre et
    empiète sur la lettre voisine. Le décalage (dy) l'écarte déjà du trait. */
 .pnj-link-label {
@@ -2471,6 +2508,119 @@ strong {
   color: var(--badge-color, var(--text-secondary));
   border-color: var(--badge-color, var(--border-subtle));
   background: color-mix(in srgb, var(--badge-color, transparent) 10%, transparent);
+}
+
+.pnj-secret-badge {
+  --badge-color: var(--secret-mj-ring);
+  color: var(--secret-mj-ink);
+  border-color: var(--secret-mj-ring);
+  background: var(--secret-mj-bg);
+}
+
+.pnj-enquete-filter {
+  background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  border-radius: 20px;
+  color: var(--text-primary);
+  font-family: inherit;
+  font-size: 0.75rem;
+  padding: 3px 10px;
+  max-width: min(240px, 100%);
+  cursor: pointer;
+}
+
+.pnj-enquete-filter[hidden] {
+  display: none;
+}
+
+.pnj-enquetes-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: var(--space-sm);
+}
+
+.pnj-enquete-link {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+}
+
+.pnj-enquete-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+}
+
+.pnj-enquete-kind {
+  font-family: var(--font-heading);
+  font-size: 0.65rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--gold);
+}
+
+.pnj-enquete-title {
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.pnj-enquete-meta,
+.pnj-enquetes-hint {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  margin: 0 0 var(--space-xs);
+}
+
+.pnj-enquete-carnet {
+  display: inline-block;
+  margin-top: var(--space-xs);
+}
+
+.pnj-private-panel {
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--secret-mj-bg) 25%, var(--bg-card));
+  padding: 6px 10px;
+}
+
+.pnj-private-panel > summary {
+  cursor: pointer;
+  font-family: var(--font-heading);
+  font-size: 0.75rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--gold);
+  user-select: none;
+}
+
+.pnj-private-panel-content {
+  margin-top: var(--space-sm);
+  padding-top: var(--space-sm);
+  border-top: 1px solid var(--border-subtle);
+}
+
+.pnj-private-notes-body {
+  font-size: 0.88rem;
+  color: var(--text-primary);
+  line-height: 1.55;
+  margin-bottom: var(--space-sm);
+  overflow-wrap: anywhere;
+}
+
+.pnj-private-empty,
+.pnj-private-status-msg {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  font-style: italic;
+}
+
+.pnj-private-panel-actions {
+  display: flex;
+  justify-content: flex-end;
 }
 
 /* Pas de filet ici : la section qui suit (description ou relations, toujours
