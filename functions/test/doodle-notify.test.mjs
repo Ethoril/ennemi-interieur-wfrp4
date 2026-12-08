@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { changedNames, planNotification, buildMail, notifyDoodleChange, NOTIFY_WINDOW_MS, MAX_PENDING } from '../src/doodle/notify.mjs';
+import { changedNames, planNotification, buildMail, notifyDoodleChange, flushDoodleVotes, NOTIFY_WINDOW_MS, MAX_PENDING } from '../src/doodle/notify.mjs';
 
 test('changedNames : nouveau votant et réponse modifiée', () => {
     const before = { responses: { Anna: [true, false], Bruno: [false] } };
@@ -82,6 +82,36 @@ test('notifyDoodleChange : un seul mail pour deux votes rapprochés', async () =
     assert.equal(store.mails.length, 2);
     assert.ok(store.mails[1].message.html.includes('Bruno') && store.mails[1].message.html.includes('Anna'));
     assert.deepEqual(store.throttle.pending, []);
+});
+
+test('flushDoodleVotes : rien en attente, aucune écriture', async () => {
+    for (const initial of [null, { lastSentAt: 0, pending: [] }]) {
+        const { db, store } = fakeDb(initial);
+        const r = await flushDoodleVotes({ db, to: 'x', now: () => NOTIFY_WINDOW_MS * 5 });
+        assert.equal(r.sent, false);
+        assert.equal(store.throttle, initial);
+        assert.equal(store.mails.length, 0);
+    }
+});
+
+test('flushDoodleVotes : attente de moins de 10 min, aucune écriture', async () => {
+    const initial = { lastSentAt: 1000, pending: ['Anna'] };
+    const { db, store } = fakeDb(initial);
+    const r = await flushDoodleVotes({ db, to: 'x', now: () => 1000 + NOTIFY_WINDOW_MS - 1 });
+    assert.equal(r.sent, false);
+    assert.equal(store.throttle, initial);
+    assert.equal(store.mails.length, 0);
+});
+
+test('flushDoodleVotes : attente de plus de 10 min, un mail échappé et attente vidée', async () => {
+    const { db, store } = fakeDb({ lastSentAt: 1000, pending: ['Anna', '<b>Bruno</b>'] });
+    const now = 1000 + NOTIFY_WINDOW_MS;
+    const r = await flushDoodleVotes({ db, to: 'mj@example.test', now: () => now });
+    assert.equal(r.sent, true);
+    assert.equal(store.mails.length, 1);
+    assert.equal(store.mails[0].to, 'mj@example.test');
+    assert.ok(store.mails[0].message.html.includes('Anna') && store.mails[0].message.html.includes('&lt;b&gt;Bruno&lt;/b&gt;'));
+    assert.deepEqual(store.throttle, { lastSentAt: now, pending: [] });
 });
 
 test('notifyDoodleChange : aucun changement de réponse, aucune écriture', async () => {

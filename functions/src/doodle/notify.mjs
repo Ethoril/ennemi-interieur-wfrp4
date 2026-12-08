@@ -37,6 +37,18 @@ export function planNotification({ throttle, names, now }) {
     return { send: true, names: mergeNames(pending, names), throttle: { lastSentAt: now, pending: [] } };
 }
 
+/**
+ * Relève planifiée : envoie l'attente si la fenêtre de 10 min est écoulée.
+ * Retour : null si rien à faire, sinon { names, throttle }.
+ */
+export function planFlush({ throttle, now }) {
+    const pending = Array.isArray(throttle?.pending) ? throttle.pending : [];
+    if (pending.length === 0) return null;
+    const lastSentAt = typeof throttle?.lastSentAt === 'number' ? throttle.lastSentAt : null;
+    if (lastSentAt !== null && now - lastSentAt < NOTIFY_WINDOW_MS) return null;
+    return { names: mergeNames(pending), throttle: { lastSentAt: now, pending: [] } };
+}
+
 export function escapeHtml(value) {
     return String(value).replace(/[&<>"']/gu, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 }
@@ -58,6 +70,19 @@ export async function notifyDoodleChange({ before, after }, { db, to, now }) {
         tx.set(throttleRef, plan.throttle);
         if (plan.send) tx.create(db.collection('mail').doc(), buildMail(plan.names, to));
         return { sent: plan.send, names: plan.send ? plan.names : plan.throttle.pending };
+    });
+}
+
+/** Relève planifiée des votes en attente ; n'écrit rien s'il n'y a rien à envoyer. */
+export async function flushDoodleVotes({ db, to, now }) {
+    const throttleRef = db.collection('mail_throttle').doc('doodle');
+    return db.runTransaction(async tx => {
+        const snap = await tx.get(throttleRef);
+        const plan = planFlush({ throttle: snap.exists ? snap.data() : null, now: now() });
+        if (!plan) return { sent: false, names: [] };
+        tx.set(throttleRef, plan.throttle);
+        tx.create(db.collection('mail').doc(), buildMail(plan.names, to));
+        return { sent: true, names: plan.names };
     });
 }
 

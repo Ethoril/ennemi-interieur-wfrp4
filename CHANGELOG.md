@@ -1,7 +1,7 @@
 ## [2.44.4] - 2026-12-08
 
 ### Sécurité
-- **Calendrier** : la notification par e-mail après un vote est désormais envoyée par le serveur (au plus un e-mail toutes les 10 minutes, regroupant les votants). La collection `mail` n’accepte plus aucune écriture depuis le navigateur.
+- **Calendrier** : la notification par e-mail après un vote est désormais envoyée par le serveur (au plus un e-mail toutes les 10 minutes, regroupant les votants ; une relève toutes les 15 minutes envoie les votes restés en attente). La collection `mail` n’accepte plus aucune écriture depuis le navigateur.
 - Cache de l’application actualisé.
 
 ## [2.44.3] - 2026-11-21

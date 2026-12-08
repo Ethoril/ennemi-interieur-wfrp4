@@ -1,6 +1,6 @@
 import { onSchedule } from 'firebase-functions/v2/scheduler';
 import { onDocumentUpdated } from 'firebase-functions/v2/firestore';
-import { notifyDoodleChange } from './doodle/notify.mjs';
+import { notifyDoodleChange, flushDoodleVotes as flushPendingDoodleVotes } from './doodle/notify.mjs';
 import { createEnqueteHandlers } from './enquetes/handler.mjs';
 import { maintainEnquetes } from './enquetes/service.mjs';
 import { initializeApp } from 'firebase-admin/app';
@@ -95,4 +95,8 @@ export const notifyDoodleVote = onDocumentUpdated({ document: 'doodle/current', 
   { before: event.data?.before?.data(), after: event.data?.after?.data() },
   { db: getFirestore(), to: 'ethoril@gmail.com', now: () => Date.now() },
 ));
-export const maintainEnqueteContent =onSchedule({ schedule: 'every 5 minutes', timeZone: 'Europe/Paris' }, () => maintainEnquetes(enquetesDependencies()));
+// Région par défaut (europe-west1, comme maintainEnqueteContent) : seule une fonction déclenchée par Firestore doit être dans la région de la base.
+export const flushDoodleVotes = onSchedule({ schedule: 'every 15 minutes', timeZone: 'Europe/Paris' }, () => flushPendingDoodleVotes(
+  { db: getFirestore(), to: 'ethoril@gmail.com', now: () => Date.now() },
+));
+export const maintainEnqueteContent = onSchedule({ schedule: 'every 5 minutes', timeZone: 'Europe/Paris' }, () => maintainEnquetes(enquetesDependencies()));
