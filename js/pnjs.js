@@ -23,7 +23,7 @@ import { anchorToTrigger } from './modal-origin.js';
 import { insertNotesTemplate } from './pnj-notes-template.js';
 import { createPnjEnquetesBridge, enquetesForPnj, pnjIdsForEnquete, availableEnquetesList } from './pnj-enquetes-bridge.js';
 import { computeClusterHulls } from './pnj-graph-hulls.js';
-import { collectRelationTypes, isRelationTypeActive, neighborhoodNetwork, shortestPathBetween, relationTypeKey } from './pnj-graph-analysis.js';
+import { collectRelationTypes, isRelationTypeActive, neighborhoodNetwork, shortestPathBetween, relationTypeKey, filterRelationTargets } from './pnj-graph-analysis.js';
 
 // ── Constants ──────────────────────────────────────────────────
 const STATUT_COLOR   = { 'allié': 'var(--statut-allie, #4caf7d)', 'ennemi': 'var(--statut-ennemi, #c94c4c)', 'neutre': 'var(--statut-neutre, #8a8a9a)' };
@@ -69,6 +69,9 @@ const state = {
     pathTargetId: '',
     pathSearchQ: '',
     activePath: null,
+    relTargetSearchQ: '',
+    quickLinkMode: false,
+    quickLinkSourceId: null,
     searchQ: '',
     nodeSel: null, linkSel: null, linkLabelSel: null, hullsG: null, simulation: null,
     colorBy: 'statut', dimColorMap: null, showHulls: false,
@@ -168,6 +171,7 @@ window.addEventListener('pagehide', () => {
     unsubscribePanelPrivateNotes?.();
     unsubscribePanelPrivateNotes = null;
     panelPrivateState = { id: null, generation: 0, fromDoc: false, notes: '', loading: false, error: '' };
+    exitQuickLinkMode();
     enquetesBridge?.close();
     enquetesBridge = null;
     state.enqueteBridge = { authenticated: false, ready: false, session: null, records: [] };
@@ -475,6 +479,7 @@ function handleAuth(user, isAdmin) {
             resetPnjView();
         }
     }
+    syncQuickLinkUi();
     void ensureEnquetesBridge().syncAuth(user);
     if (roleChanged || identityChanged || !bureauData) {
         if (!bureauData) {
@@ -670,6 +675,7 @@ function refreshGraphContent() {
     if (!nodes) return;
     nodes.attr('aria-label', nodeAriaLabel);
     nodes.classed('pnj-node--hidden-mj', isHiddenFromPlayers);
+    nodes.classed('pnj-node--quick-link-source', d => state.quickLinkMode && d.id === state.quickLinkSourceId);
     nodes.select('.node-marks').html(d => sealMarkup(d.statut, { size: 22, x: MARK_OFFSET, y: MARK_OFFSET })
         + (vivantKey(d) === 'non' ? morrMarkup({ size: 20, x: MARK_OFFSET, y: -MARK_OFFSET }) : '')
         + (isHiddenFromPlayers(d) ? secretMjSvgMarkup({ size: 18, x: -MARK_OFFSET, y: -MARK_OFFSET }) : ''));
@@ -1780,7 +1786,11 @@ function buildGraph() {
     svg.call(zoom.transform, state.zoomTransform || d3.zoomIdentity
         .translate(state.graphW / 2 * (1 - initialScale), state.graphH / 2 * (1 - initialScale))
         .scale(initialScale));
-    svg.on('click', () => { selectCurve(null); closePanel(); });
+    svg.on('click', () => {
+        if (state.quickLinkMode) { exitQuickLinkMode(); return; }
+        selectCurve(null);
+        closePanel();
+    });
 
     assignCurveLanes(state.links);
     const drawnLinks = graphRelations(state.links);
@@ -1848,6 +1858,7 @@ function buildGraph() {
     const nodeG = g.append('g').selectAll('g').data(state.nodes).join('g')
         .attr('class', 'pnj-node')
         .classed('pnj-node--hidden-mj', isHiddenFromPlayers)
+        .classed('pnj-node--quick-link-source', d => state.quickLinkMode && d.id === state.quickLinkSourceId)
         .attr('tabindex', 0)
         .attr('role', 'button')
         .attr('aria-label', nodeAriaLabel)
@@ -1861,11 +1872,16 @@ function buildGraph() {
                 renderClusterHulls();
                 void saveGraphPosition(d);
             }))
-        .on('click', (e, d) => { e.stopPropagation(); openPanel(d, { origin: true }); })
+        .on('click', (e, d) => {
+            e.stopPropagation();
+            if (handleQuickLinkNodeSelect(d)) return;
+            openPanel(d, { origin: true });
+        })
         .on('focus', (e, d) => revealGraphNode(d))
         .on('keydown', (e, d) => {
             if (e.key !== 'Enter' && e.key !== ' ') return;
             e.preventDefault();
+            if (handleQuickLinkNodeSelect(d)) return;
             openPanel(d, { origin: true });
         });
 
@@ -2371,6 +2387,74 @@ function buildEnquetesSectionHtml(d, panelRole) {
     </div>`;
 }
 
+function syncQuickLinkUi() {
+    if (!state.isAdmin || state.view !== 'graph') {
+        state.quickLinkMode = false;
+        state.quickLinkSourceId = null;
+    }
+    const btn = document.getElementById('quick-link-btn');
+    if (btn) {
+        btn.hidden = !(state.isAdmin && state.view === 'graph');
+        btn.classList.toggle('active', state.quickLinkMode);
+        btn.setAttribute('aria-pressed', String(state.quickLinkMode));
+    }
+    document.getElementById('pnj-graph')?.classList.toggle('pnj-graph--quick-link', state.quickLinkMode);
+    state.nodeSel?.classed('pnj-node--quick-link-source', d => state.quickLinkMode && d.id === state.quickLinkSourceId);
+    const status = document.getElementById('pnj-quick-link-status');
+    if (status) {
+        if (!state.quickLinkMode) {
+            status.hidden = true;
+            status.textContent = '';
+        } else if (!state.quickLinkSourceId) {
+            status.hidden = false;
+            status.textContent = 'Mode liaison : cliquez sur le PNJ source (Échap pour annuler).';
+        } else {
+            const source = state.nodes.find(n => n.id === state.quickLinkSourceId);
+            status.hidden = false;
+            status.textContent = `Source : ${source?.nom || 'PNJ'}. Cliquez sur le PNJ cible (Échap pour annuler).`;
+        }
+    }
+}
+
+function exitQuickLinkMode({ restoreFocus = false } = {}) {
+    if (!state.quickLinkMode && !state.quickLinkSourceId) {
+        syncQuickLinkUi();
+        return;
+    }
+    state.quickLinkMode = false;
+    state.quickLinkSourceId = null;
+    syncQuickLinkUi();
+    if (restoreFocus) document.getElementById('quick-link-btn')?.focus();
+}
+
+function handleQuickLinkNodeSelect(d) {
+    if (!state.quickLinkMode || !state.isAdmin) return false;
+    if (!state.quickLinkSourceId) {
+        state.quickLinkSourceId = d.id;
+        syncQuickLinkUi();
+        return true;
+    }
+    if (state.quickLinkSourceId === d.id) return true;
+    const sourceNode = state.nodes.find(n => n.id === state.quickLinkSourceId);
+    exitQuickLinkMode();
+    if (sourceNode) void openPanel(sourceNode, { origin: true, addRelation: true, preselectTargetId: d.id });
+    return true;
+}
+
+function syncRelTargetOptions(excludeId, preselectId = null) {
+    const select = document.getElementById('rel-target');
+    if (!select) return;
+    const selectedId = preselectId !== null ? preselectId : (select.value || '');
+    const targets = filterRelationTargets(state.nodes, {
+        excludeId,
+        query: state.relTargetSearchQ,
+        selectedId,
+    });
+    select.innerHTML = '<option value="">— Choisir un PNJ —</option>'
+        + targets.map(n => `<option value="${esc(n.id)}">${esc(n.nom || '?')}</option>`).join('');
+    select.value = targets.some(n => n.id === selectedId) ? selectedId : '';
+}
+
 function syncPanelNetworkTools(d) {
     if (!d || state.panelId !== d.id) return;
     document.querySelectorAll('#pnj-detail .pnj-depth-btn').forEach(btn => {
@@ -2437,7 +2521,7 @@ function syncPanelNetworkTools(d) {
 // `origin` : ouverture depuis le nœud ou la ligne du PNJ, où le focus reviendra.
 // Une navigation par les relations garde l'origine de la première ouverture ;
 // une ouverture sans origine (lien profond) rend le focus au nœud du PNJ.
-async function openPanel(d, { origin = false, addRelation = false } = {}) {
+async function openPanel(d, { origin = false, addRelation = false, preselectTargetId = '' } = {}) {
     const panelGeneration = ++currentPanelGeneration;
     cancelLinkedIndices();
     const panelRole = state.isAdmin;
@@ -2447,6 +2531,7 @@ async function openPanel(d, { origin = false, addRelation = false } = {}) {
         state.activePath = null;
         state.pathTargetId = '';
         state.pathSearchQ = '';
+        state.relTargetSearchQ = '';
     }
     state.panelId = d.id;
     const panelIsCurrent = () => {
@@ -2527,9 +2612,10 @@ async function openPanel(d, { origin = false, addRelation = false } = {}) {
             ${panelRole ? `
                 <button class="btn-add-rel" id="add-rel-btn">＋ Relation</button>
                 <div class="rel-add-form" id="rel-add-form" style="display:none;">
+                    <input type="search" id="rel-target-search" placeholder="Filtrer un PNJ…" aria-label="Filtrer un PNJ cible" autocomplete="off">
                     <select id="rel-target">
                         <option value="">— Choisir un PNJ —</option>
-                        ${state.nodes.filter(n => n.id !== d.id).map(n => `<option value="${esc(n.id)}">${esc(n.nom)}</option>`).join('')}
+                        ${filterRelationTargets(state.nodes, { excludeId: d.id }).map(n => `<option value="${esc(n.id)}">${esc(n.nom || '?')}</option>`).join('')}
                     </select>
                     <input type="text" id="rel-type" placeholder="Type (Patronage, Rival…)">
                     <input type="text" id="rel-label" placeholder="Label (optionnel)">
@@ -2677,7 +2763,7 @@ async function openPanel(d, { origin = false, addRelation = false } = {}) {
     }
 
     // Ouvrir le formulaire après le dernier rendu pour conserver la saisie.
-    if (addRelation && panelIsCurrent()) openRelAddForm();
+    if (addRelation && panelIsCurrent()) openRelAddForm({ preselectTargetId });
 }
 
 // `restoreFocus` : fermeture demandée par l'utilisateur (bouton, Échap). Le
@@ -2752,6 +2838,8 @@ function resetPnjView() {
     state.pathTargetId = '';
     state.pathSearchQ = '';
     state.activePath = null;
+    state.relTargetSearchQ = '';
+    exitQuickLinkMode();
     state.searchQ = '';
     clearFilters();
     document.getElementById('pnj-search').value = '';
@@ -2985,6 +3073,9 @@ document.getElementById('pnj-detail-content').addEventListener('input', e => {
         state.pathSearchQ = e.target.value;
         const node = state.nodes.find(item => item.id === state.panelId);
         if (node) syncPanelNetworkTools(node);
+    } else if (e.target.id === 'rel-target-search') {
+        state.relTargetSearchQ = e.target.value;
+        if (state.panelId) syncRelTargetOptions(state.panelId);
     }
 });
 
@@ -3010,19 +3101,31 @@ function closeRelAddForm() {
     const form = document.getElementById('rel-add-form');
     if (!form) return;
     form.style.display = 'none';
+    state.relTargetSearchQ = '';
+    const search = document.getElementById('rel-target-search');
+    if (search) search.value = '';
+    if (state.panelId) syncRelTargetOptions(state.panelId, '');
     const addBtn = document.getElementById('add-rel-btn');
     if (!addBtn) return;
     addBtn.style.display = '';
     addBtn.focus();
 }
 
-function openRelAddForm() {
+function openRelAddForm({ preselectTargetId = '' } = {}) {
     const form = document.getElementById('rel-add-form');
     const addBtn = document.getElementById('add-rel-btn');
     if (!form || !addBtn || state.panelId == null || !state.isAdmin) return;
     form.style.display = 'block';
     addBtn.style.display = 'none';
-    document.getElementById('rel-target')?.focus();
+    if (preselectTargetId) {
+        state.relTargetSearchQ = '';
+        const search = document.getElementById('rel-target-search');
+        if (search) search.value = '';
+        syncRelTargetOptions(state.panelId, preselectTargetId);
+        document.getElementById('rel-type')?.focus();
+        return;
+    }
+    (document.getElementById('rel-target-search') || document.getElementById('rel-target'))?.focus();
 }
 
 // ── Table ──────────────────────────────────────────────────────
@@ -3104,7 +3207,7 @@ function renderTable() {
 
 // ── View toggle ────────────────────────────────────────────────
 function setView(view) {
-    if (view !== 'graph') { selectCurve(null); void graphDisplay?.exit(); }
+    if (view !== 'graph') { selectCurve(null); exitQuickLinkMode(); void graphDisplay?.exit(); }
     state.view = view;
     document.getElementById('pnj-graph').style.display           = view === 'graph' ? '' : 'none';
     document.getElementById('pnj-table-container').style.display = view === 'table' ? '' : 'none';
@@ -3113,6 +3216,7 @@ function setView(view) {
         b.classList.toggle('active', b.dataset.view === view);
         b.setAttribute('aria-pressed', String(b.dataset.view === view));
     });
+    syncQuickLinkUi();
     if (view === 'table') renderTable();
 }
 
@@ -3145,10 +3249,15 @@ document.getElementById('filter-enquete')?.addEventListener('change', e => {
 });
 document.getElementById('pnj-detail-close').addEventListener('click', () => closePanel({ restoreFocus: true }));
 document.addEventListener('keydown', e => {
-    if (e.key !== 'Escape' || e.defaultPrevented || !state.panelId) return;
-    // Les modales (édition, cadrage, confirmation) passent avant la fiche.
+    if (e.key !== 'Escape' || e.defaultPrevented) return;
     if (e.target.closest?.('dialog, [role="dialog"]')) return;
     if (['pnj-modal', 'crop-modal'].some(id => document.getElementById(id)?.open)) return;
+    if (state.quickLinkMode) {
+        e.preventDefault();
+        exitQuickLinkMode({ restoreFocus: true });
+        return;
+    }
+    if (!state.panelId) return;
     const panel = document.getElementById('pnj-detail');
     // Dans un formulaire de relation, Échap n'annule que lui, comme son bouton Annuler.
     const editForm = e.target.closest?.('.rel-edit-form-inline');
@@ -3231,6 +3340,12 @@ document.getElementById('pnj-hulls-toggle')?.addEventListener('click', () => {
 document.getElementById('pnj-zoom-in')?.addEventListener('click', () => zoomGraphBy(1.3));
 document.getElementById('pnj-zoom-out')?.addEventListener('click', () => zoomGraphBy(1 / 1.3));
 document.getElementById('pnj-fit-btn')?.addEventListener('click', () => fitGraphView());
+document.getElementById('quick-link-btn')?.addEventListener('click', () => {
+    if (!state.isAdmin || state.view !== 'graph') return;
+    state.quickLinkMode = !state.quickLinkMode;
+    state.quickLinkSourceId = null;
+    syncQuickLinkUi();
+});
 
 loadData({ init: true });
 

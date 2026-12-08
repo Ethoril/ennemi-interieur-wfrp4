@@ -6,6 +6,7 @@ import {
     isRelationTypeActive,
     neighborhoodNetwork,
     shortestPathBetween,
+    filterRelationTargets,
 } from '../js/pnj-graph-analysis.js';
 
 test('relationTypeKey normalise les accents, la casse et les espaces', () => {
@@ -161,4 +162,31 @@ test('shortestPathBetween trouve le plus court chemin, gère les cas limites et 
     assert.deepEqual(curvePath.linkIds, ['r-1']);
     assert.equal(curvePath.hops, 1);
     assert.deepEqual([...curvePath.memberLinkIds].sort(), ['r-1', 'r-1-mirror']);
+});
+
+test('filterRelationTargets filtre sans accent, exclut la source et conserve la sélection', () => {
+    const nodes = [
+        { id: 'pnj-src', nom: 'Échevin courant' },
+        { id: 'pnj-1', nom: 'Éclaireur du Quai' },
+        { id: 'pnj-2', nom: 'Aubergiste d’Altdorf' },
+        { id: 'pnj-3', nom: 'Guet des portes' },
+        { id: 'pnj-sel', nom: 'Zélote isolé' },
+    ];
+
+    assert.deepEqual(
+        filterRelationTargets(nodes, { excludeId: 'pnj-src', query: 'eclaireur' }).map(n => n.id),
+        ['pnj-1'],
+    );
+    assert.deepEqual(
+        filterRelationTargets(nodes, { excludeId: 'pnj-src', query: 'ECHEVIN' }).map(n => n.id),
+        [],
+    );
+    assert.deepEqual(
+        filterRelationTargets(nodes, { excludeId: 'pnj-src', query: 'guet', selectedId: 'pnj-sel' }).map(n => n.id),
+        ['pnj-3', 'pnj-sel'],
+    );
+    assert.deepEqual(
+        filterRelationTargets(nodes, { excludeId: 'pnj-src', query: '' }).map(n => n.id),
+        ['pnj-2', 'pnj-1', 'pnj-3', 'pnj-sel'],
+    );
 });

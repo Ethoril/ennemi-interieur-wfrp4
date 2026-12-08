@@ -379,6 +379,18 @@
   color: var(--gold);
 }
 
+[data-theme="parchment"] .pnj-quick-link-status {
+  background: var(--bg-card);
+  color: var(--gold);
+  border-color: var(--border-gold);
+}
+
+[data-theme="parchment"] .btn-auth.active {
+  background: rgba(122, 92, 16, 0.14);
+  color: var(--gold);
+  border-color: var(--border-gold);
+}
+
 /* Les badges de statut suivent les jetons --statut-* de ce thème pour la
    bordure et le lavis ; le texte reste brun foncé : sur une ligne rayée ou
    survolée du tableau, la couleur de statut tombait à 3,3-4,6:1. */

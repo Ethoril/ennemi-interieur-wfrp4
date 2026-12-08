@@ -2121,6 +2121,26 @@ strong {
 .pnj-position-status[data-kind="error"],
 .pnj-position-status[data-kind="read-error"] { color: var(--danger, var(--text-primary)); }
 
+.pnj-quick-link-status {
+  position: absolute;
+  z-index: 9;
+  top: 8px;
+  left: 8px;
+  max-width: calc(100% - 260px);
+  margin: 0;
+  padding: 5px 10px;
+  background: var(--bg-dark);
+  color: var(--gold-bright);
+  border: 1px solid var(--border-gold);
+  border-radius: var(--radius-sm);
+  font-size: .8rem;
+  box-shadow: var(--shadow-sm);
+}
+
+#pnj-graph.pnj-graph--quick-link {
+  cursor: crosshair;
+}
+
 .pnj-workspace-fullscreen #pnj-detail {
   position: absolute;
   top: calc(var(--pnj-toolbar-h, 6rem) + var(--space-md) + var(--space-sm));
@@ -2147,7 +2167,8 @@ strong {
     width: calc(100% - 16px);
     max-width: none;
   }
-  .pnj-position-status { top: 48px; max-width: calc(100% - 16px); }
+  .pnj-position-status,
+  .pnj-quick-link-status { top: 48px; max-width: calc(100% - 16px); }
 }
 
 #pnj-loading {
@@ -2356,6 +2377,12 @@ strong {
 .pnj-node--path-active .node-card {
   stroke: var(--gold-bright);
   stroke-width: 4.5px;
+}
+
+.pnj-node--quick-link-source .node-card {
+  stroke: var(--gold-bright);
+  stroke-width: 5px;
+  stroke-dasharray: 4 2;
 }
 
 .secret-mj-disc {
@@ -3079,6 +3106,16 @@ strong {
   transition: var(--transition-fast);
   transition-property: color, border-color;
   white-space: nowrap;
+}
+
+.btn-auth[hidden] {
+  display: none;
+}
+
+.btn-auth.active {
+  background: rgba(201, 168, 76, 0.16);
+  border-color: var(--border-gold);
+  color: var(--gold);
 }
 
 @media (hover: hover) {

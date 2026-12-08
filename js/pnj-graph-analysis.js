@@ -177,3 +177,25 @@ export function shortestPathBetween(fromId, toId, links = []) {
     if (hasCurveMembers) result.memberLinkIds = memberLinkIds;
     return result;
 }
+
+/**
+ * Filtre les PNJs cibles pour le sélecteur de relation sans sensibilité aux accents,
+ * en excluant le personnage courant et en conservant l'option déjà sélectionnée.
+ */
+export function filterRelationTargets(nodes = [], { excludeId = '', query = '', selectedId = '' } = {}) {
+    if (!Array.isArray(nodes)) return [];
+    const normalizedQuery = stripAccents(String(query ?? '').trim().toLowerCase());
+    return nodes
+        .filter(node => {
+            if (!node || !node.id || node.id === excludeId) return false;
+            if (selectedId && node.id === selectedId) return true;
+            if (!normalizedQuery) return true;
+            const name = stripAccents(String(node.nom ?? '').toLowerCase());
+            return name.includes(normalizedQuery);
+        })
+        .sort((a, b) => {
+            const cmp = String(a.nom ?? '').localeCompare(String(b.nom ?? ''), 'fr', { sensitivity: 'base' });
+            if (cmp !== 0) return cmp;
+            return String(a.id).localeCompare(String(b.id), 'fr');
+        });
+}
