@@ -649,15 +649,14 @@ service cloud.firestore {
       allow update: if false;
     }
 
-    // ── Courriels : création seule, destinataire et forme imposés ──
+    // ── Courriels : aucun accès client, le serveur seul écrit ──
     match /mail/{id} {
-      allow read, update, delete: if false;
-      allow create: if
-           request.resource.data.keys().hasOnly(['to', 'message'])
-        && request.resource.data.to == 'ethoril@gmail.com'
-        && request.resource.data.message.keys().hasOnly(['subject', 'html'])
-        && request.resource.data.message.subject.size() <= 200
-        && request.resource.data.message.html.size() <= 2000;
+      // Écrits uniquement par le serveur (fonction notifyDoodleVote, Admin SDK).
+      allow read, write: if false;
+    }
+
+    match /mail_throttle/{id} {
+      allow read, write: if false;
     }
 
     // Documents and investigations V2. Shared mutations are server-only.

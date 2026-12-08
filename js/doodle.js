@@ -1,6 +1,6 @@
 import { db } from './firebase-init.js';
 import { auth, ADMIN_EMAIL, watchAuth, loginWithGoogle, logout } from './auth.js';
-import { doc, setDoc, deleteDoc, onSnapshot, collection, addDoc, deleteField } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js';
+import { doc, setDoc, deleteDoc, onSnapshot, deleteField } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js';
 import { esc } from './utils.js';
 import { confirmAction } from './ui-confirm.js';
 
@@ -700,23 +700,7 @@ async function submitVote() {
                 [nameToSave]: votes
             }
         }, { merge: true });
-
-        // Envoi d'un email de notification
-        try {
-            await addDoc(collection(db, 'mail'), {
-                to: ADMIN_EMAIL,
-                message: {
-                    subject: `[Calendrier] Disponibilités mises à jour par ${nameToSave}`,
-                    html: `
-                        <p>Salut David,</p>
-                        <p>Le joueur <strong>${esc(nameToSave)}</strong> vient de mettre à jour ses disponibilités pour le Doodle de session.</p>
-                        <p><a href="https://campagne-wrpg.firebaseapp.com/doodle.html" target="_blank">Consulter le calendrier</a></p>
-                    `
-                }
-            });
-        } catch (mailErr) {
-            console.error("Erreur lors de la création de la notification d'email :", mailErr);
-        }
+        // La notification par e-mail part du serveur (fonction notifyDoodleVote).
 
         // Vider le champ de texte
         if (voterNameInput) voterNameInput.value = "";
