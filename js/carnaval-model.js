@@ -47,8 +47,9 @@ export function validateLocationData(data, { hints = false } = {}) {
     data[key].forEach((entry, index) => {
         const path = `${key}[${index}]`;
         const fields = ['id', 'characterId', 'day', 'start', 'end', 'place', 'note', ...(hints ? ['source'] : [])];
+        const validDay = (hints && entry?.day === null) || (Number.isInteger(entry?.day) && entry.day >= 1 && entry.day <= 8);
         if (!hasObject(entry) || !onlyKeys(entry, fields) || !safeId(entry.id) || !safeId(entry.characterId)
-            || !Number.isInteger(entry.day) || entry.day < 1 || entry.day > 8 || !boundedText(entry.place, 200)
+            || !validDay || !boundedText(entry.place, 200)
             || typeof entry.note !== 'string' || entry.note.length > 500 || (hints && !boundedText(entry.source, 250))) {
             issue(path, 'Personnage, jour ou lieu invalide.');
             return;
@@ -70,7 +71,7 @@ export function validateLocationData(data, { hints = false } = {}) {
     return result(errors);
 }
 
-export function buildLocationTimelines(events, places, hints = [], movements = []) {
+export function buildLocationTimelines(events, places, hints = [], movements = [], notes = {}) {
     const locations = new Map(places.map(place => [place.id, place.name]));
     const timelines = new Map();
     const add = (id, item) => {
@@ -79,18 +80,41 @@ export function buildLocationTimelines(events, places, hints = [], movements = [
         timelines.set(id, entries);
     };
     for (const event of events) for (const presence of eventPresences(event)) {
+        const kind = event.kind === 'secret' ? 'forecast' : event.kind === 'rendezvous' ? 'rendezvous' : 'event';
         add(presence.characterId, {
-            kind: event.kind === 'secret' ? 'forecast' : 'event', day: event.day, start: presence.start,
-            end: presence.end, title: event.title, place: locations.get(event.placeId), placeId: event.placeId,
-            inferred: presence.inferred, note: '',
+            kind,
+            audience: event.kind === 'public' ? 'public' : 'private',
+            eventId: event.id,
+            day: event.day,
+            start: presence.start,
+            end: presence.end,
+            title: event.title,
+            description: event.description || '',
+            place: locations.get(event.placeId),
+            placeId: event.placeId,
+            role: presence.role,
+            inferred: presence.inferred,
+            note: typeof notes?.[event.id] === 'string' ? notes[event.id] : '',
+            bookPage: event.source?.bookPage ?? null,
+            pdfPage: event.source?.pdfPage ?? null,
+            adapted: Boolean(event.adapted),
+            custom: Boolean(event.custom),
         });
     }
-    for (const entry of hints) add(entry.characterId, { ...entry, kind: 'hint' });
-    for (const entry of movements) add(entry.characterId, { ...entry, kind: 'move' });
+    for (const entry of hints) add(entry.characterId, { ...entry, kind: 'hint', audience: 'private' });
+    for (const entry of movements) add(entry.characterId, { ...entry, kind: 'move', audience: 'private' });
     for (const entries of timelines.values()) {
-        entries.sort((a, b) => a.day - b.day || (a.start ?? Infinity) - (b.start ?? Infinity));
+        entries.sort((a, b) => (a.day ?? 0) - (b.day ?? 0) || (a.start ?? Infinity) - (b.start ?? Infinity));
     }
     return timelines;
+}
+
+export function filterCharacterTimeline(timeline, audience = 'all') {
+    const entries = Array.isArray(timeline) ? timeline : [];
+    const resolveAudience = entry => entry.audience ?? (entry.kind === 'event' ? 'public' : 'private');
+    if (audience === 'public') return entries.filter(entry => resolveAudience(entry) === 'public');
+    if (audience === 'private') return entries.filter(entry => resolveAudience(entry) === 'private');
+    return entries;
 }
 
 export function locateCharacter(timeline, clock) {
@@ -102,17 +126,32 @@ export function locateCharacter(timeline, clock) {
     for (const entry of timeline) {
         const { kind, day, start, end } = entry;
         if (kind === 'hint' && start === null) {
-            if (day === calendarDay) hints.push(entry);
+            if (day === null || day === calendarDay) hints.push(entry);
             continue;
         }
         if (!Number.isInteger(start)) continue;
+        if (kind === 'hint' && day === null) {
+            if (!Number.isInteger(end)) continue;
+            const todayActive = active(absTime(calendarDay, start), absTime(calendarDay, end));
+            const overnightActive = calendarDay > 1 && end >= 1440 && active(absTime(calendarDay - 1, start), absTime(calendarDay - 1, end));
+            if (todayActive || overnightActive) hints.push(entry);
+            continue;
+        }
         const from = absTime(day, start);
         const until = Number.isInteger(end) ? absTime(day, end) : null;
         if (kind === 'forecast') {
             if (until === null ? now === from : active(from, until)) forecasts.push(entry);
             continue;
         }
-        if (until === null) continue;
+        if (until === null) {
+            if (kind === 'hint') continue;
+            if (now === from) events.push(entry);
+            else {
+                if (from < now && (from > lastEnd || (from === lastEnd && kind === 'move'))) { last = entry; lastEnd = from; }
+                if (from > now && (from < nextStart || (from === nextStart && kind === 'move'))) { next = entry; nextStart = from; }
+            }
+            continue;
+        }
         if (active(from, until)) {
             if (kind === 'move') moves.push(entry);
             else if (kind === 'hint') hints.push(entry);

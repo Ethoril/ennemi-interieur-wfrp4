@@ -154,3 +154,25 @@ test('une présence dans un rendez-vous parle des horaires du rendez-vous, pas d
     const ui = await read('js/carnaval.js');
     assert.match(ui, /horaires \$\{event\.kind === 'rendezvous' \? 'du rendez-vous' : 'du spectacle'\}/u);
 });
+
+test('l’agenda par personnage propose le filtre autonome Public / Privé MJ, les ponts et l’affichage sobre', async () => {
+    const [html, ui, css] = await Promise.all([read('carnaval.html'), read('js/carnaval.js'), read('css/carnaval.css')]);
+    assert.match(html, /id="show-secrets-wrap"/u);
+    assert.match(html, /id="show-rendezvous-wrap"/u);
+    assert.match(ui, /import \{[^}]*\bfilterCharacterTimeline\b[^}]*\} from '\.\/carnaval-model\.js'/u);
+    assert.match(ui, /agendaAudience/u);
+    assert.match(ui, /id="itinerary-toggle-all"/u);
+    assert.match(ui, /carnaval-permanent-locations/u);
+    assert.match(ui, /id="drawer-agenda"[^>]*>Voir son agenda \(8 jours\)</u);
+    assert.match(ui, /id="next-encounter-agenda"[^>]*>Agenda 8 jours →</u);
+    assert.match(ui, /function openCharacterAgenda\(/u);
+    assert.match(ui, /restoreFocus\s*=\s*true/u);
+    assert.match(ui, /characterOverlapsHtml\(/u);
+    assert.match(ui, /condensedItineraryText\(/u);
+    const detailBranch = sliceOf(ui, '  if (character) {', '  } else {');
+    assert.doesNotMatch(detailBranch, /state\.showSecrets|state\.showRendezvous/u);
+    assert.match(css, /\.carnaval-audience-tabs/u);
+    assert.match(css, /\.carnaval-permanent-locations/u);
+    assert.match(css, /\.carnaval-itinerary-clamp/u);
+    assert.doesNotMatch(ui, /localStorage|sessionStorage|indexedDB/u);
+});

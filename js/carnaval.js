@@ -1,13 +1,13 @@
 import { watchAuth, loginWithGoogle, logout } from './auth.js';
 import { createBureauData } from './bureau-data.js';
 import { esc } from './utils.js';
-import { campaignPlaces, initialCampaign, effectiveEvents, eventPresences, isAt, findNextPresence, findOverlaps, suggestPnjMatches, validateSource, validateCampaign, buildLocationTimelines, locateCharacter, validateLocationData, CAMPS, ATTITUDES, holderTally, holderOfCharacter, introductionsFor } from './carnaval-model.js';
+import { campaignPlaces, initialCampaign, effectiveEvents, eventPresences, isAt, findNextPresence, findOverlaps, suggestPnjMatches, validateSource, validateCampaign, buildLocationTimelines, filterCharacterTimeline, locateCharacter, validateLocationData, CAMPS, ATTITUDES, holderTally, holderOfCharacter, introductionsFor } from './carnaval-model.js';
 import { MIDDENHEIM_MAP } from './middenheim-map.js';
 
 const $ = (selector, root = document) => root.querySelector(selector);
 const minuteText = value => { if (value === null || value === undefined || value === '' || !Number.isFinite(Number(value))) return 'Horaire non précisé'; const minute = Number(value); return `${String(Math.floor(minute / 60) % 24).padStart(2, '0')} h${String(minute % 60).padStart(2, '0')}${minute >= 1440 ? ' (nuit suivante)' : ''}`; };
 const absoluteTime = value => { const day = Math.floor(value / 1440) + 1; return day > 8 ? `Nuit suivant ${dayLabel(8)}, ${minuteText(value % 1440)}` : `${dayLabel(day)}, ${minuteText(value % 1440)}`; };
-const state = { admin: false, onlineReady: false, streamsReady: {}, clockSeeded: false, drawerReturnTarget: null, bureau: null, source: null, campaign: null, pnjs: [], relations: [], pnjPrivate: new Map(), view: 'day', selectedCharacter: '', selectedPlace: '', selectedDay: 1, placeDay: 'all', selectedMinute: 480, showSecrets: true, showRendezvous: true, metFilter: 'all', campFilter: 'all', eventId: null, linkCharacterId: null, generation: 0, unsubs: [], privateUnsub: null, map: null, markerById: new Map(), imageReleases: new Map(), focusedCharacter: '' };
+const state = { admin: false, onlineReady: false, streamsReady: {}, clockSeeded: false, drawerReturnTarget: null, bureau: null, source: null, campaign: null, pnjs: [], relations: [], pnjPrivate: new Map(), view: 'day', selectedCharacter: '', selectedPlace: '', selectedDay: 1, placeDay: 'all', selectedMinute: 480, showSecrets: true, showRendezvous: true, metFilter: 'all', campFilter: 'all', agendaAudience: 'all', eventId: null, linkCharacterId: null, generation: 0, unsubs: [], privateUnsub: null, map: null, markerById: new Map(), imageReleases: new Map(), focusedCharacter: '' };
 let authUnsubscribe = null;
 let dossiers = null;
 let dossiersUnavailable = false;
@@ -32,8 +32,8 @@ function clearPrivateState() {
   clearMovementForm();
   state.imageReleases.forEach(release => release?.()); state.imageReleases.clear();
   const previous = state.bureau; state.bureau = null; void previous?.close?.();
-  state.source = null; state.campaign = null; state.pnjs = []; state.relations = []; state.pnjPrivate.clear(); state.onlineReady = false; state.clockSeeded = false; state.streamsReady = {}; state.selectedCharacter = ''; state.selectedPlace = ''; state.selectedDay = 1; state.placeDay = 'all'; state.selectedMinute = 480; state.view = 'day'; state.showSecrets = true; state.showRendezvous = true; $('#show-rendezvous').checked = true; state.metFilter = 'all'; state.campFilter = 'all'; $('#met-filter').value = 'all'; $('#camp-filter').value = 'all'; state.eventId = null; state.linkCharacterId = null;
-  $('#carnaval-app').hidden = true; $('#carnaval-import').hidden = true; closeDrawer(); if ($('#event-dialog').open) $('#event-dialog').close(); if ($('#link-dialog').open) $('#link-dialog').close(); if ($('#holders-dialog').open) $('#holders-dialog').close();
+  state.source = null; state.campaign = null; state.pnjs = []; state.relations = []; state.pnjPrivate.clear(); state.onlineReady = false; state.clockSeeded = false; state.streamsReady = {}; state.selectedCharacter = ''; state.selectedPlace = ''; state.selectedDay = 1; state.placeDay = 'all'; state.selectedMinute = 480; state.view = 'day'; state.showSecrets = true; state.showRendezvous = true; $('#show-rendezvous').checked = true; $('#show-secrets-wrap').hidden = false; $('#show-rendezvous-wrap').hidden = false; state.metFilter = 'all'; state.campFilter = 'all'; state.agendaAudience = 'all'; $('#met-filter').value = 'all'; $('#camp-filter').value = 'all'; state.eventId = null; state.linkCharacterId = null;
+  $('#carnaval-app').hidden = true; $('#carnaval-import').hidden = true; closeDrawer({ restoreFocus: false }); if ($('#event-dialog').open) $('#event-dialog').close(); if ($('#link-dialog').open) $('#link-dialog').close(); if ($('#holders-dialog').open) $('#holders-dialog').close();
   $('#carnaval-offline').hidden = true; $('#court-tally-text').textContent = ''; $('#holders-list').replaceChildren(); $('#holder-form').hidden = true; $('#holder-form').reset();
   $('#event-list').replaceChildren(); $('#overlap-list').replaceChildren(); $('#next-encounter').replaceChildren();
   $('#source-file').value = ''; $('#source-import').disabled = true; $('#event-form').reset(); $('#link-form').reset(); $('#presence-editor').replaceChildren();
@@ -124,12 +124,15 @@ function linkedPnj(characterId) { const id = state.campaign?.links?.[characterId
 function render() {
   if (!state.admin || !state.onlineReady || !state.source || !state.campaign) return;
   const locationView = state.view === 'character';
+  const characterAgenda = locationView && Boolean(state.selectedCharacter);
   for (const id of ['event-list', 'next-encounter', 'overlap-list', 'current-time-filter-wrap']) $('#' + id).hidden = locationView;
   $('#locations-view').hidden = !locationView;
   $('#character-tracking-filters').hidden = !locationView;
+  $('#show-secrets-wrap').hidden = characterAgenda;
+  $('#show-rendezvous-wrap').hidden = characterAgenda;
   $('#place-day-filter-wrap').hidden = state.view !== 'place';
   if (locationView) {
-    $('#program-heading').textContent = 'Où sont-ils ?';
+    $('#program-heading').textContent = characterAgenda ? 'Agenda du personnage' : 'Où sont-ils ?';
     $('#time-unknown-hint').hidden = true;
     renderLocations();
   } else {
@@ -214,10 +217,16 @@ function renderNext() {
   const target = $('#next-encounter'), id = state.selectedCharacter || '';
   if (!id) { target.textContent = 'Choisissez un PNJ pour afficher sa prochaine rencontre.'; return; }
   const result = findNextPresence(events().filter(event => event.kind === 'public' || (event.kind === 'secret' && state.showSecrets) || (event.kind === 'rendezvous' && state.showRendezvous)), id, { day: state.selectedDay, minute: state.selectedMinute });
-  const character = characterById(id); if (!result) { target.innerHTML = `${esc(character?.name || 'Ce personnage')} : aucune autre présence annoncée pour la suite du Carnaval.`; return; }
+  const character = characterById(id);
+  const action = `<div class="carnaval-next-actions"><button type="button" class="btn-ghost-sm" id="next-encounter-agenda" data-agenda-character="${esc(id)}">Agenda 8 jours →</button></div>`;
+  if (!result) { target.innerHTML = `<p class="carnaval-next-text">${esc(character?.name || 'Ce personnage')} : aucune autre présence annoncée pour la suite du Carnaval.</p>${action}`; return; }
   const { event, presence } = result; const absoluteNow = currentAbsolute(); const start = Number.isInteger(presence.start) ? eventAbsolute(event,presence.start) : null; const end = Number.isInteger(presence.end) ? eventAbsolute(event,presence.end) : null; const active = start !== null && (presence.milestone ? absoluteNow === start : end !== null && absoluteNow >= start && absoluteNow < end);
-  target.innerHTML = `<strong>${active ? 'Présence en cours' : 'Prochaine occasion de rencontre'} — ${esc(character?.name || '')}</strong><br>${esc(event.title)} · ${esc(placeById(event.placeId)?.name || 'Lieu non renseigné')} · ${esc(dayLabel(event.day))}, ${esc(presenceTimeLabel(presence))}`;
+  target.innerHTML = `<div class="carnaval-next-text"><strong>${active ? 'Présence en cours' : 'Prochaine occasion de rencontre'} — ${esc(character?.name || '')}</strong><br>${esc(event.title)} · ${esc(placeById(event.placeId)?.name || 'Lieu non renseigné')} · ${esc(dayLabel(event.day))}, ${esc(presenceTimeLabel(presence))}</div>${action}`;
 }
+$('#next-encounter').addEventListener('click', event => {
+  const button = event.target.closest('[data-agenda-character]');
+  if (button) openCharacterAgenda(button.dataset.agendaCharacter);
+});
 
 const selectedMoment = () => ({ day: state.selectedDay, minute: state.selectedMinute });
 function atCampaignClock() {
@@ -225,8 +234,17 @@ function atCampaignClock() {
   return clock && clock.day === state.selectedDay && clock.minute === state.selectedMinute;
 }
 const locationPlace = entry => entry.place || 'Lieu non renseigné';
-const locationTime = entry => entry.start === null && entry.kind === 'hint' ? 'Horaire non précisé' : presenceTimeLabel(entry);
-const locationKind = { hint: 'Piste du tome', event: 'Programme', forecast: 'Prévision', move: 'Déplacement MJ' };
+const locationTime = entry => entry.start === null && entry.kind === 'hint'
+  ? (entry.day === null ? 'Permanent · horaire non précisé' : 'Horaire non précisé')
+  : presenceTimeLabel(entry);
+const locationKind = { hint: 'Piste du tome', event: 'Programme', forecast: 'Prévision', rendezvous: 'Rendez-vous', move: 'Déplacement MJ' };
+const ITINERARY_KIND_META = {
+  event: { badge: 'Public', cls: 'public', rowCls: 'is-public' },
+  forecast: { badge: 'Secret MJ', cls: 'secret', rowCls: 'is-secret' },
+  rendezvous: { badge: 'Rendez-vous', cls: 'rendezvous', rowCls: 'is-rendezvous' },
+  hint: { badge: 'Piste MJ', cls: 'hint', rowCls: 'is-hint' },
+  move: { badge: 'Déplacement MJ', cls: 'move', rowCls: 'is-move' },
+};
 
 function locationClues({ current, forecasts, hints }) {
   if (current[0]?.kind === 'move') return [];
@@ -235,57 +253,143 @@ function locationClues({ current, forecasts, hints }) {
 
 function locationSummary(position) {
   const hints = locationClues(position);
-  const clues = hints.length ? `<ul class="carnaval-location-hints">${hints.map(entry => `<li><strong>${esc(locationPlace(entry))}</strong><small>${esc(locationKind[entry.kind])}${entry.note ? ` · ${esc(entry.note)}` : ''}${entry.kind === 'forecast' ? ` · ${esc(locationTime(entry))}` : ''}</small></li>`).join('')}</ul>` : '';
+  const clues = hints.length ? `<ul class="carnaval-location-hints">${hints.map(entry => `<li><strong>${esc(locationPlace(entry))}</strong><small>${esc(locationKind[entry.kind])}${entry.note ? ` · ${esc(entry.note)}` : ''}${entry.kind === 'forecast' || (entry.kind === 'hint' && Number.isInteger(entry.start)) ? ` · ${esc(locationTime(entry))}` : ''}</small></li>`).join('')}</ul>` : '';
   if (position.current.length) {
     const conflict = new Set(position.current.map(locationPlace)).size > 1;
     return (conflict ? '<small>Plusieurs lieux annoncés à cette heure</small>' : '') + position.current.map(entry =>
-      `<strong>${esc(locationPlace(entry))}</strong><small>${esc(locationKind[entry.kind])}${entry.title ? ` · ${esc(entry.title)}` : ''}${entry.inferred ? ' · horaires de la scène' : ''}</small>`).join('') + clues;
+      `<strong>${esc(locationPlace(entry))}</strong><small>${esc(locationKind[entry.kind])}${entry.title ? ` · ${esc(entry.title)}` : ''}${entry.inferred ? (entry.kind === 'rendezvous' ? ' · horaires du rendez-vous' : ' · horaires de la scène') : ''}</small>`).join('') + clues;
   }
   const reference = (label, entry) => `<small>${label} · ${esc(locationPlace(entry))} · ${esc(dayLabel(entry.day))}, ${esc(locationTime(entry))}</small>`;
   return `<strong>Localisation inconnue</strong>${clues}${position.last ? reference('Dernière présence', position.last) : ''}${position.next ? reference('Prochaine présence', position.next) : ''}`;
 }
 
+function trackingSummaryLine(characterId) {
+  const entry = state.campaign?.tracking?.[characterId];
+  if (!entry || (!entry.met && !entry.attitude && !entry.note)) return 'Suivi : Non rencontré · Attitude non renseignée';
+  const metText = entry.met ? `Rencontré (${dayLabel(entry.met.day)}, ${minuteText(entry.met.minute)})` : 'Non rencontré';
+  const attitudeLabel = entry.attitude ? (ATTITUDES.find(item => item.id === entry.attitude)?.label || entry.attitude) : 'Attitude non renseignée';
+  const noteText = entry.note ? ` · ${entry.note}` : '';
+  return `Suivi : ${metText} · ${attitudeLabel}${noteText}`;
+}
+
+function characterOverlapsHtml(characterId) {
+  const overlaps = findOverlaps(events()).filter(item => item.characterId === characterId);
+  if (!overlaps.length) return '';
+  return `<div class="carnaval-overlaps" role="status"><strong>Chevauchements à vérifier (${overlaps.length})</strong><ul>${overlaps.map(item => {
+    const a = item.first.event || item.first;
+    const b = item.second.event || item.second;
+    return `<li>${esc(a.title)} (${esc(placeById(a.placeId)?.name || 'lieu inconnu')}) et ${esc(b.title)} (${esc(placeById(b.placeId)?.name || 'lieu inconnu')}), ${esc(absoluteTime(item.overlapStart))}–${esc(absoluteTime(item.overlapEnd))}</li>`;
+  }).join('')}</ul></div>`;
+}
+
+function condensedItineraryText(value, label = '') {
+  const clean = String(value || '').trim();
+  if (!clean) return '';
+  const prefix = label ? `<strong>${esc(label)} :</strong> ` : '';
+  const cls = label ? 'carnaval-itinerary-clamp carnaval-itinerary-note' : 'carnaval-itinerary-clamp';
+  const expandBtn = clean.length > 140 ? '<button type="button" class="btn-ghost-sm carnaval-itinerary-more-btn" data-toggle-more aria-expanded="false">Lire la suite</button>' : '';
+  return `<div class="carnaval-itinerary-text-wrap"><p class="${cls}">${prefix}${esc(clean)}</p>${expandBtn}</div>`;
+}
+
+function daySummaryCounts(entries, audience) {
+  if (!entries.length) return audience === 'public' ? 'Aucun créneau public' : audience === 'private' ? 'Aucun créneau privé' : 'Aucun créneau';
+  const pub = entries.filter(entry => entry.audience === 'public').length;
+  const priv = entries.length - pub;
+  const parts = [];
+  if (pub) parts.push(`${pub} public${pub > 1 ? 's' : ''}`);
+  if (priv) parts.push(`${priv} privé MJ`);
+  return parts.join(' · ');
+}
+
 function itineraryEntry(entry) {
   const confirmableHint = entry.kind === 'hint';
-  return `<li class="carnaval-itinerary-entry">
-    <div><strong>${esc(locationTime(entry))}</strong><small>${esc(locationKind[entry.kind])}${entry.inferred && entry.kind === 'event' ? ' · horaires de la scène' : ''}</small></div>
-    <div><strong>${esc(locationPlace(entry))}</strong>
-      ${entry.title ? `<p>${esc(entry.title)}</p>` : ''}
-      ${entry.note ? `<p>${esc(entry.note)}</p>` : ''}
-      ${entry.source ? `<small>${esc(entry.source)}</small>` : ''}
+  const meta = ITINERARY_KIND_META[entry.kind] || ITINERARY_KIND_META.event;
+  const sceneEvent = entry.kind === 'event' || entry.kind === 'forecast' || entry.kind === 'rendezvous';
+  const inferredText = entry.inferred && sceneEvent ? (entry.kind === 'rendezvous' ? 'horaires du rendez-vous' : 'horaires de la scène') : '';
+  const sourceText = typeof entry.source === 'string' && entry.source
+    ? entry.source
+    : [entry.bookPage ? `Livre p. ${entry.bookPage}` : '', entry.pdfPage ? `PDF p. ${entry.pdfPage}` : ''].filter(Boolean).join(' · ');
+  return `<li class="carnaval-itinerary-entry ${meta.rowCls}">
+    <div class="carnaval-itinerary-when">
+      <strong>${esc(locationTime(entry))}</strong>
+      <span class="carnaval-badge ${meta.cls}">${esc(meta.badge)}</span>
+      ${inferredText ? `<small>${esc(inferredText)}</small>` : ''}
+    </div>
+    <div class="carnaval-itinerary-what">
+      <div class="carnaval-itinerary-place-row">
+        <strong>${esc(locationPlace(entry))}</strong>
+        ${entry.role === 'participant' ? '<span class="carnaval-badge role">Participant</span>' : ''}
+      </div>
+      ${entry.title ? `<p class="carnaval-itinerary-title">${esc(entry.title)}</p>` : ''}
+      ${condensedItineraryText(entry.description)}
+      ${condensedItineraryText(entry.note, sceneEvent ? 'Note MJ' : '')}
+      ${sourceText ? `<small>${esc(sourceText)}</small>` : ''}
       ${entry.kind === 'move' ? `<button type="button" class="btn-ghost-sm" id="edit-${esc(entry.id)}" data-edit-movement="${esc(entry.id)}"${movementData ? '' : ' disabled'}>Modifier le déplacement</button>` : ''}
       ${confirmableHint ? `<button type="button" class="btn-ghost-sm" id="confirm-${esc(entry.id)}" data-confirm-location="${esc(entry.id)}"${movementData ? '' : ' disabled'}>Fixer ce lieu</button>` : ''}
     </div>
   </li>`;
 }
 
+function updateToggleAllLabel(target = $('#locations-view')) {
+  const button = $('#itinerary-toggle-all', target);
+  if (!button) return;
+  const accordions = [...target.querySelectorAll('.carnaval-itinerary > details[data-day]')];
+  const allOpen = accordions.length > 0 && accordions.every(item => item.open);
+  button.textContent = allOpen ? 'Tout replier' : 'Tout déplier';
+  button.setAttribute('aria-pressed', String(allOpen));
+}
+
 function renderLocations() {
   const target = $('#locations-view');
   const focusId = target.contains(document.activeElement) ? document.activeElement.id : '';
   const clock = selectedMoment();
-  const visibleEvents = events().filter(event => event.kind === 'public' || (event.kind === 'secret' && state.showSecrets) || (event.kind === 'rendezvous' && state.showRendezvous));
-  const timelines = buildLocationTimelines(visibleEvents, places(), locationHints, movementData?.movements || []);
   const character = characterById(state.selectedCharacter);
   const clockBar = `<div class="carnaval-location-clock"><strong>${esc(dayLabel(clock.day))} · ${esc(minuteText(clock.minute))}</strong>${atCampaignClock() ? '<span>Heure de campagne</span>' : '<button id="locations-live-clock" type="button" class="btn-ghost-sm">Revenir à l’heure de campagne</button>'}</div>`;
   const warnings = `${hintsUnavailable ? '<p class="carnaval-muted">Les pistes du tome sont indisponibles.</p>' : ''}${movementsUnavailable ? '<p class="carnaval-muted">Les déplacements MJ sont indisponibles.</p>' : ''}`;
   let body;
   if (character) {
+    const timelines = buildLocationTimelines(events(), places(), locationHints, movementData?.movements || [], state.campaign?.notes || {});
     const timeline = timelines.get(character.id) ?? [];
-    const previousDetails = target.dataset.character === character.id ? [...target.querySelectorAll('details[open]')].map(item => Number(item.dataset.day)) : [clock.day];
+    const previousDetails = target.dataset.character === character.id
+      ? [...target.querySelectorAll('.carnaval-itinerary > details[data-day][open]')].map(item => Number(item.dataset.day))
+      : [clock.day];
     const holder = holderOfCharacter(state.campaign, character.id);
+    const allCount = timeline.length;
+    const publicCount = filterCharacterTimeline(timeline, 'public').length;
+    const privateCount = allCount - publicCount;
+    const filteredTimeline = filterCharacterTimeline(timeline, state.agendaAudience);
+    const permanentEntries = filteredTimeline.filter(entry => entry.day === null);
+    const datedEntries = filteredTimeline.filter(entry => entry.day !== null);
+    const permanentBlock = permanentEntries.length
+      ? `<section class="carnaval-permanent-locations" aria-labelledby="permanent-locations-heading"><h4 id="permanent-locations-heading">Lieux habituels / Permanents</h4><ul>${permanentEntries.map(itineraryEntry).join('')}</ul></section>`
+      : '';
     const days = state.source.days.map(day => {
-      const entries = timeline.filter(entry => entry.day === day.id);
-      return `<details data-day="${day.id}"${previousDetails.includes(day.id) ? ' open' : ''}><summary id="itinerary-day-${day.id}">${esc(day.name)}</summary>
+      const entries = datedEntries.filter(entry => entry.day === day.id);
+      return `<details data-day="${day.id}"${previousDetails.includes(day.id) ? ' open' : ''}><summary id="itinerary-day-${day.id}"><span>${esc(day.name)}</span><span class="carnaval-itinerary-counts">${esc(daySummaryCounts(entries, state.agendaAudience))}</span></summary>
         ${entries.length ? `<ul>${entries.map(itineraryEntry).join('')}</ul>` : '<p class="carnaval-muted">Aucun créneau renseigné.</p>'}</details>`;
     }).join('');
+    const audienceButtons = [
+      { id: 'all', label: `Tous (${allCount})` },
+      { id: 'public', label: `Public (${publicCount})` },
+      { id: 'private', label: `Privé MJ (${privateCount})` },
+    ].map(item => `<button type="button" id="audience-filter-${item.id}" data-audience="${item.id}" aria-pressed="${String(state.agendaAudience === item.id)}">${esc(item.label)}</button>`).join('');
     body = `<button type="button" class="btn-ghost-sm" id="locations-back">← Tous les PNJ</button>
       <h3 id="locations-character-heading" tabindex="-1">${esc(character.name)}</h3>
       ${holder ? `<p class="carnaval-muted">${esc(holderLine(holder))}</p>` : ''}
+      <p class="carnaval-muted">${esc(trackingSummaryLine(character.id))}</p>
       <div class="carnaval-location-summary">${locationSummary(locateCharacter(timeline, clock))}</div>
+      ${characterOverlapsHtml(character.id)}
       <div class="carnaval-location-actions"><button type="button" class="btn-ghost-sm" id="locations-profile">Fiche du PNJ</button>
         <button type="button" class="btn-primary" id="locations-move"${movementData ? '' : ' disabled'}>Fixer un lieu</button></div>
+      <div class="carnaval-itinerary-controls">
+        <div class="carnaval-audience-tabs" role="group" aria-label="Filtrer par visibilité">${audienceButtons}</div>
+        <button type="button" class="btn-ghost-sm" id="itinerary-toggle-all" aria-pressed="false">Tout déplier</button>
+      </div>
+      ${permanentBlock}
       <div class="carnaval-itinerary"><h4>Itinéraire sur huit jours</h4>${days}</div>`;
   } else {
+    const visibleEvents = events().filter(event => event.kind === 'public' || (event.kind === 'secret' && state.showSecrets) || (event.kind === 'rendezvous' && state.showRendezvous));
+    const timelines = buildLocationTimelines(visibleEvents, places(), locationHints, movementData?.movements || [], state.campaign?.notes || {});
     let rows = state.source.characters.filter(characterShown).map(item => ({ item, position: locateCharacter(timelines.get(item.id) ?? [], clock) }));
     if (state.selectedPlace) {
       const place = placeById(state.selectedPlace);
@@ -299,8 +403,13 @@ function renderLocations() {
   }
   target.dataset.character = character?.id ?? '';
   target.innerHTML = clockBar + warnings + body;
+  if (character) updateToggleAllLabel(target);
   if (focusId) document.getElementById(focusId)?.focus({ preventScroll: true });
 }
+
+$('#locations-view').addEventListener('toggle', event => {
+  if (event.target.matches?.('.carnaval-itinerary > details[data-day]')) updateToggleAllLabel();
+}, { capture: true });
 
 $('#locations-view').addEventListener('click', event => {
   const button = event.target.closest('button');
@@ -312,6 +421,20 @@ $('#locations-view').addEventListener('click', event => {
     render();
     const focus = state.selectedCharacter ? $('#locations-character-heading') : document.getElementById('locate-' + previous);
     (focus || $('#character-filter')).focus();
+  } else if (button.dataset.audience) {
+    state.agendaAudience = button.dataset.audience;
+    renderLocations();
+  } else if (button.id === 'itinerary-toggle-all') {
+    const accordions = [...$('#locations-view').querySelectorAll('.carnaval-itinerary > details[data-day]')];
+    const shouldOpen = !accordions.every(item => item.open);
+    accordions.forEach(item => { item.open = shouldOpen; });
+    updateToggleAllLabel();
+  } else if (button.hasAttribute('data-toggle-more')) {
+    const paragraph = button.previousElementSibling;
+    if (!paragraph) return;
+    const expanded = paragraph.classList.toggle('is-expanded');
+    button.setAttribute('aria-expanded', String(expanded));
+    button.textContent = expanded ? 'Réduire' : 'Lire la suite';
   } else if (button.id === 'locations-live-clock') {
     const clock = state.campaign.clock;
     state.selectedDay = clock.day; state.selectedMinute = clock.minute;
@@ -454,7 +577,8 @@ function openEvent(id = '') {
   form.elements.eventId.value = id; form.elements.title.value = event?.title || ''; form.elements.day.innerHTML = state.source.days.map(day => `<option value="${esc(day.id)}">${esc(day.id)} — ${esc(day.name)}</option>`).join(''); form.elements.placeId.innerHTML = places().map(place => `<option value="${esc(place.id)}">${esc(place.name)}</option>`).join('') + '<option value="__other__">Autre lieu…</option>'; form.elements.placeName.value = ''; $('#place-name-wrap').hidden = true;
   // Le rendez-vous n’existe que pour une scène ajoutée : le programme source ne le connaît pas.
   const isCustom = !event || String(id).startsWith('custom-'); form.elements.kind.querySelector('option[value="rendezvous"]').disabled = !isCustom;
-  form.elements.kind.value = event?.kind || 'public'; form.elements.start.innerHTML = timeOptions(event ? event.start : state.selectedMinute,true,event?.kind === 'secret' || isCustom); form.elements.end.innerHTML = timeOptions(event ? event.end : state.selectedMinute + 60,true,event?.kind === 'secret' || isCustom); form.elements.bookPage.value = event?.source?.bookPage || ''; form.elements.pdfPage.value = event?.source?.pdfPage || ''; form.elements.bookPage.readOnly = Boolean(event?.sourceEventId); form.elements.pdfPage.readOnly = Boolean(event?.sourceEventId); form.elements.notes.value = state.campaign.notes?.[id] || '';
+  const defaultEnd = state.selectedMinute < 1800 ? Math.min(state.selectedMinute + 60, 1800) : null;
+  form.elements.kind.value = event?.kind || 'public'; form.elements.start.innerHTML = timeOptions(event ? event.start : state.selectedMinute,true,event?.kind === 'secret' || isCustom); form.elements.end.innerHTML = timeOptions(event ? event.end : defaultEnd,true,event?.kind === 'secret' || isCustom); form.elements.bookPage.value = event?.source?.bookPage || ''; form.elements.pdfPage.value = event?.source?.pdfPage || ''; form.elements.bookPage.readOnly = Boolean(event?.sourceEventId); form.elements.pdfPage.readOnly = Boolean(event?.sourceEventId); form.elements.notes.value = state.campaign.notes?.[id] || '';
   form.elements.day.value = String(event?.day ?? state.selectedDay); if (event?.placeId) form.elements.placeId.value = event.placeId;
   const reset = $('#reset-event'); reset.hidden = !event?.sourceEventId; reset.onclick = () => void resetEvent(event);
   renderPresenceEditor(event?.presences || []); clearDialogStatus($('#event-dialog')); $('#event-dialog').showModal();
@@ -641,7 +765,8 @@ async function openCharacter(id, { focusHeading = false, openSections = [] } = {
   const request = {};
   state.drawerRequest = request;
   const current = () => state.admin && state.drawerRequest === request && state.focusedCharacter === id;
-  content.innerHTML = `<h2 tabindex="-1">${esc(character.name)}</h2>${pnj ? '<p class="carnaval-muted">Chargement de la fiche…</p>' : `${dossierSection}<p class="carnaval-muted">${linked ? 'La fiche associée est indisponible ou a été supprimée.' : 'Aucune fiche PNJ associée.'}</p><button type="button" class="btn-primary" id="associate-pnj">${linked ? 'Réassocier une fiche' : 'Associer une fiche'}</button>${trackingHtml(id)}${introductionsHtml(id)}`}`;
+  content.innerHTML = `<h2 tabindex="-1">${esc(character.name)}</h2><div class="carnaval-drawer-actions"><button type="button" class="btn-ghost-sm" id="drawer-agenda">Voir son agenda (8 jours)</button></div>${pnj ? '<p class="carnaval-muted">Chargement de la fiche…</p>' : `${dossierSection}<p class="carnaval-muted">${linked ? 'La fiche associée est indisponible ou a été supprimée.' : 'Aucune fiche PNJ associée.'}</p><button type="button" class="btn-primary" id="associate-pnj">${linked ? 'Réassocier une fiche' : 'Associer une fiche'}</button>${trackingHtml(id)}${introductionsHtml(id)}`}`;
+  $('#drawer-agenda')?.addEventListener('click', () => openCharacterAgenda(id));
   if (focusH2) $('h2', content)?.focus();
   if (!pnj) {
     renderCharacterDossier(id, openSections);
@@ -660,7 +785,8 @@ async function openCharacter(id, { focusHeading = false, openSections = [] } = {
   }
   if (!current()) return;
   const privateNote = state.pnjPrivate.get(pnj.id) || '';
-  content.innerHTML = `<h2>${esc(pnj.nom || character.name)}</h2><img src="${esc(image || 'img/pnj-default.webp')}" alt="${image ? `Portrait de ${esc(pnj.nom || character.name)}` : 'Portrait non renseigné'}">${dossierSection}<div class="carnaval-drawer-section"><h3>Description</h3>${esc(pnj.description || 'Aucune description renseignée.')}</div><div class="carnaval-drawer-section"><h3>Relations</h3>${renderRelations(pnj.id)}</div>${trackingHtml(id)}${introductionsHtml(id)}<div class="carnaval-drawer-section" id="character-private-notes"><h3>Notes MJ</h3>${esc(privateNote || 'Aucune note privée.')}</div><button type="button" class="btn-ghost-sm" id="reassociate-pnj">Réassocier</button>`;
+  content.innerHTML = `<h2>${esc(pnj.nom || character.name)}</h2><div class="carnaval-drawer-actions"><button type="button" class="btn-ghost-sm" id="drawer-agenda">Voir son agenda (8 jours)</button></div><img src="${esc(image || 'img/pnj-default.webp')}" alt="${image ? `Portrait de ${esc(pnj.nom || character.name)}` : 'Portrait non renseigné'}">${dossierSection}<div class="carnaval-drawer-section"><h3>Description</h3>${esc(pnj.description || 'Aucune description renseignée.')}</div><div class="carnaval-drawer-section"><h3>Relations</h3>${renderRelations(pnj.id)}</div>${trackingHtml(id)}${introductionsHtml(id)}<div class="carnaval-drawer-section" id="character-private-notes"><h3>Notes MJ</h3>${esc(privateNote || 'Aucune note privée.')}</div><button type="button" class="btn-ghost-sm" id="reassociate-pnj">Réassocier</button>`;
+  $('#drawer-agenda')?.addEventListener('click', () => openCharacterAgenda(id));
   renderCharacterDossier(id, openSections);
   bindTracking(id); bindIntroductions(id);
   $('#character-drawer-content h2')?.setAttribute('tabindex','-1'); if (focusH2) $('#character-drawer-content h2')?.focus();
@@ -693,7 +819,24 @@ async function renderDrawerIfOpen() {
   if (focusId) document.getElementById(focusId)?.focus({ preventScroll: true });
 }
 function refreshDrawer() { renderDrawerIfOpen().catch(() => { state.drawerDraft = null; setStatus('Le panneau du personnage n’a pas pu être actualisé.', 'error'); }); }
-function closeDrawer() { state.drawerDraft = null; state.privateUnsub?.(); state.privateUnsub = null; state.imageReleases.forEach(release => release?.()); state.imageReleases.clear(); state.focusedCharacter = ''; const drawer = $('#character-drawer'); const focusWasInDrawer = drawer.contains(document.activeElement); drawer.classList.remove('open'); drawer.setAttribute('aria-hidden','true'); drawer.setAttribute('aria-modal','false'); drawer.inert = true; $('#character-drawer-content').replaceChildren(); if (focusWasInDrawer && !$('#carnaval-app').hidden && state.drawerReturnTarget?.isConnected) state.drawerReturnTarget.focus(); state.drawerReturnTarget = null; }
+function closeDrawer({ restoreFocus = true } = {}) { state.drawerDraft = null; state.privateUnsub?.(); state.privateUnsub = null; state.imageReleases.forEach(release => release?.()); state.imageReleases.clear(); state.focusedCharacter = ''; const drawer = $('#character-drawer'); const focusWasInDrawer = drawer.contains(document.activeElement); drawer.classList.remove('open'); drawer.setAttribute('aria-hidden','true'); drawer.setAttribute('aria-modal','false'); drawer.inert = true; $('#character-drawer-content').replaceChildren(); if (restoreFocus && focusWasInDrawer && !$('#carnaval-app').hidden && state.drawerReturnTarget?.isConnected) state.drawerReturnTarget.focus(); state.drawerReturnTarget = null; }
+function openCharacterAgenda(id) {
+  const character = characterById(id);
+  if (!state.onlineReady || !character) return;
+  if ($('#character-drawer').classList.contains('open')) closeDrawer({ restoreFocus: false });
+  state.view = 'character';
+  document.querySelectorAll('[data-view]').forEach(tab => tab.setAttribute('aria-selected', String(tab.dataset.view === 'character')));
+  if (!characterShown(character)) {
+    state.metFilter = 'all';
+    state.campFilter = 'all';
+    $('#met-filter').value = 'all';
+    $('#camp-filter').value = 'all';
+  }
+  state.selectedCharacter = id;
+  refreshControls();
+  render();
+  $('#locations-character-heading')?.focus();
+}
 function openLinkDialog(id) {
   const character = characterById(id); if (!character) return; state.linkCharacterId = id; $('#link-character-name').textContent = `Calendrier : ${character.name}`;
   const matches = suggestPnjMatches(character,state.pnjs); const sorted = [...state.pnjs].sort((a,b) => String(a.nom).localeCompare(String(b.nom),'fr'));
@@ -786,7 +929,7 @@ document.querySelectorAll('[data-view]').forEach(button => button.addEventListen
 $('#map-reset').addEventListener('click', () => { if (state.map) state.map.fitBounds([[0,0],[MIDDENHEIM_MAP.height,MIDDENHEIM_MAP.width]]); });
 document.addEventListener('themechange', () => { const colors = mapColors(); state.mapCircles?.forEach(circle => circle.setStyle({ color:colors.goldBright, fillColor:colors.gold })); });
 $('#refresh-data').addEventListener('click', () => { state.unsubs.forEach(unsub => unsub?.()); state.unsubs = []; connectBureau(); });
-$('#add-event').addEventListener('click', () => openEvent()); $('#drawer-close').addEventListener('click', closeDrawer);
+$('#add-event').addEventListener('click', () => openEvent()); $('#drawer-close').addEventListener('click', () => closeDrawer());
 $('#event-dialog').querySelectorAll('#event-dialog-close, #cancel-event').forEach(button => button.addEventListener('click', () => $('#event-dialog').close()));
 $('#carnaval-auth').addEventListener('click', () => state.admin ? void logout() : void doLogin());
 $('#retry-private-data').addEventListener('click', () => { if (state.admin) void connectBureau(); else void doLogin(); });

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {
     ATTITUDES, CAMPS, campaignPlaces, effectiveEvents, eventPresences, findNextPresence, findOverlaps, holderOfCharacter, holderTally,
     initialCampaign, introductionsFor, isAt, resetEventOverride, suggestPnjMatches, validateCampaign, validateSource,
-    buildLocationTimelines, locateCharacter, validateLocationData,
+    buildLocationTimelines, filterCharacterTimeline, locateCharacter, validateLocationData,
 } from '../js/carnaval-model.js';
 import { createCarnavalRepository } from '../js/data/carnaval-repository.js';
 
@@ -460,4 +460,64 @@ test('introductionsFor : sortantes et entrantes', () => {
     assert.deepEqual(introductionsFor(campaign, 'c4'), { outgoing: [], incoming: [] });
     assert.deepEqual(introductionsFor(initialCampaign(), 'c1'), { outgoing: [], incoming: [] });
     assert.deepEqual(introductionsFor(null, 'c1'), { outgoing: [], incoming: [] });
+});
+
+test('agenda personnage : classification, métadonnées, filtrage d’audience, jalons end=null et pistes permanentes day=null', () => {
+    const describedSource = clone(source);
+    describedSource.events[0].description = 'Bal masqué à la belle étoile.';
+    const campaign = {
+        ...initialCampaign(),
+        customEvents: [
+            rdv({ id: 'rdv-jalon', day: 2, start: 900, end: null, title: 'Aparté discret' }),
+            rdv({ id: 'rdv-plage', day: 3, start: 600, end: 660, title: 'Entretien privé' }),
+        ],
+        notes: { late: 'Surveiller les portes.', 'rdv-jalon': 'Remise du billet.' },
+    };
+    const evts = effectiveEvents(describedSource, campaign);
+    const permanentHint = { id: 'h-perm', characterId: 'char-a', day: null, start: null, end: null, place: 'Guilde', note: 'Toujours joignable', source: 'Tome · Guilde' };
+    const timedPermHint = { id: 'h-perm-timed', characterId: 'char-a', day: null, start: 1380, end: 1500, place: 'Taverne', note: 'Veille de nuit', source: 'Tome · Auberge' };
+    assert.equal(validateLocationData({ version: 1, hints: [permanentHint, timedPermHint] }, { hints: true }).valid, true);
+    assert.equal(validateLocationData({ version: 1, revision: 0, movements: [{ ...movement, day: null }] }).valid, false);
+
+    const timeline = buildLocationTimelines(evts, describedSource.places, [permanentHint, timedPermHint], [movement], campaign.notes).get('char-a');
+    assert.deepEqual(timeline.slice(0, 2).map(item => item.id), ['h-perm-timed', 'h-perm']);
+    assert.equal(timeline[1].audience, 'private');
+
+    const jalon = timeline.find(item => item.eventId === 'rdv-jalon');
+    assert.equal(jalon.kind, 'rendezvous');
+    assert.equal(jalon.audience, 'private');
+    assert.equal(jalon.note, 'Remise du billet.');
+
+    const pub = timeline.find(item => item.eventId === 'late');
+    assert.equal(pub.kind, 'event');
+    assert.equal(pub.audience, 'public');
+    assert.equal(pub.role, 'participant');
+    assert.equal(pub.description, 'Bal masqué à la belle étoile.');
+    assert.equal(pub.note, 'Surveiller les portes.');
+    assert.equal(pub.bookPage, 154);
+    assert.equal(pub.pdfPage, 157);
+
+    const secret = timeline.find(item => item.eventId === 'other');
+    assert.equal(secret.kind, 'forecast');
+    assert.equal(secret.audience, 'private');
+
+    assert.equal(filterCharacterTimeline(timeline, 'all').length, timeline.length);
+    assert.deepEqual(filterCharacterTimeline(timeline, 'public').map(item => item.eventId), ['late']);
+    assert.deepEqual(filterCharacterTimeline(timeline, 'private').map(item => item.kind), ['hint', 'hint', 'rendezvous', 'rendezvous', 'move', 'forecast']);
+
+    // locateCharacter avec end=null sur un rendez-vous + pistes permanentes
+    const beforeJalon = locateCharacter(timeline, { day: 2, minute: 890 });
+    assert.equal(beforeJalon.next.eventId, 'rdv-jalon');
+    assert.deepEqual(beforeJalon.hints.map(item => item.id), ['h-perm']);
+
+    const atJalon = locateCharacter(timeline, { day: 2, minute: 900 });
+    assert.deepEqual(atJalon.current.map(item => [item.kind, item.eventId]), [['rendezvous', 'rdv-jalon']]);
+
+    const afterJalon = locateCharacter(timeline, { day: 2, minute: 910 });
+    assert.equal(afterJalon.last.eventId, 'rdv-jalon');
+    assert.equal(afterJalon.next.eventId, 'rdv-plage');
+
+    // Piste permanente nocturne active après minuit le jour suivant
+    const overnight = locateCharacter(timeline, { day: 4, minute: 30 });
+    assert.ok(overnight.hints.some(item => item.id === 'h-perm-timed'));
 });

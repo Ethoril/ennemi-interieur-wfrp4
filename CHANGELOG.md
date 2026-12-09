@@ -1,3 +1,11 @@
+## [2.46.0] - 2026-12-09
+
+### Nouveautés & Corrections (Carnaval · MJ)
+- **Agenda par personnage (`carnaval.html`)** : bascule autonome `Tous / Public / Privé MJ` avec compteurs dynamiques (indépendante des cases de la barre d’outils), bloc dédié **« Lieux habituels / Permanents »** (`day: null`), compteurs public/privé dans chaque jour et bouton `Tout déplier / Tout replier`.
+- **Ponts de navigation & lisibilité** : accès direct `Voir son agenda (8 jours)` depuis le tiroir `#character-drawer` (avec gestion propre du focus) et `Agenda 8 jours →` depuis `#next-encounter` ; résumé de suivi, alerte de chevauchements du PNJ, badge de rôle `Participant`, descriptions et notes MJ condensées avec déploiement à la demande.
+- **Modèle (`js/carnaval-model.js`)** : correction du classement des `rendezvous` (plus affichés comme `Programme`), prise en charge des rendez-vous jalons sans heure de fin (`end: null`) dans `locateCharacter`, support des pistes permanentes `day: null` dans `validateLocationData` et `locateCharacter`, et bornage de la fin par défaut dans `openEvent` après 29 h.
+- Cache de l’application actualisé.
+
 ## [2.45.1] - 2026-12-08
 
 ### Corrections
