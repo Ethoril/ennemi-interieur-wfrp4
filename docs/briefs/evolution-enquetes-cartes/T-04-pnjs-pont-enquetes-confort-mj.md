@@ -85,7 +85,7 @@ Dans `tools/pnj-enquetes-bridge.test.mjs` :
 
 - [ ] `npm run check`, `npm run lint` verts.
 - [ ] **En local (`node tools/dev-server.mjs`) sur `pnjs.html`** (bouton de thème sombre/parchemin + émulation 375 px dans les outils du navigateur) : la barre de filtres ne déborde pas, le filtre enquête est masqué en anonyme et aucun bloc privé n’apparaît (les erreurs réseau Firestore dues à App Check sur `localhost` sont attendues — aucune erreur JS de code ne doit apparaître).
-- [ ] **Vérification contrôlée en production (après clôture [`T-06`](T-06-cloture-lot-tableau.md))** : en session MJ, vérifier les badges « Secret MJ » (graphe, fiche, tableau), le bloc « Notes privées MJ » replié par défaut ouvrant `#f-notes-privees`, et la liste cliquable des enquêtes/pièces liées vers `enquetes.html?id=...`.
+- [ ] **Vérification contrôlée en production (à faire maintenant, déjà livré en `v2.45.0` : voir [`README.md`](README.md) § 1, « Vérifications en production à faire tout de suite »)** : en session MJ, vérifier les badges « Secret MJ » (graphe, fiche, tableau), le bloc « Notes privées MJ » replié par défaut ouvrant `#f-notes-privees`, et la liste cliquable des enquêtes/pièces liées vers `enquetes.html?id=...`.
 
 ---
 

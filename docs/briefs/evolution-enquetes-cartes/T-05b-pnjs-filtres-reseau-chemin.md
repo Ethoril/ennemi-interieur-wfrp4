@@ -55,7 +55,7 @@ Dans `tools/pnj-graph-analysis.test.mjs` :
 
 - [ ] `npm run check`, `npm run lint` verts.
 - [ ] **En local (`node tools/dev-server.mjs`)** : vérification du tiroir de filtres sur `pnjs.html` dans les deux thèmes (bouton de thème) et à 375 px.
-- [ ] **Vérification contrôlée en production (après clôture)** : filtrer un type de relation, basculer `1er degré` ↔ `2e degré`, rechercher un plus court chemin entre deux PNJ dans les deux thèmes.
+- [ ] **Vérification contrôlée en production (à faire maintenant, déjà livré en `v2.45.0` : voir [`README.md`](README.md) § 1, « Vérifications en production à faire tout de suite »)** : filtrer un type de relation, basculer `1er degré` ↔ `2e degré`, rechercher un plus court chemin entre deux PNJ dans les deux thèmes.
 
 ---
 

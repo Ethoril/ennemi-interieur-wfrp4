@@ -45,7 +45,7 @@ Dans `tools/pnj-graph-analysis.test.mjs` :
 
 - [ ] `npm run check`, `npm run lint` verts.
 - [ ] **En local (`node tools/dev-server.mjs`)** : `#quick-link-btn` est masqué en visiteur anonyme ; aucune erreur console.
-- [ ] **Vérification contrôlée en production (après clôture)** : côté Admin, tester `#rel-target-search` dans le formulaire et le flux `⇢ Relier` en 2 clics (clavier `Tab`/`Entrée`/`Échap` inclus) dans les deux thèmes et à 375 px.
+- [ ] **Vérification contrôlée en production (à faire maintenant, déjà livré en `v2.45.0` : voir [`README.md`](README.md) § 1, « Vérifications en production à faire tout de suite »)** : côté Admin, tester `#rel-target-search` dans le formulaire et le flux `⇢ Relier` en 2 clics (clavier `Tab`/`Entrée`/`Échap` inclus) dans les deux thèmes et à 375 px.
 
 ---
 

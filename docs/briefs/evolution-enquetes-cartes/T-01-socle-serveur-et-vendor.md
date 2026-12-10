@@ -56,24 +56,27 @@
 | Rôle (`desiredZone`) | Événement sur l’enquête parente (`body.enquete`) | Sort de la disposition | Filtrage de `body.positions` |
 |---|---|---|---|
 | `mj` | Passe en `trash` | Passe en `trash` + supprime sa clé `enq_unique` | — |
-| `mj` | Passe `mj` → `commun` ou `commun` → `mj` | **Reste en `mj`** (ne passe **jamais** en `commun` — anti-fuite) | Retire les clés dont la cible dans `targets` passe en `trash` ou `user:*` |
+| `mj` | Passe `mj` → `commun`, `commun` → `mj`, ou passe en `user:*` (renvoi à l’auteur par appel direct, `service.mjs:137`) | **Reste en `mj`** (ne passe **jamais** en `commun` ni en `user:*` — anti-fuite ; la Vue MJ ne suit pas l’enquête) | Retire les clés dont la cible dans `targets` passe en `trash` ou `user:*` |
 | `commun` | Passe en `trash` | Passe en `trash` + supprime sa clé `enq_unique` | — |
-| `commun` | Quitte `commun` (`commun` → `mj`) | Passe en `zone: 'mj'` en **conservant `desiredZone: 'commun'`** (clé `enq_unique` conservée) | Retire les clés dont la cible passe en `trash` ou `user:*` |
-| `commun` | Revient en `commun` (`mj` → `commun`, alors que `r.zone === 'mj'` et `r.desiredZone === 'commun'`) | Revient en `zone: 'commun'` | Filtre les clés pour ne garder que les cibles actives en zone `commun` (recalcule `refs`) |
+| `commun` | Quitte `commun` : `commun` → `mj`, ou `commun` → `user:*` (le serveur laisse le MJ renvoyer une enquête vers son auteur par appel direct, `service.mjs:137` ; l’interface ne le propose pas) | Passe en `zone: 'mj'` (jamais en `user:*`) en **conservant `desiredZone: 'commun'`** (clé `enq_unique` conservée) | Retire les clés dont la cible passe en `trash` ou `user:*` |
+| `commun` | Revient en `commun` (`mj` ou `user:*` → `commun`, alors que `r.zone === 'mj'` et `r.desiredZone === 'commun'`) | Revient en `zone: 'commun'` | Filtre les clés pour ne garder que les cibles actives en zone `commun` (recalcule `refs`) |
 | `commun` ou `mj` | Enquête inchangée, mais une ou plusieurs cibles dans `positions` changent | **Reste active dans sa zone** (`frames` intactes) | Pour `commun` : retire toute clé qui n’est plus `zone === 'commun' && state === 'active'`. Pour `mj` : retire toute clé qui passe à `state === 'trash'` ou `zone.startsWith('user:')`. Recalcule `refs` et `revision++`. |
 
    - Lors d’un `save`, la garde `restrictiveZone` continue d’empêcher qu’un objet `mj` ou `user:*` soit référencé depuis une disposition `commun`.
 
 ### 3. Abonnement temps réel client & garde sur l’ancien graphe (`js/enquetes-runtime.js`, `js/enquetes-workspace.js`)
-1. Dans `js/enquetes-runtime.js`, autoriser la souscription aux `dispositions` sur `commun` (et `mj` en session MJ) :
+1. Dans `js/enquetes-runtime.js` (fonction `attach`, ligne 63), autoriser la souscription aux `dispositions` sur `commun` (et `mj` en session MJ). Le code actuel exclut `notes` **et** `dispositions` : `activeTypes.filter(t=>!['notes','dispositions'].includes(t))`. Le code cible n’exclut plus que `notes` :
    ```js
-   for (const type of TYPES.filter(t => t !== 'notes')) subscribe(zone, type, token);
+   for (const type of activeTypes.filter(t => t !== 'notes')) subscribe(zone, type, token);
    ```
-2. **CRITIQUE — Éviter l’écrasement du tableau partagé avant `T-03`** : dans `showGraph(r, host)` de `js/enquetes-workspace.js`, remplacer la recherche non filtrée `state.records.find(v => v.type === 'dispositions' && v.enquete === r.id)` par :
+   - Utiliser `activeTypes` (défini ligne 41 : les types demandés par l’option `types`, filtrés par `TYPES`) et **jamais** `TYPES` directement. Sinon le mode léger du pont PNJ (`BRIDGE_TYPES` dans `js/pnj-enquetes-bridge.js:4`, livré par T-04) s’abonnerait à tous les types sur `pnjs.html`.
+   - Garder tel quel le bloc `if (subscribePnjs) { … }` qui suit (lignes 64-67).
+   - Le mode léger ne demande pas `dispositions` : `pnjs.html` ne s’abonne donc toujours pas aux dispositions.
+2. **CRITIQUE — Éviter l’écrasement du tableau partagé avant `T-03`** : dans `showGraph(r, host)` de `js/enquetes-workspace.js`, la variable s’appelle `layoutRecord` (déclarée ligne 579, réutilisée ligne 602 par le bouton « Enregistrer ma disposition » : `id: layoutRecord?.id`, `baseRevision: layoutRecord?.revision || 0`). Ne pas la renommer. Remplacer seulement la recherche non filtrée `state.records.find(v => v.type === 'dispositions' && v.enquete === r.id)` par :
    ```js
-   const layout = state.records.find(v => v.type === 'dispositions' && v.enquete === r.id && v.zone === `user:${state.session.uid}`);
+   const layoutRecord = state.records.find(v => v.type === 'dispositions' && v.enquete === r.id && v.zone === `user:${state.session.uid}`);
    ```
-   Sinon, dès que le client reçoit une disposition `commun` ou `mj`, l’ancien bouton « Enregistrer ma disposition » enverrait son `id` et écraserait le tableau partagé (ou échouerait en `permission-denied` en présence de notes privées).
+   Un autre nom de variable provoquerait une `ReferenceError` au clic sur « Enregistrer ma disposition » (ligne 602). Sans le filtre de zone, dès que le client reçoit une disposition `commun` ou `mj`, ce bouton enverrait son `id` et écraserait le tableau partagé (ou échouerait en `permission-denied` en présence de notes privées).
 
 ### 4. Bundle D3 local (`tools/lib/enquetes-d3-entry.mjs`)
 1. Étendre `tools/lib/enquetes-d3-entry.mjs` pour exporter également `zoom`, `zoomIdentity`, `zoomTransform` et `forceCollide` depuis `'d3'`.
@@ -97,6 +100,7 @@
    - Étanchéité : impossible de référencer un document `mj` ou une note `user:*` dans une disposition `commun` (`permission-denied`).
    - **Scénario A (anti-fuite)** : une enquête secrète (`mj`) dispose d’une « Vue MJ » (`desiredZone: 'mj'`). Lorsqu’elle est publiée en `commun`, la Vue MJ **reste strictement en `mj`** (aucune fuite de ses cadres ni positions).
    - **Scénario B (coexistence sans collision)** : une enquête `commun` possède à la fois un « Tableau du groupe » (`desiredZone: 'commun'`) et une « Vue MJ » (`desiredZone: 'mj'`). Elle repasse en `mj` puis revient en `commun` : aucune collision `enq_unique`, le Tableau du groupe revient en `commun` (nettoyé des pièces restées secrètes) tandis que la Vue MJ reste en `mj`.
+   - Enquête `commun` renvoyée vers `user:*` (appel direct du MJ, action `visibility` vers l’auteur) : son « Tableau du groupe » passe en `mj` en gardant `desiredZone: 'commun'`, sans fuite ni collision `enq_unique`.
    - Cascade partielle : masquer (`visibility` → `mj`), renvoyer à son auteur (`user:*`) ou supprimer (`trash`) un document/PNJ présent dans `positions` d’une disposition `commun` ou `mj` retire uniquement sa clé, incrémente la révision et garde la disposition + ses `frames` intactes.
    - Cascade totale & libération `enq_unique` : mise en corbeille (`trash`) puis purge (`purge`) de l’enquête/disposition libère `enq_unique` et autorise une création ultérieure sans `already-exists`.
 2. **`tools/enquetes-services-emulator.test.mjs` & `tools/enquetes-rules.test.mjs`** :

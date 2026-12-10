@@ -52,7 +52,7 @@ Dans `tools/pnj-graph-hulls.test.mjs` :
 
 - [ ] `npm run check`, `npm run lint` verts.
 - [ ] **En local (`node tools/dev-server.mjs`) sur `pnjs.html`** (bouton de thème sombre/parchemin + largeur 375 px dans les outils du navigateur) : vérifier le placement sans chevauchement du bouton « Enveloppes » et de la barre `+ − Recentrer` à côté de `#pnj-fullscreen-toggle`.
-- [ ] **Vérification contrôlée en production (après clôture)** : activer « Enveloppes » en mode Groupe et Lieu, déplacer un PNJ (l’enveloppe suit en direct), tester `+`, `−`, `Recentrer` et le centrage par recherche dans les deux thèmes.
+- [ ] **Vérification contrôlée en production (à faire maintenant, déjà livré en `v2.45.0` : voir [`README.md`](README.md) § 1, « Vérifications en production à faire tout de suite »)** : activer « Enveloppes » en mode Groupe et Lieu, déplacer un PNJ (l’enveloppe suit en direct), tester `+`, `−`, `Recentrer` et le centrage par recherche dans les deux thèmes.
 
 ---
 
