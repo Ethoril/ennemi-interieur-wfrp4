@@ -35,13 +35,14 @@ test('T-01 §3.1 the light PNJ bridge still does not request dispositions', asyn
   assert.equal(BRIDGE_TYPES.includes('dispositions'), false);
 });
 
-test('T-01 §3.2 showGraph keeps layoutRecord, restricted to the personal disposition of the session', async () => {
+test('T-03 §3.2 showGraph routes seed and save through resolveBoardDisposition : chosen disposition, id/zone/baseRevision from that record', async () => {
   const text = await source('js/enquetes-workspace.js');
   const graph = compact(slice(text, 'async function showGraph(', 'async function exportSpace('));
-  assert.equal(graph.match(/constlayoutRecord=/gu)?.length, 1, 'la variable doit rester nommée layoutRecord');
-  const declaration = graph.match(/constlayoutRecord=state\.records\.find\(([^;]*?)\);/u);
-  assert.ok(declaration, 'layoutRecord doit rester un state.records.find(...)');
-  const find = new Function('state', 'r', `return state.records.find(${declaration[1]});`);
+  assert.match(graph, /resolveBoardDisposition\(/u, 'showGraph résout la disposition active via resolveBoardDisposition');
+  assert.match(graph, /client\.save\(/u, 'toute sauvegarde passe par client.save, sans contourner le client');
+  assert.doesNotMatch(graph, /zone\s*:\s*`user:\$\{state\.session\.uid\}`/u,
+    'showGraph ne force plus la zone personnelle : la zone vient de la disposition choisie');
+  const { resolveBoardDisposition } = await import('../js/enquetes-board-model.js');
   const records = [
     { id: 'shared', type: 'dispositions', enquete: 'e', zone: 'commun', revision: 4 },
     { id: 'gmview', type: 'dispositions', enquete: 'e', zone: 'mj', revision: 2 },
@@ -50,13 +51,23 @@ test('T-01 §3.2 showGraph keeps layoutRecord, restricted to the personal dispos
     { id: 'note', type: 'notes', enquete: 'e', zone: 'user:a', revision: 1 },
     { id: 'mine', type: 'dispositions', enquete: 'e', zone: 'user:a', revision: 7 },
   ];
-  assert.equal(find({ session: { uid: 'a' }, records }, { id: 'e' })?.id, 'mine');
-  assert.equal(find({ session: { uid: 'a' }, records: records.filter(v => v.id !== 'mine') }, { id: 'e' }), undefined,
-    'sans disposition personnelle, aucune disposition partagée ne doit être reprise');
-  // Le bouton « Enregistrer ma disposition » continue d'utiliser layoutRecord et la zone personnelle.
-  assert.match(graph, /id:layoutRecord\?\.id/u);
-  assert.match(graph, /baseRevision:layoutRecord\?\.revision\|\|0/u);
-  assert.match(graph, /zone:`user:\$\{state\.session\.uid\}`/u);
+  const base = { enquete: { id: 'e', zone: 'commun' }, records };
+  // Défaut T-03 sur une enquête commun : « Tableau du groupe » (record commun, zone commun).
+  const def = resolveBoardDisposition({ ...base, session: { uid: 'a', role: 'joueur' } });
+  assert.equal(def.active.key, 'groupe');
+  assert.equal(def.active.record?.id, 'shared');
+  assert.equal(def.active.zone, 'commun');
+  // « Ma vue perso » : seed/save sur la disposition de la session, zone user:<uid>.
+  const perso = resolveBoardDisposition({ ...base, session: { uid: 'a', role: 'joueur' }, preferredKey: 'perso' });
+  assert.equal(perso.active.key, 'perso');
+  assert.equal(perso.active.record?.id, 'mine');
+  assert.equal(perso.active.zone, 'user:a');
+  // Un joueur ne voit jamais la couche mj ; sans disposition personnelle, aucune disposition partagée n'est reprise.
+  assert.ok(!def.options.some(o => o.zone === 'mj' || o.label === 'Vue MJ'));
+  const noMine = resolveBoardDisposition({ ...base, session: { uid: 'a', role: 'joueur' }, records: records.filter(v => v.id !== 'mine'), preferredKey: 'perso' });
+  assert.equal(noMine.active.key, 'perso');
+  assert.equal(noMine.active.record, null);
+  assert.equal(noMine.active.zone, 'user:a');
 });
 
 test('T-01 §4.1 the local d3 entry exports zoom, zoomIdentity, zoomTransform and forceCollide', async () => {

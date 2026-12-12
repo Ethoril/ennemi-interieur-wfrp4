@@ -17,8 +17,17 @@ const runtime={
       signIn:async()=>{},signOut:async()=>{},
       getState:()=>({records:clone(records)}),
       async save(c){
-        if(!c.id)c.id=runtime.newEnqueteId();
-        const old=records.find(r=>r.id===c.id);if((old?.revision||0)!==(c.baseRevision||0)){const e=new Error('Conflit');e.code='aborted';throw e;}
+        // T-03 : la fixture accepte les dispositions en commun et simule les conflits :
+        // ?conflict=aborted|already-exists force un rejet, et la création d'une disposition
+        // partagée (zone non user:*) pour une enquête qui en a déjà une en zone identique échoue.
+        const forced=params.get('conflict'),wasCreate=!c.id;if(wasCreate)c.id=runtime.newEnqueteId();
+        const old=records.find(r=>r.id===c.id);
+        if(forced==='aborted'||forced==='already-exists'){
+          const current=old||records.find(r=>r.type===c.type&&r.enquete===c.body?.enquete&&r.zone===c.zone)||null;
+          const e=new Error('Conflit simulé ('+forced+')');e.code=forced;e.current=current;throw e;
+        }
+        if(c.type==='dispositions'&&wasCreate&&!String(c.zone||'').startsWith('user:')&&records.some(r=>r.type==='dispositions'&&r.enquete===c.body?.enquete&&r.zone===c.zone)){const e=new Error('Une disposition existe déjà pour cette enquête dans cette zone');e.code='already-exists';throw e;}
+        if((old?.revision||0)!==(c.baseRevision||0)){const e=new Error('Conflit');e.code='aborted';e.current=old||null;throw e;}
         const zone=c.zone||'user:a',value={...c.body,id:c.id,type:c.type,zone,authorUid:old?.authorUid||'a',revision:(old?.revision||0)+1};
         records=records.filter(r=>r.id!==c.id);records.push(value);emit();return {id:c.id,zone,revision:value.revision};
       },

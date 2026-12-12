@@ -224,6 +224,39 @@
   background:var(--enq-board-bg);
   border-color:var(--enq-board-outline);
 }
+.enq-board-banner {
+  margin:0;
+  padding:.4rem .75rem;
+  border:1px solid var(--enq-board-outline);
+  border-radius:6px;
+  color:var(--enq-board-ink);
+  background:var(--enq-board-bg);
+  font-size:.85rem;
+}
+.enq-board-banner[hidden] { display:none; }
+.enq-board-status { display:flex; flex-wrap:wrap; gap:.35rem .9rem; align-items:baseline; }
+.enq-board-dirty,.enq-board-link-status { margin:0; font-size:.85rem; color:var(--enq-board-band); }
+.enq-board-dirty[hidden],.enq-board-link-status[hidden] { display:none; }
+.enq-board-frame { cursor:grab; }
+.enq-board-frame--gold { --enq-frame:var(--gold); }
+.enq-board-frame--blood { --enq-frame:var(--blood-bright); }
+.enq-board-frame--allie { --enq-frame:var(--statut-allie); }
+.enq-board-frame--neutre { --enq-frame:var(--statut-neutre); }
+.enq-board-frame--mentor { --enq-frame:var(--copper); }
+.enq-board-frame--rival { --enq-frame:var(--statut-ennemi); }
+.enq-board-frame-box {
+  fill:var(--enq-frame);
+  fill-opacity:.14;
+  stroke:var(--enq-frame);
+  stroke-width:2;
+  stroke-dasharray:8 5;
+}
+.enq-board-frame-band { cursor:grab; }
+.enq-board-frame-band-rect { fill:var(--enq-frame); fill-opacity:.85; }
+.enq-board-frame-title { fill:var(--enq-board-bg); font-size:13px; font-weight:700; }
+.enq-board-frame-resize { fill:var(--enq-frame); stroke:var(--enq-board-bg); stroke-width:2; cursor:nwse-resize; }
+.enq-board-frame:focus-visible .enq-board-frame-box,
+.enq-board-frame[aria-pressed=true] .enq-board-frame-box { stroke-width:4; stroke-dasharray:none; }
 .enq-board-canvas {
   display:block;
   box-sizing:border-box;

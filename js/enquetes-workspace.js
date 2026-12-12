@@ -2,6 +2,7 @@ import { createActionMenu } from './enquetes-menu.js';
 import { buildLinksIndex, countSpaces, countStates, dossierSummary, dossierPieces, dossierPnjs, dossierTimeline, pieceContext, linkedNotes, isUnclassified } from './enquetes-view-model.js';
 import { selectEnqueteExport } from './data/enquetes-export.js';
 import { recordTitle, buildSearch, fold } from './data/enquetes-domain.js';
+import { resolveBoardDisposition, sanitizeBoardPositions, mostRestrictiveZone } from './enquetes-board-model.js';
 let mobileSpace={uid:null,section:'enquetes',filter:'',category:'',search:'',scope:''};
 const mobileTabs=new Map(),mobileContexts=new Map();
 const pnjInitials=value=>String(value||'').trim().split(/\s+/u).filter(Boolean).slice(0,2).map(word=>word[0]).join('').toUpperCase()||'?';
@@ -65,6 +66,7 @@ export function createEnqueteWorkspaceView({container,id=null,initialAction=null
   let annotationRows=new Map(),annotationMarkers=new Map();
   let renderedMobileId,notebookKey=null,notebookNotes;
   let graphDossierId=null,graphHost=null,graphDialogRef=null,refreshGraphDossier=null,portraitUid;
+  const boardViews=new Map();
   const fileCache=new Map(),zoomHandles=new Set();
   const portraitCache=createPortraitCache(file=>client.objectUrl(file)),castPortraits=[];
   const current=()=>state.records.find(r=>r.id===selected)||state.pnjs.find(r=>r.id===selected);
@@ -162,7 +164,8 @@ export function createEnqueteWorkspaceView({container,id=null,initialAction=null
       if(signature!==detailSignature){
         detailSignature=signature;
         if(dossier&&section!=='trash'&&selected===graphDossierId&&(layout==='mobile'?graphDialogRef?.open:dossierTab==='graph')){
-          graph?.update({enquete:dossier,records:state.records,pnjs:state.pnjs,linksIndex});
+          const resolved=resolveBoardDisposition({enquete:dossier,session:state.session,records:state.records,preferredKey:boardViews.get(dossier.id)||null});
+          graph?.update({enquete:dossier,records:state.records,pnjs:state.pnjs,linksIndex,dispositionOptions:resolved.options,disposition:resolved.active?.key||undefined});
           refreshGraphDossier?.(dossier);
         }else renderDetail();
       }
@@ -535,7 +538,7 @@ export function createEnqueteWorkspaceView({container,id=null,initialAction=null
   }
   function editableBody(r){
     const fields={documents:['titre','description','texte','etiquettes','categorie','origine','provenance','files'],enquetes:['titre','description','question','etat','archive','etiquettes','conclusion','ordre'],notes:['titre','texte','etiquettes'],
-      liens:['a','b','role','ordre'],relations:['a','b','nature','texte'],evenements:['titre','texte','enquete','repere','dateSession','dateUnivers','ordre','documents','pnjs'],annotations:['document','fileId','version','x','y','width','height','texte'],dispositions:['enquete','positions']}[r.type];
+      liens:['a','b','role','ordre'],relations:['a','b','nature','texte'],evenements:['titre','texte','enquete','repere','dateSession','dateUnivers','ordre','documents','pnjs'],annotations:['document','fileId','version','x','y','width','height','texte'],dispositions:['enquete','positions','frames']}[r.type];
     return Object.fromEntries(fields.filter(k=>r[k]!==undefined).map(k=>[k,r[k]]));
   }
   function closeEditor(){
@@ -624,15 +627,81 @@ export function createEnqueteWorkspaceView({container,id=null,initialAction=null
     if(existing)return existing;
     try{return await client.save({type:'liens',body:{a,b,role},zone});}catch(error){if(error.code?.includes('already-exists'))return {exists:true};throw error;}
   }
-  function openLinkEditor(r,onlyType=null){
+  function openLinkEditor(r,onlyType=null,preset=null){
     const dialog=node('dialog'),form=node('form'),select=node('select');dialog.setAttribute('aria-label','Ajouter un lien');const anchor=d.activeElement;dialog.addEventListener('close',()=>{dialog.remove();restoreFocus(anchor);},{once:true});select.setAttribute('aria-label','Objet à relier');
     const compatible={documents:['enquetes','pnjs','notes'],enquetes:['documents','pnjs','notes'],notes:['documents','enquetes','pnjs'],pnjs:['documents','enquetes','notes']}[r.type]||[];
-    for(const target of all().filter(t=>t.id!==r.id&&compatible.includes(t.type)&&(!onlyType||t.type===onlyType))){const o=node('option',target.nom||recordTitle(target));o.value=target.id;select.append(o);}
-    const role=node('input');role.placeholder='Rôle dans l’affaire, si utile';role.setAttribute('aria-label','Rôle');form.append(node('h2','Ajouter un lien'),select,role);
-    const submit=node('button','Relier','enq-button enq-button--primary');submit.type='submit';form.append(submit,button('Annuler',()=>{dialog.close();dialog.remove();}));
-    form.addEventListener('submit',async e=>{e.preventDefault();try{const target=all().find(t=>t.id===select.value);if(!target)return;const zones=[r.zone,target.zone];
-      const destination=zones.find(z=>z.startsWith('user:'))||(zones.includes('mj')?'mj':'commun');await addLink(r.id,target.id,destination,role.value);dialog.close();dialog.remove();render();}catch(error){showError(error);}});
+    const targets=all().filter(t=>t.id!==r.id&&compatible.includes(t.type)&&(!onlyType||t.type===onlyType));
+    for(const target of targets){const o=node('option',target.nom||recordTitle(target));o.value=target.id;select.append(o);}
+    // T-03 : « Relier deux cartes » pré-remplit la cible et fixe l'audience calculée par le modèle.
+    if(preset?.targetId&&targets.some(t=>t.id===preset.targetId))select.value=preset.targetId;
+    // La seconde carte choisie n'est pas reliables à la première (PNJ+PNJ, note+note, enquête+enquête) :
+    // aucun choix silencieux, un message en mots simples et rien n'est créé.
+    const presetIncompatible=preset?.targetId!=null&&!targets.some(t=>t.id===preset.targetId);
+    const notice=node('p','','enq-link-incompatible');notice.setAttribute('role','status');
+    if(presetIncompatible)notice.textContent='Ces deux cartes ne peuvent pas être reliées directement.';
+    const role=node('input');role.placeholder='Rôle dans l’affaire, si utile';role.setAttribute('aria-label','Rôle');form.append(node('h2','Ajouter un lien'),select,role,notice);
+    const submit=node('button','Relier','enq-button enq-button--primary');submit.type='submit';if(presetIncompatible)submit.disabled=true;form.append(submit,button('Annuler',()=>{dialog.close();dialog.remove();}));
+    form.addEventListener('submit',async e=>{e.preventDefault();if(presetIncompatible)return;try{const target=all().find(t=>t.id===select.value);if(!target)return;const zones=[r.zone,target.zone];
+      const destination=preset?.zone||zones.find(z=>z.startsWith('user:'))||(zones.includes('mj')?'mj':'commun');await addLink(r.id,target.id,destination,role.value);dialog.close();dialog.remove();render();}catch(error){showError(error);}});
     dialog.append(form);root.append(dialog);dialog.showModal();
+  }
+  // T-03 §4 : point d'entrée unique « ＋ Post-it ». Groupe = documents commun (origine contribution),
+  // perso = note privée (notes, user:<uid>) ; aucun autre chemin d'enregistrement.
+  function openNoteComposer({enquete,position=null,visibilite='groupe',onPlaced=()=>{}}={}){
+    if(!state.session)return;
+    const uid=state.session.uid,anchor=d.activeElement;
+    const dialog=node('dialog','','enq-note-composer');dialog.setAttribute('aria-label','Note rapide depuis le tableau');
+    const form=node('form','','enq-note-composer-form');
+    const text=node('textarea');text.rows=4;text.placeholder='Une piste, un nom entendu…';text.setAttribute('aria-label','Texte de la note');
+    const submit=node('button','Noter','enq-button enq-button--primary');submit.type='submit';
+    form.append(node('h2',visibilite==='groupe'?'Note partagée avec le groupe':'Note privée'),text,submit,button('Annuler',()=>dialog.close()));
+    dialog.append(form);
+    dialog.addEventListener('close',()=>{dialog.remove();restoreFocus(anchor);},{once:true});
+    form.addEventListener('submit',async e=>{
+      e.preventDefault();
+      const texte=text.value.trim();if(!texte||busy)return;
+      busy=true;
+      try{
+        const id=client.newId();
+        if(visibilite==='groupe'){
+          await client.save({type:'documents',id,zone:'commun',body:{titre:'',description:'',texte,etiquettes:[],categorie:'Autre',origine:'contribution',files:[]}});
+          await addLink(id,enquete.id,'commun');
+        }else{
+          await saveNote({id,uid,body:{titre:'',texte,etiquettes:[]},baseRevision:0,operationId:client.newId()});
+          await addLink(id,enquete.id,'user:'+uid);
+        }
+        dialog.close();
+        onPlaced(id);
+        if(mounted)render();
+      }catch(error){showError(error);}
+      busy=false;
+    });
+    root.append(dialog);dialog.showModal();text.focus();
+  }
+  // T-03 §3 : point d'entrée unique « Relier deux cartes » ; l'audience est calculée par mostRestrictiveZone.
+  function openLinkComposer(a,b,{audience}={}){
+    const zone=audience||mostRestrictiveZone([a?.zone,b?.zone]);
+    const anchor=d.activeElement;
+    if(a?.type==='documents'&&b?.type==='documents'){
+      const dialog=node('dialog','','enq-link-composer');dialog.setAttribute('aria-label','Relier deux pièces');
+      const form=node('form');
+      const nature=node('select');nature.setAttribute('aria-label','Nature de la relation');
+      // Le serveur refuse les liens documents:documents : pour deux pièces, seule la relation sémantique est proposée.
+      for(const value of ['Appuie','Contredit','Complète','Renvoie à']){const o=node('option',value);o.value=value;nature.append(o);}
+      const texte=node('input');texte.placeholder='Précision facultative';texte.setAttribute('aria-label','Texte optionnel de la relation');
+      const submit=node('button','Relier','enq-button enq-button--primary');submit.type='submit';
+      form.append(node('h2','Relier « '+recordTitle(a)+' » et « '+recordTitle(b)+' »'),nature,texte,submit,button('Annuler',()=>dialog.close()));
+      dialog.append(form);
+      dialog.addEventListener('close',()=>{dialog.remove();restoreFocus(anchor);},{once:true});
+      form.addEventListener('submit',async e=>{
+        e.preventDefault();
+        try{
+          await client.save({type:'relations',id:client.newId(),zone,body:{a:a.id,b:b.id,nature:nature.value,texte:texte.value}});
+          dialog.close();render();
+        }catch(error){showError(error);}
+      });
+      root.append(dialog);dialog.showModal();
+    }else openLinkEditor(a,null,{targetId:b?.id,zone});
   }
   async function performAction(r,action,zone){
     if(!globalThis.confirm(action==='visibility'?(zone==='commun'?'Publier dans le groupe ?':'Retirer de la vue du groupe ? Les copies déjà téléchargées restent chez leurs lecteurs.'):'Mettre cet objet en corbeille ? Ses autres pièces et tes notes seront conservées.'))return;
@@ -655,17 +724,31 @@ export function createEnqueteWorkspaceView({container,id=null,initialAction=null
     try{
       const {createEnqueteBoard}=await import('./enquetes-board.js');
       if(graphHost!==host||!mounted)return;
+      // T-03 : la disposition suivie (groupe / perso / mj) est choisie par resolveBoardDisposition ;
+      // toute sauvegarde passe par client.save avec la zone de la disposition choisie, nettoyée.
+      const resolved=()=>resolveBoardDisposition({enquete:r,session:state.session,records:state.records,preferredKey:boardViews.get(r.id)||null});
       const boardClient={
         objectUrl:(file,options)=>client.objectUrl(file,options),
         getState:()=>({session:state.session}),
-        save({body}){
-          const layoutRecord=state.records.find(v=>v.type==='dispositions'&&v.enquete===r.id&&v.zone===`user:${state.session.uid}`);
-          return client.save({type:'dispositions',id:layoutRecord?.id,zone:`user:${state.session.uid}`,baseRevision:layoutRecord?.revision||0,body});
+        newId:()=>client.newId(),
+        save(command){
+          const zone=command.zone,frames=Array.isArray(command.body?.frames)?command.body.frames:null;
+          const body={enquete:command.body?.enquete,positions:sanitizeBoardPositions(command.body?.positions||{},state.records,state.pnjs,{targetZone:(zone==='commun'||zone==='mj')?zone:null,frames})};
+          if(frames&&frames.length)body.frames=frames;
+          return client.save({type:'dispositions',id:command.id,zone,baseRevision:command.baseRevision||0,body});
         }
       };
+      const active=resolved();
       graph=createEnqueteBoard({
         container:host,documentRef:d,enquete:current(),records:state.records,pnjs:state.pnjs,linksIndex,
         client:boardClient,readFiles,resolvePortrait:resolvePnjPortraitUrl,portraitCache,initialsOf:pnjInitials,layout,
+        dispositionOptions:active.options,disposition:active.active?.key||undefined,
+        onSelectDisposition:key=>{boardViews.set(r.id,key);},
+        onQuickNote:({position})=>{
+          const active=resolved().active;
+          openNoteComposer({enquete:r,position,visibilite:active?.zone==='commun'?'groupe':'moi',onPlaced:noteId=>graph?.setCardPosition?.(noteId,position)});
+        },
+        onLinkCards:(a,b)=>openLinkComposer(a,b,{audience:mostRestrictiveZone([a?.zone,b?.zone])}),
         onOpenObject:objectId=>{
           const object=all().find(v=>v.id===objectId);if(!object)return;
           if(layout==='mobile')graphDialogRef?.close();

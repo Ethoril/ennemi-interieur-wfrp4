@@ -49,6 +49,22 @@ Dans `js/enquetes-board-model.js`, `js/enquetes-board.js` et `js/enquetes-worksp
      - Si A et B sont deux `documents` : ouvre une boîte de choix rapide permettant soit de créer une `relations` sémantique (`Appuie`, `Contredit`, `Complète`, `Renvoie à` + texte optionnel), soit un `liens` simple — dans les deux cas en calculant automatiquement l’audience la plus restrictive entre A et B (`user:*` > `mj` > `commun`) ;
      - Sinon (ex. PNJ ↔ Document, Note ↔ PNJ, etc.) : ouvre `openLinkEditor` pré-rempli entre A et B (avec calcul automatique de l’audience la plus restrictive).
 
+### 4. Interface provisoire : une refonte joueur suit ce lot (décision de David du 12/12/2026)
+
+Après la séance du 11/12, les joueurs n'ont pas su se servir de l'outil Enquête. Une refonte complète de l'interface, pensée pour le téléphone, suivra ce lot (maquette : https://claude.ai/artifact/CgN8JZeu3G4k6DP3TzzYnh ; analyse : `REFONTE-ENQUETE-JOUEUR.md` dans les fichiers du projet). Ce lot garde donc **toute la logique** et une interface **minimale et provisoire**.
+
+1. **À livrer entier, car la refonte s'en servira** : `resolveBoardDisposition`, `sanitizeBoardPositions`, la gestion des conflits `aborted` / `already-exists`, le modèle des cadres (`frames`), `cardsInsideFrame`, le calcul de l'audience la plus restrictive, et leurs tests.
+2. **Tests d'acceptation sur le modèle, pas sur les libellés** : tester les fonctions pures et les appels `save` / `addLink` (type, zone, liens créés). Ne pas tester de texte de bouton ni de sélecteur CSS de la barre du tableau.
+3. **« ＋ Post-it » = un seul point d'entrée** : `openNoteComposer({ enquete, position, visibilite })`, sans nouvelle boîte de dialogue soignée. Il réutilise les circuits existants, sans nouveau chemin d'enregistrement :
+   - `visibilite: 'groupe'` (**défaut sur le Tableau du groupe**, décision de David : une nouvelle note est visible du groupe par défaut) : même enregistrement que l'action existante « Partager une copie » d'une note, c'est-à-dire un `documents` en zone `commun` avec `origine: 'contribution'` ;
+   - `visibilite: 'moi'` (défaut sur « Ma vue perso ») : la note privée de la note rapide (`notes`, zone `user:<uid>`).
+   La refonte remplacera seulement l'intérieur de cette fonction.
+4. **« Relier deux cartes » = un seul point d'entrée** : `openLinkComposer(a, b, { audience })`, l'audience étant déjà calculée par une fonction pure testée. La boîte de choix peut rester sommaire : elle sera refaite.
+5. **Sélecteur Groupe / Ma vue perso** : défaut « Tableau du groupe » pour un joueur ; un simple bouton à deux états.
+6. **Cadres** : création, renommage et redimensionnement sur ordinateur seulement ; sur téléphone (`layout === 'mobile'`), cadres affichés sans outil d'édition.
+7. **Pas de finition visuelle** de la barre du tableau (icônes, habillage parchemin des nouveaux boutons) au-delà du lisible et du contraste suffisant.
+8. **Messages en mots simples** : conflit = « Quelqu'un a déplacé le tableau en même temps que toi. », boutons « Voir sa version » (recharge) et « Garder mes déplacements » (réapplique). Ces libellés remplacent ceux du § 1.3.
+
 ---
 
 ## Pièges à éviter
@@ -67,6 +83,8 @@ Dans `tools/enquetes-ui-board.test.mjs` :
 - `cardsInsideFrame` : identifie correctement les nœuds dont le centre tombe dans un cadre donné et vérifie leur translation simultanée au déplacement du cadre.
 - Sélecteur de vue : en mode `joueur` sur enquête `commun`, propose « Tableau du groupe » et « Ma vue perso », jamais « Vue MJ ».
 - Mode « Relier deux cartes » : document + document propose la relation sémantique avec calcul d’audience restrictive ; document + PNJ ouvre le lien avec rôle.
+- `openNoteComposer` : sur le Tableau du groupe, défaut `visibilite: 'groupe'` → un seul `save` de type `documents`, zone `commun`, `origine: 'contribution'` ; sur « Ma vue perso », défaut `'moi'` → un seul `save` de type `notes`, zone `user:<uid>` ; aucun autre chemin d'enregistrement.
+- Cadres sur mobile : en `layout: 'mobile'`, aucune poignée de redimensionnement ni bouton « ＋ Cadre ».
 
 ---
 

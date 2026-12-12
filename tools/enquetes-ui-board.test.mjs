@@ -11,7 +11,7 @@ import { setImmediate as tick, setTimeout as sleep } from 'node:timers/promises'
 import { URL } from 'node:url';
 import { createEnqueteWorkspaceView } from '../js/enquetes-workspace.js';
 import { buildLinksIndex } from '../js/enquetes-view-model.js';
-import { sanitizeBoardPositions } from '../js/enquetes-board-model.js';
+import { sanitizeBoardPositions, resolveBoardDisposition, cardsInsideFrame, createBoardFrame, resizeBoardFrame, mostRestrictiveZone } from '../js/enquetes-board-model.js';
 import { createDocument, Element, flush } from './lib/enquetes-test-dom.mjs';
 
 // ------------------------------------------------------------------ outils communs
@@ -87,12 +87,13 @@ function selectNode(d, node) {
 
 // Client factice des tests de portraits (brief, « Tests ») : il compte ses appels objectUrl,
 // mémorise les release et rend une URL blob: différente à chaque appel.
-function fakeClient({ files = [], portraitMode = 'auto', fileMode = 'auto' } = {}) {
+function fakeClient({ files = [], portraitMode = 'auto', fileMode = 'auto', saveHook = null } = {}) {
     const objectCalls = [], releases = [], saves = [], reads = [];
     let counter = 0;
     const client = {
         objectCalls, releases, saves, reads,
         signIn() {}, signOut() {}, close() {}, retry() {}, async action() {},
+        newId: () => 'new' + (++counter),
         async blob() { return new globalThis.Blob(['x']); },
         async read(action, id) {
             reads.push({ action, id });
@@ -100,6 +101,7 @@ function fakeClient({ files = [], portraitMode = 'auto', fileMode = 'auto' } = {
         },
         async save(command) {
             saves.push(clone(command));
+            if (saveHook) await saveHook(clone(command));
             return { id: command.id || 'saved' + saves.length, revision: (command.baseRevision || 0) + 1, zone: command.zone };
         },
         objectUrl(file, options) {
@@ -156,7 +158,7 @@ function permissiveCache() {
 }
 const initialsOf = value => String(value || '').trim().split(/\s+/u).filter(Boolean).slice(0, 2).map(w => w[0]).join('').toUpperCase() || '?';
 
-async function mountBoard({ layout = 'desktop', records = boardRecords(), pnjs = boardPnjs(), fileMode = 'auto', resolvePortrait = null } = {}) {
+async function mountBoard({ layout = 'desktop', records = boardRecords(), pnjs = boardPnjs(), fileMode = 'auto', resolvePortrait = null, d3Api = null } = {}) {
     const { createEnqueteBoard } = await loadBoard();
     const d = createDocument(), container = new Element(d, 'div');
     d.append(container);
@@ -169,7 +171,7 @@ async function mountBoard({ layout = 'desktop', records = boardRecords(), pnjs =
     const board = await createEnqueteBoard({
         container, documentRef: d, enquete, records, pnjs, linksIndex: buildLinksIndex(records), client, readFiles,
         resolvePortrait: resolvePortrait || ((pnj) => { portraitRequests.push(pnj?.id); }),
-        portraitCache: cache, initialsOf, layout,
+        portraitCache: cache, initialsOf, layout, d3Api,
         onOpenObject: value => opened.push(value), onStatus: value => statuses.push(value), onError: error => errors.push(error),
     });
     await settle();
@@ -197,10 +199,10 @@ function wsPnjs() {
     ];
 }
 
-async function mountWorkspace({ layout = 'desktop', id = 'e1', portraitMode = 'auto', records = wsRecords(), pnjs = wsPnjs(), withEpoch = true } = {}) {
+async function mountWorkspace({ layout = 'desktop', id = 'e1', portraitMode = 'auto', records = wsRecords(), pnjs = wsPnjs(), withEpoch = true, saveHook = null } = {}) {
     const d = createDocument(), container = new Element(d, 'main');
     d.append(container);
-    const client = fakeClient({ files: [FILE_F1, FILE_F5], portraitMode });
+    const client = fakeClient({ files: [FILE_F1, FILE_F5], portraitMode, saveHook });
     const state = { records, pnjs, epoch: 1, session: { uid: 'u1', role: 'joueur', active: true, maintenance: false } };
     let onChange = null;
     // Chaque émission crée un nouvel objet session, comme le mode ?updates de la fixture ; dataEpoch est
@@ -259,8 +261,8 @@ const castImage = (h, name) => {
 };
 const lastDisposition = h => h.client.saves.filter(s => s.type === 'dispositions').at(-1);
 async function saveDisposition(h) {
-    const save = visibleButton(boardScope(h), 'Enregistrer ma disposition');
-    assert.ok(save, 'bouton « Enregistrer ma disposition » attendu');
+    const save = visibleButton(boardScope(h), 'Enregistrer la disposition');
+    assert.ok(save, 'bouton « Enregistrer la disposition » attendu');
     const before = h.client.saves.length;
     save.click();
     await settle();
@@ -542,7 +544,7 @@ test('T-02b board view controls exist and work on the fake DOM without errors', 
         recenter: findButton(b.container, s => s.includes('Recentrer')),
         relayout: findButton(b.container, s => s.includes('Réorganiser auto')),
         fullscreen: findButton(b.container, s => s.includes('Plein écran')),
-        save: findButton(b.container, s => s.includes('Enregistrer ma disposition')),
+        save: findButton(b.container, s => s.includes('Enregistrer la disposition')),
     };
     for (const [name, button] of Object.entries(controls)) assert.ok(button, 'contrôle ' + name);
     for (const name of ['zoomIn', 'zoomOut', 'recenter', 'relayout', 'fullscreen']) { controls[name].click(); await settle(); }
@@ -943,12 +945,15 @@ test('T-02b keyboard: arrows move the selected card (Shift = 3× the step), meas
     h.view.unmount();
 });
 
-test('T-02b « Enregistrer ma disposition » saves sanitized positions as type dispositions in zone user:<uid>, without drift', async () => {
+test('T-02b « Enregistrer la disposition » saves sanitized positions as type dispositions in zone user:<uid>, without drift', async () => {
     const records = wsRecords();
     records.push({ id: 'disp1', type: 'dispositions', zone: 'user:u1', enquete: 'e1', authorUid: 'u1', revision: 3,
         positions: { e1: [400, 300], doc1: [120, 140], p1: [700, 320], gone: [5, 5] } });
     const h = await mountWorkspace({ records });
     await openBoard(h);
+    // T-03 : sur une enquête commun, la vue par défaut est « Tableau du groupe » ; on choisit « Ma vue perso ».
+    exactButton(boardScope(h), 'Ma vue perso').click();
+    await settle();
     const call = await saveDisposition(h);
     assert.equal(call.type, 'dispositions');
     assert.equal(call.zone, 'user:u1');
@@ -963,5 +968,694 @@ test('T-02b « Enregistrer ma disposition » saves sanitized positions as type d
     for (const value of Object.values(positions)) assert.ok(Array.isArray(value) && value.length === 2 && value.every(Number.isFinite));
     const pnjs = h.client.last.pnjs;
     assert.deepEqual(sanitizeBoardPositions(positions, h.client.last.records, pnjs), positions, 'positions déjà filtrées par sanitizeBoardPositions');
+    h.view.unmount();
+});
+
+// =================================================================== T-03 — partage, cadres nommés, actions rapides
+// Données fictives et génériques uniquement (00-CONVENTIONS.md § 8). Les tests d'acceptation
+// portent sur le modèle pur et sur les appels save / addLink, pas sur les libellés de la barre.
+
+function wsRecordsWithFrames() {
+    const records = wsRecords();
+    records.push({
+        id: 'dispG', type: 'dispositions', zone: 'commun', enquete: 'e1', authorUid: 'gm', revision: 5,
+        positions: { e1: [400, 300], doc1: [420, 330], doc2: [900, 900], p1: [700, 320], p2: [1100, 300], n1: [1200, 700] },
+        frames: [
+            { id: 'c1', title: 'Piste du quai', x: 380, y: 280, width: 360, height: 260, color: 'gold' },
+            { id: 'c2', title: 'Piste du conseil', x: 1000, y: 600, width: 360, height: 260, color: 'blood' },
+        ],
+    });
+    return records;
+}
+function wsRecordsMixedZones() {
+    const records = wsRecordsWithFrames();
+    records.push(
+        piece('doc6', 'Note secrète MJ', { zone: 'mj' }),
+        piece('doc7', 'Croquis perso', { zone: 'user:u1', origine: 'contribution', authorUid: 'u1' }),
+        link('l6', 'e1', 'doc6', '', 'commun'), link('l7', 'e1', 'doc7', '', 'user:u1'),
+    );
+    return records;
+}
+const openDialog = (root, className) => descendants(root).find(e => tagOf(e) === 'dialog' && e.open && classesOf(e).includes(className));
+
+test('T-03 §1 sanitizeBoardPositions : IDs périmés retirés dans toutes les zones, filtrage commun/mj, cadres conservés', () => {
+    const records = [
+        { id: 'e1', type: 'enquetes', zone: 'commun' },
+        { id: 'c1', type: 'documents', zone: 'commun' },
+        { id: 'n1', type: 'notes', zone: 'user:u1' },
+        { id: 'du', type: 'documents', zone: 'user:u1' },
+        { id: 'dm', type: 'documents', zone: 'mj' },
+    ];
+    const frames = [{ id: 'f1', title: 'Cadre', x: 0, y: 0, width: 360, height: 260, color: 'gold' }];
+    const positions = { e1: [0, 0], c1: [6, 6], n1: [1, 1], du: [2, 2], dm: [3, 3], gone: [4, 4], f1: [5, 5] };
+    const commun = sanitizeBoardPositions(positions, records, [], { targetZone: 'commun', frames });
+    assert.deepEqual(Object.keys(commun).sort(), ['c1', 'e1', 'f1'], 'zone commun : notes user:*, documents user:* et objets mj retirés, cadres gardés');
+    assert.deepEqual(commun.f1, [5, 5]);
+    const all = sanitizeBoardPositions(positions, records, [], { frames });
+    assert.deepEqual(Object.keys(all).sort(), ['c1', 'dm', 'du', 'e1', 'f1', 'n1'], 'sans cible : seuls les IDs périmés partent');
+    const mj = sanitizeBoardPositions(positions, records, [], { targetZone: 'mj', frames });
+    assert.deepEqual(Object.keys(mj).sort(), ['c1', 'dm', 'e1', 'f1'], 'zone mj : user:* retiré, mj gardé');
+});
+
+test('T-03 §1 resolveBoardDisposition : joueur sur commun → « Tableau du groupe » (défaut) + « Ma vue perso », jamais « Vue MJ »', () => {
+    const records = [
+        { id: 'shared', type: 'dispositions', enquete: 'e', zone: 'commun', revision: 4 },
+        { id: 'gmview', type: 'dispositions', enquete: 'e', zone: 'mj', revision: 2 },
+        { id: 'other', type: 'dispositions', enquete: 'e', zone: 'user:b', revision: 3 },
+        { id: 'mine', type: 'dispositions', enquete: 'e', zone: 'user:a', revision: 7 },
+    ];
+    const base = { enquete: { id: 'e', zone: 'commun' }, records };
+    const joueur = resolveBoardDisposition({ ...base, session: { uid: 'a', role: 'joueur' } });
+    assert.deepEqual(joueur.options.map(o => o.key), ['groupe', 'perso']);
+    assert.equal(joueur.active.key, 'groupe', 'défaut joueur sur commun : Tableau du groupe');
+    assert.equal(joueur.active.record?.id, 'shared');
+    assert.ok(!joueur.options.some(o => o.label === 'Vue MJ' || o.zone === 'mj'), 'un joueur ne voit jamais « Vue MJ »');
+    const perso = resolveBoardDisposition({ ...base, session: { uid: 'a', role: 'joueur' }, preferredKey: 'perso' });
+    assert.equal(perso.active.key, 'perso');
+    assert.equal(perso.active.zone, 'user:a');
+    assert.equal(perso.active.record?.id, 'mine');
+    const gm = resolveBoardDisposition({ ...base, session: { uid: 'gm', role: 'mj' } });
+    assert.deepEqual(gm.options.map(o => o.key), ['groupe', 'perso', 'mj'], 'le MJ peut basculer sur « Vue MJ » s’il a sa couche secrète');
+    assert.equal(gm.options.find(o => o.key === 'mj').record?.id, 'gmview');
+    const gmMj = resolveBoardDisposition({ enquete: { id: 's', zone: 'mj' }, session: { uid: 'gm', role: 'mj' }, records: [] });
+    assert.deepEqual(gmMj.options.map(o => o.key), ['mj', 'perso']);
+    assert.equal(gmMj.active.key, 'mj');
+    const persoOnly = resolveBoardDisposition({ enquete: { id: 'p', zone: 'user:a' }, session: { uid: 'a', role: 'joueur' }, records });
+    assert.deepEqual(persoOnly.options.map(o => o.key), ['perso'], 'enquête personnelle : uniquement « Ma vue perso »');
+    // Sans disposition personnelle, aucune disposition partagée n'est reprise.
+    const noMine = resolveBoardDisposition({ ...base, session: { uid: 'a', role: 'joueur' }, records: records.filter(v => v.id !== 'mine'), preferredKey: 'perso' });
+    assert.equal(noMine.active.key, 'perso');
+    assert.equal(noMine.active.record, null);
+    assert.equal(noMine.active.zone, 'user:a');
+});
+
+test('T-03 §1 sélecteur de vue dans la barre du tableau (joueur, enquête commun) et bandeau notes privées', async () => {
+    const h = await mountWorkspace();
+    await openBoard(h);
+    const scope = boardScope(h);
+    const groupe = visibleButton(scope, 'Tableau du groupe'), perso = visibleButton(scope, 'Ma vue perso');
+    assert.ok(groupe && perso, 'les deux vues sont proposées');
+    assert.equal(pressedOf(groupe), 'true', '« Tableau du groupe » actif par défaut');
+    assert.equal(pressedOf(perso), 'false');
+    assert.equal(buttonsIn(scope).filter(b => said(b).some(s => s.includes('Vue MJ'))).length, 0, 'jamais « Vue MJ » pour un joueur');
+    // Bandeau : vue groupe active + note privée visible localement.
+    const banner = () => descendants(scope).find(e => classesOf(e).includes('enq-board-banner'));
+    assert.ok(banner(), 'bandeau présent');
+    assert.equal(isHidden(banner()), false);
+    assert.match(textOf(banner()), /notes personnelles/i);
+    perso.click(); await settle();
+    assert.equal(pressedOf(perso), 'true');
+    assert.equal(pressedOf(groupe), 'false');
+    assert.equal(isHidden(banner()), true, 'bandeau masqué sur « Ma vue perso »');
+    h.view.unmount();
+});
+
+test('T-03 §1.3 indicateur de modifications non enregistrées', async () => {
+    const h = await mountWorkspace();
+    await openBoard(h);
+    const dirty = () => descendants(boardScope(h)).find(e => classesOf(e).includes('enq-board-dirty'));
+    assert.ok(dirty(), 'indicateur présent');
+    assert.equal(isHidden(dirty()), true, 'rien à enregistrer au départ');
+    nodeFor(h.svg(), 'Témoin Discret').dispatch('keydown', { key: 'ArrowRight' });
+    await settle();
+    assert.equal(isHidden(dirty()), false, 'une carte déplacée affiche l’indicateur');
+    await saveDisposition(h);
+    assert.equal(isHidden(dirty()), true, 'indicateur effacé après enregistrement');
+    h.view.unmount();
+});
+
+test('T-03 §1.3 conflit « aborted » : « Voir sa version » adopte la révision reçue, « Garder mes déplacements » réapplique', async () => {
+    const records = wsRecords();
+    records.push({ id: 'dispG', type: 'dispositions', zone: 'commun', enquete: 'e1', authorUid: 'gm', revision: 5,
+        positions: { e1: [100, 100], doc1: [200, 200] }, frames: [] });
+    let failFirst = true;
+    const h = await mountWorkspace({
+        records,
+        saveHook: async cmd => {
+            if (failFirst && cmd.type === 'dispositions') {
+                failFirst = false;
+                const error = new Error('Conflit de révision'); error.code = 'aborted';
+                error.current = { id: 'dispG', type: 'dispositions', zone: 'commun', enquete: 'e1', revision: 6,
+                    positions: { e1: [500, 500], doc1: [600, 600] }, frames: [] };
+                throw error;
+            }
+        },
+    });
+    const svg = await openBoard(h);
+    assert.equal(pressedOf(visibleButton(boardScope(h), 'Tableau du groupe')), 'true');
+    const card = nodeFor(svg, 'Gazette de la Cité');
+    assert.equal(card.getAttribute('transform'), 'translate(200,200)');
+    card.dispatch('keydown', { key: 'ArrowRight' });
+    await settle();
+    assert.equal(card.getAttribute('transform'), 'translate(216,200)');
+    visibleButton(boardScope(h), 'Enregistrer la disposition').click();
+    await settle();
+    const dlg = openDialog(h.container, 'enq-board-conflict');
+    assert.ok(dlg, 'dialogue de conflit affiché');
+    assert.match(textOf(dlg), /Quelqu'un a déplacé le tableau en même temps que toi/u);
+    const reload = buttonsIn(dlg).find(b => textOf(b) === 'Voir sa version');
+    const reapply = buttonsIn(dlg).find(b => textOf(b) === 'Garder mes déplacements');
+    assert.ok(reload && reapply, 'les deux choix sont proposés');
+    // La révision reçue arrive en temps réel.
+    await h.update(state => { const d = state.records.find(r => r.id === 'dispG'); d.revision = 6; d.positions = { e1: [500, 500], doc1: [600, 600] }; });
+    reload.click();
+    await settle();
+    assert.equal(nodeFor(svg, 'Gazette de la Cité').getAttribute('transform'), 'translate(600,600)', '« Voir sa version » recharge la disposition reçue');
+    visibleButton(boardScope(h), 'Enregistrer la disposition').click();
+    await settle();
+    const last = h.client.saves.filter(s => s.type === 'dispositions').at(-1);
+    assert.equal(last.id, 'dispG');
+    assert.equal(last.zone, 'commun');
+    assert.equal(last.baseRevision, 6, 'l’ID et la révision reçus sont adoptés');
+    assert.deepEqual(last.body.positions.doc1, [600, 600]);
+    h.view.unmount();
+
+    // Second passage : « Garder mes déplacements » réapplique les déplacements locaux sur la dernière révision.
+    const records2 = wsRecords();
+    records2.push({ id: 'dispG', type: 'dispositions', zone: 'commun', enquete: 'e1', authorUid: 'gm', revision: 5,
+        positions: { e1: [100, 100], doc1: [200, 200] }, frames: [] });
+    let fail2 = true;
+    const h2 = await mountWorkspace({
+        records: records2,
+        saveHook: async cmd => {
+            if (fail2 && cmd.type === 'dispositions') {
+                fail2 = false;
+                const e = new Error('Conflit'); e.code = 'aborted';
+                e.current = { id: 'dispG', type: 'dispositions', zone: 'commun', enquete: 'e1', revision: 6, positions: { e1: [500, 500], doc1: [600, 600] }, frames: [] };
+                throw e;
+            }
+        },
+    });
+    const svg2 = await openBoard(h2);
+    nodeFor(svg2, 'Gazette de la Cité').dispatch('keydown', { key: 'ArrowRight' });
+    await settle();
+    visibleButton(boardScope(h2), 'Enregistrer la disposition').click();
+    await settle();
+    const dlg2 = openDialog(h2.container, 'enq-board-conflict');
+    assert.ok(dlg2);
+    await h2.update(state => { const d = state.records.find(r => r.id === 'dispG'); d.revision = 6; d.positions = { e1: [500, 500], doc1: [600, 600] }; });
+    buttonsIn(dlg2).find(b => textOf(b) === 'Garder mes déplacements').click();
+    await settle();
+    const calls2 = h2.client.saves.filter(s => s.type === 'dispositions');
+    assert.equal(calls2.length, 2, 'tentative rejetée + réapplication');
+    assert.equal(calls2[0].baseRevision, 5);
+    assert.equal(calls2[1].id, 'dispG');
+    assert.equal(calls2[1].baseRevision, 6, 'réapplication sur la dernière révision du tableau existant');
+    assert.deepEqual(calls2[1].body.positions.doc1, [216, 200], 'les déplacements locaux sont conservés');
+    h2.view.unmount();
+});
+
+test('T-03 §1.3 conflit « already-exists » à la première création du tableau partagé', async () => {
+    const records = wsRecords();
+    let fail = true;
+    const h = await mountWorkspace({
+        records,
+        saveHook: async cmd => {
+            if (fail && cmd.type === 'dispositions') { fail = false; const e = new Error('Course à la création'); e.code = 'already-exists'; throw e; }
+        },
+    });
+    const svg = await openBoard(h);
+    nodeFor(svg, 'Gazette de la Cité').dispatch('keydown', { key: 'ArrowRight' });
+    await settle();
+    visibleButton(boardScope(h), 'Enregistrer la disposition').click();
+    await settle();
+    const first = h.client.saves.filter(s => s.type === 'dispositions').at(-1);
+    assert.equal(first.zone, 'commun');
+    assert.equal(first.id, undefined, 'première création : aucun ID local');
+    assert.equal(first.baseRevision, 0);
+    const dlg = openDialog(h.container, 'enq-board-conflict');
+    assert.ok(dlg, '« already-exists » ouvre aussi le choix à deux boutons');
+    assert.ok(buttonsIn(dlg).some(b => textOf(b) === 'Voir sa version') && buttonsIn(dlg).some(b => textOf(b) === 'Garder mes déplacements'));
+    // Un autre joueur a créé le tableau entre-temps : la disposition arrive en temps réel.
+    await h.update(state => {
+        state.records.push({ id: 'dispNew', type: 'dispositions', zone: 'commun', enquete: 'e1', authorUid: 'gm', revision: 1,
+            positions: { e1: [50, 50], doc1: [60, 60] },
+            frames: [{ id: 'c9', title: 'Cadre reçu', x: 0, y: 0, width: 360, height: 260, color: 'neutre' }] });
+    });
+    buttonsIn(dlg).find(b => textOf(b) === 'Garder mes déplacements').click();
+    await settle();
+    const calls = h.client.saves.filter(s => s.type === 'dispositions');
+    assert.equal(calls.length, 2);
+    assert.equal(calls[1].id, 'dispNew', 'réapplication sur l’ID du tableau partagé existant');
+    assert.equal(calls[1].baseRevision, 1);
+    assert.ok(Array.isArray(calls[1].body.frames) && calls[1].body.frames.some(f => f.id === 'c9'), 'cadres fusionnés sur la dernière révision');
+    assert.ok(calls[1].body.positions.doc1, 'coordonnées locales réappliquées');
+    h.view.unmount();
+});
+
+test('T-03 §2 cardsInsideFrame : centre dans le rectangle, translation simultanée au déplacement du cadre', () => {
+    const frame = { id: 'f', title: 't', x: 100, y: 100, width: 200, height: 150, color: 'gold' };
+    const nodes = [
+        { id: 'a', x: 150, y: 150 }, { id: 'b', x: 50, y: 50 }, { id: 'c', x: 301, y: 150 },
+        { id: 'd', x: 100, y: 100 }, { id: 'e', x: 300, y: 250 }, { id: 'sans', width: 10 },
+    ];
+    assert.deepEqual(cardsInsideFrame(frame, nodes).map(n => n.id).sort(), ['a', 'd'], 'centre dans le cadre (bords inclus)');
+    const dx = 30, dy = 20;
+    const movedFrame = { ...frame, x: frame.x + dx, y: frame.y + dy };
+    const movedNodes = nodes.map(n => Number.isFinite(n.x) && Number.isFinite(n.y) ? { ...n, x: n.x + dx, y: n.y + dy } : n);
+    assert.deepEqual(cardsInsideFrame(movedFrame, movedNodes).map(n => n.id).sort(), ['a', 'd'],
+        'les mêmes cartes suivent le cadre après translation simultanée');
+    assert.deepEqual(cardsInsideFrame(null, nodes), []);
+});
+
+test('T-03 §2 createBoardFrame / resizeBoardFrame : défauts et bornes 120×120', () => {
+    assert.deepEqual(createBoardFrame({ id: 'f1', x: 10, y: 20 }),
+        { id: 'f1', title: 'Nouvelle piste', x: 10, y: 20, width: 360, height: 260, color: 'gold' });
+    assert.deepEqual(createBoardFrame({ id: 'f2', x: 0, y: 0, title: 'X', color: 'blood', width: 500, height: 400 }),
+        { id: 'f2', title: 'X', x: 0, y: 0, width: 500, height: 400, color: 'blood' });
+    const base = createBoardFrame({ id: 'f', x: 0, y: 0 });
+    assert.equal(resizeBoardFrame(base, 50, 10000).width, 120, 'minimum 120 en largeur');
+    assert.equal(resizeBoardFrame(base, 50, 10000).height, 10000);
+    assert.equal(resizeBoardFrame(base, 30000, 5).width, 20000);
+    assert.equal(resizeBoardFrame(base, 30000, 5).height, 120, 'minimum 120 en hauteur');
+    assert.equal(resizeBoardFrame(base, 200, 200).width, 200);
+});
+
+test('T-03 §2 mostRestrictiveZone : user:* > mj > commun', () => {
+    assert.equal(mostRestrictiveZone(['commun', 'commun']), 'commun');
+    assert.equal(mostRestrictiveZone(['commun', 'mj']), 'mj');
+    assert.equal(mostRestrictiveZone(['mj', 'commun']), 'mj');
+    assert.equal(mostRestrictiveZone(['commun', 'user:u1']), 'user:u1');
+    assert.equal(mostRestrictiveZone(['mj', 'user:u1']), 'user:u1');
+    assert.equal(mostRestrictiveZone([]), 'commun');
+});
+
+test('T-03 §2 cadres : couche arrière-plan, création « ＋ Cadre », édition, déplacement groupé, sauvegarde', async () => {
+    const h = await mountWorkspace({ records: wsRecordsWithFrames() });
+    const svg = await openBoard(h);
+    const world = descendants(svg).find(e => classesOf(e).includes('enq-board-world'));
+    const order = kids(world).map(k => String(attr(k, 'class') || k.className || ''));
+    assert.ok(order[0].includes('enq-board-frames'), 'la couche des cadres est sous les liens et les nœuds');
+    const f1 = descendants(svg).find(e => classesOf(e).includes('enq-board-frame') && labelOf(e) === 'Cadre : Piste du quai');
+    assert.ok(f1, 'cadre rendu avec aria-label « Cadre : <titre> »');
+    assert.ok(classesOf(f1).includes('enq-board-frame--gold'));
+    assert.equal(attr(f1, 'role'), 'button');
+    assert.equal(attr(f1, 'tabindex'), '0');
+    assert.ok(descendants(f1).some(e => classesOf(e).includes('enq-board-frame-resize')), 'poignée de redimensionnement en desktop');
+    const doc1 = nodeFor(svg, 'Gazette de la Cité'), doc2 = nodeFor(svg, 'Lettre anonyme');
+    assert.equal(doc1.getAttribute('transform'), 'translate(420,330)');
+    assert.equal(doc2.getAttribute('transform'), 'translate(900,900)');
+    f1.dispatch('keydown', { key: 'ArrowRight' });
+    await settle();
+    assert.equal(attr(f1, 'transform'), 'translate(396,280)', 'le cadre a bougé');
+    assert.equal(doc1.getAttribute('transform'), 'translate(436,330)', 'la carte dont le centre est dans le cadre suit le déplacement');
+    assert.equal(doc2.getAttribute('transform'), 'translate(900,900)', 'la carte hors du cadre ne bouge pas');
+    // Création via « ＋ Cadre » + petit dialogue titre/couleur.
+    visibleButton(boardScope(h), '＋ Cadre').click();
+    await settle();
+    const dlg = openDialog(h.container, 'enq-board-frame-dialog');
+    assert.ok(dlg, 'dialogue de création du cadre');
+    descendants(dlg).find(e => tagOf(e) === 'input').value = 'Piste du port';
+    descendants(dlg).find(e => tagOf(e) === 'select').value = 'blood';
+    buttonsIn(dlg).find(b => textOf(b) === 'Enregistrer').click();
+    await settle();
+    const f3 = descendants(svg).find(e => labelOf(e) === 'Cadre : Piste du port');
+    assert.ok(f3, 'cadre créé avec le titre saisi');
+    assert.ok(classesOf(f3).includes('enq-board-frame--blood'));
+    // Édition / suppression par Entrée sur le cadre.
+    f3.dispatch('keydown', { key: 'Enter' });
+    await settle();
+    const dlg2 = openDialog(h.container, 'enq-board-frame-dialog');
+    assert.ok(dlg2, 'Entrée rouvre le dialogue d’édition');
+    buttonsIn(dlg2).find(b => textOf(b) === 'Supprimer').click();
+    await settle();
+    assert.equal(descendants(svg).filter(e => labelOf(e) === 'Cadre : Piste du port').length, 0, 'cadre supprimé');
+    // Sauvegarde : les cadres sont persistés dans la disposition.
+    const call = await saveDisposition(h);
+    assert.equal(call.type, 'dispositions');
+    assert.equal(call.zone, 'commun');
+    assert.equal(call.id, 'dispG');
+    assert.equal(call.baseRevision, 5);
+    assert.deepEqual(call.body.frames.map(f => f.id).sort(), ['c1', 'c2']);
+    assert.equal(call.body.frames.find(f => f.id === 'c1').x, 396, 'position du cadre déplacé enregistrée');
+    h.view.unmount();
+});
+
+test('T-03 §2 mobile : cadres affichés sans poignée de redimensionnement ni bouton « ＋ Cadre »', async () => {
+    const h = await mountWorkspace({ layout: 'mobile', records: wsRecordsWithFrames() });
+    const svg = await openBoard(h);
+    const frames = descendants(svg).filter(e => classesOf(e).includes('enq-board-frame'));
+    assert.equal(frames.length, 2, 'les cadres restent affichés en mobile');
+    assert.ok(frames.every(f => String(attr(f, 'aria-label') || '').startsWith('Cadre :')));
+    assert.equal(descendants(svg).filter(e => classesOf(e).includes('enq-board-frame-resize')).length, 0, 'aucune poignée en mobile');
+    assert.equal(visibleButton(boardScope(h), '＋ Cadre'), null, 'pas de bouton « ＋ Cadre » en mobile');
+    h.view.unmount();
+});
+
+test('T-03 §3 mode « Relier deux cartes » : doc+doc → relation sémantique avec audience restrictive ; doc+PNJ → lien avec rôle', async () => {
+    const h = await mountWorkspace({ records: wsRecordsMixedZones() });
+    const svg = await openBoard(h);
+    const linkBtn = visibleButton(boardScope(h), 'Relier deux cartes');
+    assert.ok(linkBtn, 'bouton de mode « Relier deux cartes »');
+    assert.equal(pressedOf(linkBtn), 'false');
+    linkBtn.click();
+    await settle();
+    assert.equal(pressedOf(linkBtn), 'true', 'aria-pressed pendant le mode');
+    const clickCard = el => el.dispatch('click', { clientX: 5, clientY: 5, detail: 1, button: 0 });
+    clickCard(nodeFor(svg, 'Gazette de la Cité'));
+    await settle();
+    const status = descendants(boardScope(h)).find(e => attr(e, 'role') === 'status' && textOf(e).includes('seconde carte'));
+    assert.ok(status, 'role="status" : « Sélectionnez la seconde carte… »');
+    assert.match(textOf(status), /Gazette de la Cité/u);
+    assert.match(textOf(status), /Échap pour annuler/u);
+    clickCard(nodeFor(svg, 'Lettre anonyme'));
+    await settle();
+    assert.equal(pressedOf(linkBtn), 'false', 'mode quitté après le second clic');
+    const dlg = openDialog(h.container, 'enq-link-composer');
+    assert.ok(dlg, 'doc + doc : boîte de choix de la relation sémantique');
+    const nature = descendants(dlg).find(e => tagOf(e) === 'select');
+    for (const label of ['Appuie', 'Contredit', 'Complète', 'Renvoie à']) assert.ok([...nature.children].some(o => textOf(o) === label), 'nature ' + label);
+    nature.value = 'Contredit';
+    descendants(dlg).find(e => tagOf(e) === 'form').dispatch('submit');
+    await settle();
+    const rel = h.client.saves.filter(s => s.type === 'relations');
+    assert.equal(rel.length, 1);
+    assert.equal(rel[0].zone, 'commun');
+    assert.equal(rel[0].body.nature, 'Contredit');
+    assert.deepEqual([rel[0].body.a, rel[0].body.b].sort(), ['doc1', 'doc2']);
+    // Audience restrictive : document commun + document mj → zone mj.
+    linkBtn.click(); await settle();
+    clickCard(nodeFor(svg, 'Gazette de la Cité')); await settle();
+    clickCard(nodeFor(svg, 'Note secrète MJ')); await settle();
+    const dlgMj = openDialog(h.container, 'enq-link-composer');
+    assert.ok(dlgMj);
+    descendants(dlgMj).find(e => tagOf(e) === 'select').value = 'Appuie';
+    descendants(dlgMj).find(e => tagOf(e) === 'form').dispatch('submit');
+    await settle();
+    const relMj = h.client.saves.filter(s => s.type === 'relations').at(-1);
+    assert.equal(relMj.zone, 'mj', 'audience la plus restrictive entre commun et mj');
+    // Document commun + document perso → user:<uid>.
+    linkBtn.click(); await settle();
+    clickCard(nodeFor(svg, 'Gazette de la Cité')); await settle();
+    clickCard(nodeFor(svg, 'Croquis perso')); await settle();
+    const dlgU = openDialog(h.container, 'enq-link-composer');
+    descendants(dlgU).find(e => tagOf(e) === 'select').value = 'Renvoie à';
+    descendants(dlgU).find(e => tagOf(e) === 'form').dispatch('submit');
+    await settle();
+    assert.equal(h.client.saves.filter(s => s.type === 'relations').at(-1).zone, 'user:u1');
+    // Document + PNJ : openLinkEditor pré-rempli, avec rôle.
+    linkBtn.click(); await settle();
+    clickCard(nodeFor(svg, 'Gazette de la Cité')); await settle();
+    clickCard(nodeFor(svg, 'Marchand Suspect')); await settle();
+    const linkDlg = descendants(h.container).find(e => tagOf(e) === 'dialog' && e.open && attr(e, 'aria-label') === 'Ajouter un lien');
+    assert.ok(linkDlg, 'doc + PNJ : éditeur de lien pré-rempli entre A et B');
+    const role = descendants(linkDlg).find(e => tagOf(e) === 'input' && attr(e, 'aria-label') === 'Rôle');
+    assert.ok(role, 'champ de rôle présent');
+    role.value = 'Suspect';
+    descendants(linkDlg).find(e => tagOf(e) === 'form').dispatch('submit');
+    await settle();
+    const link = h.client.saves.filter(s => s.type === 'liens').at(-1);
+    assert.ok(link, 'lien simple créé');
+    assert.equal(link.zone, 'commun');
+    assert.equal(link.body.role, 'Suspect');
+    assert.deepEqual([link.body.a, link.body.b].sort(), ['doc1', 'p1']);
+    h.view.unmount();
+});
+
+test('T-03 §4 openNoteComposer : groupe → un seul save documents commun (origine contribution) ; perso → un seul save notes user:<uid>', async () => {
+    const h = await mountWorkspace();
+    await openBoard(h);
+    const postIt = () => visibleButton(boardScope(h), '＋ Post-it');
+    assert.ok(postIt(), 'bouton « ＋ Post-it » sur le tableau');
+    postIt().click();
+    await settle();
+    let dlg = openDialog(h.container, 'enq-note-composer');
+    assert.ok(dlg, 'composeur de note rapide ouvert depuis le tableau');
+    descendants(dlg).find(e => tagOf(e) === 'textarea').value = 'Piste du port';
+    descendants(dlg).find(e => tagOf(e) === 'form').dispatch('submit');
+    await settle();
+    const docs = h.client.saves.filter(s => s.type === 'documents');
+    assert.equal(docs.length, 1, 'un seul save de type documents');
+    assert.equal(docs[0].zone, 'commun');
+    assert.equal(docs[0].body.origine, 'contribution', 'même enregistrement que « Partager une copie »');
+    assert.equal(docs[0].body.texte, 'Piste du port');
+    assert.equal(h.client.saves.filter(s => s.type === 'notes').length, 0, 'aucun autre chemin d’enregistrement');
+    // « Ma vue perso » : défaut visibilite 'moi' → note privée.
+    exactButton(boardScope(h), 'Ma vue perso').click();
+    await settle();
+    postIt().click();
+    await settle();
+    dlg = openDialog(h.container, 'enq-note-composer');
+    assert.ok(dlg);
+    descendants(dlg).find(e => tagOf(e) === 'textarea').value = 'Note perso';
+    descendants(dlg).find(e => tagOf(e) === 'form').dispatch('submit');
+    await settle();
+    const notes = h.client.saves.filter(s => s.type === 'notes');
+    assert.equal(notes.length, 1, 'un seul save de type notes');
+    assert.equal(notes[0].zone, 'user:u1');
+    assert.equal(notes[0].body.texte, 'Note perso');
+    assert.equal(h.client.saves.filter(s => s.type === 'documents').length, 1, 'toujours un seul documents');
+    h.view.unmount();
+});
+
+
+// =================================================================== revue T-03 — correctifs point par point
+// Faux d3 minimal : uniquement ce que js/enquetes-board.js consomme (select/call/on, zoom, drag).
+// Un drag factice se joue par mousedown/mousemove/mouseup dispatchés sur l'élément porteur du
+// comportement, avec `this` = cet élément (comme le vrai d3-drag) et event.x/y explicites.
+function fakeD3() {
+    const attachDrag = (node, behavior) => {
+        node.addEventListener('mousedown', event => {
+            if (event.button != null && event.button !== 0) return;
+            const point = ev => ({ x: ev.x ?? ev.clientX ?? 0, y: ev.y ?? ev.clientY ?? 0 });
+            behavior.__emit('start', node, { identifier: 'mouse', ...point(event), sourceEvent: event });
+            const move = ev => behavior.__emit('drag', node, { identifier: 'mouse', ...point(ev), sourceEvent: ev });
+            const up = ev => {
+                node.removeEventListener('mousemove', move);
+                node.removeEventListener('mouseup', up);
+                behavior.__emit('end', node, { identifier: 'mouse', ...point(ev), sourceEvent: ev });
+            };
+            node.addEventListener('mousemove', move);
+            node.addEventListener('mouseup', up);
+        });
+    };
+    const behavior = kind => {
+        const handlers = {};
+        const fn = selection => { if (kind === 'drag') for (const n of selection.nodes()) attachDrag(n, fn); };
+        fn.container = () => fn;
+        fn.clickDistance = () => fn;
+        fn.subject = () => fn;
+        fn.scaleExtent = () => fn;
+        fn.extent = () => fn;
+        fn.transform = () => {};
+        fn.on = (name, value) => { const key = name.split('.')[0]; if (value) handlers[key] = value; else delete handlers[key]; return fn; };
+        fn.__emit = (type, node, event) => { const h = handlers[type]; if (h) h.call(node, event); };
+        return fn;
+    };
+    const selection = el => ({
+        nodes: () => [el],
+        call(fn, ...args) { fn(this, ...args); return this; },
+        on() { return this; },
+    });
+    return {
+        select: selection,
+        drag: () => behavior('drag'),
+        zoom: () => behavior('zoom'),
+        zoomIdentity: { translate(x, y) { return { x, y, k: 1, scale(k) { this.k = k; return this; } }; } },
+    };
+}
+const frameGroup = (svg, title) => descendants(svg).find(e => classesOf(e).includes('enq-board-frame') && labelOf(e) === 'Cadre : ' + title);
+const dragPointer = (el, from, to) => {
+    el.dispatch('mousedown', { x: from.x, y: from.y, button: 0 });
+    el.dispatch('mousemove', { x: to.x, y: to.y });
+    el.dispatch('mouseup', { x: to.x, y: to.y });
+};
+
+test('revue 1 : le drag du bandeau déplace le cadre et ses cartes ; le drag de la poignée redimensionne', async () => {
+    const h = await mountBoard({ records: wsRecordsWithFrames(), d3Api: fakeD3() });
+    const svg = h.svg();
+    const frame = frameGroup(svg, 'Piste du quai');
+    assert.ok(frame, 'cadre c1 rendu');
+    assert.equal(attr(frame, 'transform'), 'translate(380,280)');
+    const band = descendants(frame).find(e => classesOf(e).includes('enq-board-frame-band'));
+    const handle = descendants(frame).find(e => classesOf(e).includes('enq-board-frame-resize'));
+    assert.ok(band && handle, 'bandeau et poignée présents en desktop');
+    const doc1 = nodeFor(svg, 'Gazette de la Cité'), p1 = nodeFor(svg, 'Marchand Suspect'), e1 = nodeFor(svg, 'Affaire du Quai');
+    assert.equal(doc1.getAttribute('transform'), 'translate(420,330)');
+    // e1 (400,300), doc1 (420,330) et p1 (700,320) sont dans le cadre c1 (380,280 → 740,540).
+    dragPointer(band, { x: 380, y: 280 }, { x: 400, y: 300 });
+    await settle();
+    assert.equal(attr(frame, 'transform'), 'translate(400,300)', 'le cadre suit le drag du bandeau');
+    assert.equal(e1.getAttribute('transform'), 'translate(420,320)', 'la carte dans le cadre suit');
+    assert.equal(doc1.getAttribute('transform'), 'translate(440,350)');
+    assert.equal(p1.getAttribute('transform'), 'translate(720,340)');
+    dragPointer(handle, { x: 760, y: 560 }, { x: 800, y: 600 });
+    await settle();
+    const box = descendants(frame).find(e => classesOf(e).includes('enq-board-frame-box'));
+    assert.equal(box.getAttribute('width'), '400', 'largeur redimensionnée (800 - 400)');
+    assert.equal(box.getAttribute('height'), '300', 'hauteur redimensionnée (600 - 300)');
+});
+
+test('revue 2 : deux documents ne proposent que la relation sémantique, jamais « lien simple »', async () => {
+    const h = await mountWorkspace({ records: wsRecordsMixedZones() });
+    const svg = await openBoard(h);
+    const linkBtn = visibleButton(boardScope(h), 'Relier deux cartes');
+    linkBtn.click(); await settle();
+    const clickCard = el => el.dispatch('click', { clientX: 5, clientY: 5, detail: 1, button: 0 });
+    clickCard(nodeFor(svg, 'Gazette de la Cité')); await settle();
+    clickCard(nodeFor(svg, 'Lettre anonyme')); await settle();
+    const dlg = openDialog(h.container, 'enq-link-composer');
+    assert.ok(dlg, 'doc + doc : boîte de choix ouverte');
+    const nature = descendants(dlg).find(e => tagOf(e) === 'select');
+    assert.deepEqual([...nature.children].map(o => textOf(o)), ['Appuie', 'Contredit', 'Complète', 'Renvoie à'],
+        'aucune option « lien simple » pour deux documents (le serveur rejette documents:documents)');
+    nature.value = 'Appuie';
+    descendants(dlg).find(e => tagOf(e) === 'form').dispatch('submit');
+    await settle();
+    assert.equal(h.client.saves.filter(s => s.type === 'liens').length, 0, 'aucun lien simple créé');
+    assert.equal(h.client.saves.filter(s => s.type === 'relations').length, 1, 'relation sémantique créée');
+    h.view.unmount();
+});
+
+test('revue 3 : deux cartes non reliables (PNJ+PNJ) affichent un message en mots simples et ne créent rien', async () => {
+    const h = await mountWorkspace();
+    const svg = await openBoard(h);
+    const linkBtn = visibleButton(boardScope(h), 'Relier deux cartes');
+    linkBtn.click(); await settle();
+    const clickCard = el => el.dispatch('click', { clientX: 5, clientY: 5, detail: 1, button: 0 });
+    clickCard(nodeFor(svg, 'Marchand Suspect')); await settle();
+    clickCard(nodeFor(svg, 'Témoin Discret')); await settle();
+    const dlg = descendants(h.container).find(e => tagOf(e) === 'dialog' && e.open && attr(e, 'aria-label') === 'Ajouter un lien');
+    assert.ok(dlg, 'l’éditeur de lien s’ouvre entre les deux cartes');
+    assert.match(textOf(dlg), /ne peuvent pas être reliées/i, 'message en mots simples, aucune cible choisie silencieusement');
+    descendants(dlg).find(e => tagOf(e) === 'form').dispatch('submit');
+    await settle();
+    assert.equal(h.client.saves.filter(s => s.type === 'liens').length, 0, 'aucun lien créé');
+    h.view.unmount();
+});
+
+test('revue 4 : en layout mobile, les flèches du clavier ne déplacent pas un cadre', async () => {
+    const h = await mountBoard({ layout: 'mobile', records: wsRecordsWithFrames() });
+    const svg = h.svg();
+    const frame = frameGroup(svg, 'Piste du quai');
+    assert.ok(frame);
+    frame.dispatch('keydown', { key: 'ArrowRight' });
+    await settle();
+    assert.equal(attr(frame, 'transform'), 'translate(380,280)', 'cadre en lecture seule en mobile');
+    frame.dispatch('keydown', { key: 'ArrowDown', shiftKey: true });
+    await settle();
+    assert.equal(attr(frame, 'transform'), 'translate(380,280)');
+});
+
+test('revue 5 : la sauvegarde de la disposition « commun » ne contient aucun id privé (user:*) ni mj', async () => {
+    const h = await mountWorkspace({ records: wsRecordsMixedZones() });
+    const svg = await openBoard(h);
+    nodeFor(svg, 'Gazette de la Cité').dispatch('keydown', { key: 'ArrowRight' });
+    await settle();
+    const call = await saveDisposition(h);
+    assert.equal(call.zone, 'commun');
+    const ids = Object.keys(call.body.positions);
+    for (const id of ['n1', 'doc7', 'doc6']) assert.ok(!ids.includes(id), id + ' (zone privée ou mj) absent de la disposition commun');
+    assert.ok(ids.includes('doc1') && ids.includes('e1'), 'les ids commun sont conservés');
+    assert.deepEqual((call.body.frames || []).map(f => f.id).sort(), ['c1', 'c2'], 'les cadres ne reprennent aucun id de carte');
+    h.view.unmount();
+});
+
+test('revue 6 : titre de cadre tronqué à 80 caractères et 31e cadre refusé avec un message', async () => {
+    assert.equal(createBoardFrame({ id: 'f', title: 'x'.repeat(120) }).title.length, 80, 'le modèle tronque le titre à 80 caractères');
+    const records = wsRecordsWithFrames();
+    records.find(r => r.id === 'dispG').frames = Array.from({ length: 30 }, (_, i) =>
+        ({ id: 'c' + i, title: 'Cadre ' + i, x: i * 10, y: 0, width: 360, height: 260, color: 'gold' }));
+    const h = await mountWorkspace({ records });
+    const svg = await openBoard(h);
+    const count = () => descendants(svg).filter(e => classesOf(e).includes('enq-board-frame') && labelOf(e).startsWith('Cadre :')).length;
+    assert.equal(count(), 30);
+    visibleButton(boardScope(h), '＋ Cadre').click();
+    await settle();
+    const dlg = openDialog(h.container, 'enq-board-frame-dialog');
+    assert.ok(dlg);
+    descendants(dlg).find(e => tagOf(e) === 'input').value = 'Cadre de trop';
+    buttonsIn(dlg).find(b => textOf(b) === 'Enregistrer').click();
+    await settle();
+    assert.equal(count(), 30, 'aucun 31e cadre créé');
+    assert.match(textOf(dlg), /30/, 'message en mots simples mentionnant la limite de 30 cadres');
+    buttonsIn(dlg).find(b => textOf(b) === 'Annuler').click();
+    await settle();
+    frameGroup(svg, 'Cadre 0').dispatch('keydown', { key: 'Enter' });
+    await settle();
+    const dlg2 = openDialog(h.container, 'enq-board-frame-dialog');
+    assert.ok(dlg2);
+    descendants(dlg2).find(e => tagOf(e) === 'input').value = 'y'.repeat(100);
+    buttonsIn(dlg2).find(b => textOf(b) === 'Enregistrer').click();
+    await settle();
+    assert.equal(labelOf(frameGroup(svg, 'y'.repeat(80))), 'Cadre : ' + 'y'.repeat(80), 'titre affiché tronqué à 80');
+    const call = await saveDisposition(h);
+    assert.equal(call.body.frames.find(f => f.id === 'c0').title.length, 80, 'titre enregistré tronqué à 80');
+    h.view.unmount();
+});
+
+test('revue 7 : le déplacement groupé d’un cadre ne suit que les cartes visibles', async () => {
+    const h = await mountBoard({ records: wsRecordsWithFrames() });
+    const svg = h.svg();
+    const piecesFilter = buttonsIn(h.container).find(b => textOf(b) === 'Pièces');
+    piecesFilter.click(); await settle();
+    const frame = frameGroup(svg, 'Piste du quai');
+    const doc1 = nodeFor(svg, 'Gazette de la Cité'), p1 = nodeFor(svg, 'Marchand Suspect');
+    frame.dispatch('keydown', { key: 'ArrowRight' });
+    await settle();
+    assert.equal(attr(frame, 'transform'), 'translate(396,280)', 'le cadre a bougé');
+    assert.equal(doc1.getAttribute('transform'), 'translate(420,330)', 'carte dont le calque est masqué : non déplacée');
+    assert.equal(p1.getAttribute('transform'), 'translate(716,320)', 'carte visible dans le cadre : déplacée avec lui');
+});
+
+test('revue 8 : un post-it placé avant l’arrivée de sa carte affiche « Modifications non enregistrées »', async () => {
+    const h = await mountBoard({ records: wsRecords() });
+    const dirty = () => descendants(h.container).find(e => classesOf(e).includes('enq-board-dirty'));
+    assert.ok(dirty(), 'indicateur présent');
+    assert.equal(isHidden(dirty()), true, 'rien à enregistrer au départ');
+    h.board.setCardPosition('note-arrivee-apres', { x: 50, y: 60 });
+    await settle();
+    assert.equal(isHidden(dirty()), false, 'placement en attente de la carte = modifications non enregistrées');
+});
+
+test('revue 9 : « Garder mes déplacements » ne réapplique que les cartes déplacées et les cadres modifiés localement', async () => {
+    const records = wsRecords();
+    records.push({ id: 'dispG', type: 'dispositions', zone: 'commun', enquete: 'e1', authorUid: 'gm', revision: 5,
+        positions: { e1: [100, 100], doc1: [200, 200] },
+        frames: [{ id: 'c1', title: 'Piste du quai', x: 380, y: 280, width: 360, height: 260, color: 'gold' },
+            { id: 'c2', title: 'Piste du conseil', x: 1000, y: 600, width: 360, height: 260, color: 'blood' }] });
+    let fail = true;
+    const h = await mountWorkspace({
+        records,
+        saveHook: async cmd => {
+            if (fail && cmd.type === 'dispositions') {
+                fail = false;
+                const e = new Error('Conflit de révision'); e.code = 'aborted';
+                e.current = { id: 'dispG', type: 'dispositions', zone: 'commun', enquete: 'e1', revision: 6,
+                    positions: { e1: [500, 500], doc1: [600, 600], doc2: [700, 700] },
+                    frames: [{ id: 'c1', title: 'Piste du quai déplacée', x: 900, y: 900, width: 360, height: 260, color: 'gold' },
+                        { id: 'c2', title: 'Piste du conseil', x: 1000, y: 600, width: 360, height: 260, color: 'blood' },
+                        { id: 'c3', title: 'Cadre arrivé', x: 0, y: 0, width: 360, height: 260, color: 'neutre' }] };
+                throw e;
+            }
+        },
+    });
+    const svg = await openBoard(h);
+    nodeFor(svg, 'Gazette de la Cité').dispatch('keydown', { key: 'ArrowRight' });
+    await settle();
+    frameGroup(svg, 'Piste du conseil').dispatch('keydown', { key: 'Enter' });
+    await settle();
+    const dlg = openDialog(h.container, 'enq-board-frame-dialog');
+    buttonsIn(dlg).find(b => textOf(b) === 'Supprimer').click();
+    await settle();
+    visibleButton(boardScope(h), 'Enregistrer la disposition').click();
+    await settle();
+    const conflict = openDialog(h.container, 'enq-board-conflict');
+    assert.ok(conflict, 'conflit affiché');
+    buttonsIn(conflict).find(b => textOf(b) === 'Garder mes déplacements').click();
+    await settle();
+    const calls = h.client.saves.filter(s => s.type === 'dispositions');
+    assert.equal(calls.length, 2, 'tentative rejetée + réapplication');
+    const reapply = calls[1];
+    assert.equal(reapply.id, 'dispG');
+    assert.equal(reapply.baseRevision, 6, 'réapplication sur la révision reçue');
+    assert.deepEqual(reapply.body.positions.doc1, [216, 200], 'seule la carte déplacée localement est réappliquée');
+    assert.deepEqual(reapply.body.positions.e1, [500, 500], 'carte non déplacée : la position reçue est conservée');
+    assert.deepEqual(reapply.body.positions.doc2, [700, 700], 'carte absente localement : la position reçue est conservée');
+    assert.deepEqual(reapply.body.frames.map(f => f.id).sort(), ['c1', 'c3'],
+        'c2 supprimé localement ne revient pas ; c3 arrivé entre-temps est conservé');
+    const c1 = reapply.body.frames.find(f => f.id === 'c1');
+    assert.deepEqual([c1.x, c1.y, c1.title], [900, 900, 'Piste du quai déplacée'],
+        'c1 non touché localement : la version reçue est conservée');
     h.view.unmount();
 });

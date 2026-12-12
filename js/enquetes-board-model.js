@@ -2,7 +2,7 @@
 // automatique sans chevauchement, recadrage et filtrage des positions.
 // 100 % pur : aucun accès DOM, aucune couleur littérale, aucune mutation des entrées.
 import { buildLinksIndex, dossierPieces } from './enquetes-view-model.js';
-import { validId } from './data/enquetes-domain.js';
+import { validId, BOARD_FRAME_COLORS } from './data/enquetes-domain.js';
 
 const DEFAULT_TYPES = { documents: true, pnjs: true, notes: true, enquetes: true, relations: true };
 const EXCERPT_PIECE = 90;
@@ -456,21 +456,113 @@ export function computeFitTransform(nodes = [], frames = [], view = {}) {
 }
 
 // ---------------------------------------------------------------- filtrage des positions
-export function sanitizeBoardPositions(positions, activeRecords = [], activePnjs = [], { targetZone = null } = {}) {
+// `frames` : les cadres nommés de la disposition sont conservés tels quels (ils ne sont pas
+// des enregistrements) : un ID de cadre présent dans `positions` ne doit jamais être purgé.
+export function sanitizeBoardPositions(positions, activeRecords = [], activePnjs = [], { targetZone = null, frames = null } = {}) {
     const zoneOfId = new Map();
     for (const r of [...(activeRecords || []), ...(activePnjs || [])]) {
         if (r && r.id != null) zoneOfId.set(r.id, r.zone ?? null);
     }
+    const frameIds = new Set((frames || []).map(f => f?.id).filter(id => validId(id)));
     const entries = [];
     for (const id of Object.keys(positions || {})) {
-        if (!zoneOfId.has(id) || !validId(id)) continue;
+        if (!validId(id)) continue;
+        const point = readPosition(positions, id);
+        if (!point || !inBounds(point)) continue;
+        if (frameIds.has(id)) {
+            entries.push([id, [point.x, point.y]]);
+            if (entries.length === MAX_SAVED_POSITIONS) break;
+            continue;
+        }
+        if (!zoneOfId.has(id)) continue;
         const zone = zoneOfId.get(id);
         if (targetZone === 'commun' && zone !== 'commun') continue;
         if (targetZone === 'mj' && String(zone ?? '').startsWith('user:')) continue;
-        const point = readPosition(positions, id);
-        if (!point || !inBounds(point)) continue;
         entries.push([id, [point.x, point.y]]);
         if (entries.length === MAX_SAVED_POSITIONS) break;
     }
     return Object.fromEntries(entries);
+}
+
+// ---------------------------------------------------------------- disposition active (T-03)
+/**
+ * Vues de tableau proposées pour une enquête :
+ * - enquête `commun` : « Tableau du groupe » (défaut, zone `commun`) + « Ma vue perso »
+ *   (zone `user:<uid>`) ; le MJ y ajoute « Vue MJ » (zone `mj`) s'il a sa couche secrète,
+ *   jamais proposée à un joueur ;
+ * - enquête `mj` : « Vue MJ » + « Ma vue perso » (MJ uniquement pour la couche mj) ;
+ * - enquête `user:*` : uniquement « Ma vue perso ».
+ * `active` vaut l'option préférée si elle existe encore, sinon le défaut (groupe > mj > perso).
+ */
+export function resolveBoardDisposition({ enquete = null, session = null, records = [], preferredKey = null } = {}) {
+    const uid = session?.uid ?? null;
+    const isGm = session?.role === 'mj';
+    const zone = enquete?.zone ?? null;
+    const findRecord = z => (records || []).find(r => r && r.type === 'dispositions' && r.enquete === enquete?.id && r.zone === z) || null;
+    const options = [];
+    const push = (key, label, z) => options.push({ key, label, zone: z, record: findRecord(z) });
+    if (zone === 'commun') {
+        push('groupe', 'Tableau du groupe', 'commun');
+        if (uid) push('perso', 'Ma vue perso', 'user:' + uid);
+        if (isGm && findRecord('mj')) push('mj', 'Vue MJ', 'mj');
+    } else if (zone === 'mj') {
+        if (isGm) push('mj', 'Vue MJ', 'mj');
+        if (uid) push('perso', 'Ma vue perso', 'user:' + uid);
+    } else if (typeof zone === 'string' && zone.startsWith('user:') && uid) {
+        push('perso', 'Ma vue perso', 'user:' + uid);
+    }
+    const active = options.find(o => o.key === preferredKey)
+        || options.find(o => o.key === 'groupe')
+        || options.find(o => o.key === 'mj')
+        || options[0] || null;
+    return { options, active };
+}
+
+// ---------------------------------------------------------------- cadres nommés (T-03)
+export const FRAME_MIN_SIZE = 120;
+export const FRAME_MAX_SIZE = 20000;
+export const FRAME_DEFAULT_SIZE = { width: 360, height: 260 };
+export const FRAME_DEFAULT_TITLE = 'Nouvelle piste';
+export const FRAME_DEFAULT_COLOR = 'gold';
+// Bornes du format serveur (js/data/enquetes-domain.js) : titre ≤ 80 caractères, ≤ 30 cadres.
+export const FRAME_TITLE_MAX = 80;
+export const FRAME_MAX_COUNT = 30;
+
+/** Cadre normalisé : titre « Nouvelle piste » tronqué à 80 caractères, couleur gold, taille 360×260 par défaut. */
+export function createBoardFrame({ id, x = 0, y = 0, title = null, color = null, width = null, height = null } = {}) {
+    return {
+        id: String(id),
+        title: String(title ?? FRAME_DEFAULT_TITLE).slice(0, FRAME_TITLE_MAX),
+        x: finite(x), y: finite(y),
+        width: clamp(finite(width, FRAME_DEFAULT_SIZE.width), FRAME_MIN_SIZE, FRAME_MAX_SIZE),
+        height: clamp(finite(height, FRAME_DEFAULT_SIZE.height), FRAME_MIN_SIZE, FRAME_MAX_SIZE),
+        color: BOARD_FRAME_COLORS.includes(color) ? color : FRAME_DEFAULT_COLOR,
+    };
+}
+
+/** Redimensionnement borné au minimum 120×120 (et au maximum serveur 20000). */
+export function resizeBoardFrame(frame, width, height) {
+    return {
+        ...frame,
+        width: clamp(finite(width, frame?.width), FRAME_MIN_SIZE, FRAME_MAX_SIZE),
+        height: clamp(finite(height, frame?.height), FRAME_MIN_SIZE, FRAME_MAX_SIZE),
+    };
+}
+
+/** Nœuds dont le centre (x, y) tombe dans le rectangle du cadre : bords haut/gauche inclus, coin opposé exclu. */
+export function cardsInsideFrame(frame, nodes) {
+    if (!frame) return [];
+    const x = finite(frame.x), y = finite(frame.y);
+    const w = finite(frame.width), h = finite(frame.height);
+    return (Array.isArray(nodes) ? nodes : []).filter(n => n && n.id != null
+        && Number.isFinite(n.x) && Number.isFinite(n.y)
+        && n.x >= x && n.x < x + w && n.y >= y && n.y < y + h);
+}
+
+/** Audience la plus restrictive entre deux zones : user:* > mj > commun. */
+export function mostRestrictiveZone(zones) {
+    const list = (Array.isArray(zones) ? zones : []).filter(Boolean).map(String);
+    const owner = list.find(z => z.startsWith('user:'));
+    if (owner) return owner;
+    return list.includes('mj') ? 'mj' : 'commun';
 }

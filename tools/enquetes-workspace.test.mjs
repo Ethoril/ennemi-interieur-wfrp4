@@ -28,7 +28,7 @@ test('player entry points keep enquiries read-only and notes private',async()=>{
   f.button('Mon carnet').dispatch('click');await flush();assert.ok(f.button('Nouvelle note'));
   f.button('Nouvelle note').dispatch('click');assert.equal(f.field('Audience').disabled,true);assert.equal(f.field('Audience').value,'user:a');f.view.unmount();
 });
-test('le tableau sauvegarde les positions actives dans la disposition personnelle courante',async t=>{
+test('le tableau suit la disposition choisie : « Tableau du groupe » par défaut, « Ma vue perso » sur choix',async t=>{
   const f=await fixture({id:'e'});t.after(()=>f.view.unmount());
   f.records.push(
     {id:'shared',type:'dispositions',enquete:'e',zone:'commun',revision:4,positions:{e:[200,200]}},
@@ -37,13 +37,21 @@ test('le tableau sauvegarde les positions actives dans la disposition personnell
   f.emit();f.button('Tableau des liens').click();await import('../js/enquetes-board.js');await flush();
   const svg=f.container.querySelector('.enq-graph').querySelector('svg');
   const card=svg.querySelectorAll('g').find(el=>el.getAttribute('aria-label')?.includes('Affaire'));
-  assert.equal(card.getAttribute('transform'),'translate(160,120)');
+  // T-03 : sur une enquête commun, la vue par défaut est « Tableau du groupe » (record 'shared').
+  assert.equal(card.getAttribute('transform'),'translate(200,200)');
   card.dispatch('keydown',{key:'ArrowRight'});
-  f.records.find(r=>r.id==='personal').revision=2;f.emit();await flush();
-  f.button('Enregistrer ma disposition').click();await flush();
+  f.records.find(r=>r.id==='shared').revision=5;f.emit();await flush();
+  f.button('Enregistrer la disposition').click();await flush();
   assert.deepEqual(f.calls.filter(c=>c.type==='dispositions'),[
-    {id:'personal',type:'dispositions',zone:'user:a',baseRevision:2,body:{enquete:'e',positions:{e:[176,120]}}},
+    {id:'shared',type:'dispositions',zone:'commun',baseRevision:5,body:{enquete:'e',positions:{e:[216,200]}}},
   ]);
+  // « Ma vue perso » : seed et sauvegarde sur la disposition personnelle (zone user:<uid>).
+  f.button('Ma vue perso').click();await flush();
+  assert.equal(card.getAttribute('transform'),'translate(160,120)');
+  f.records.find(r=>r.id==='personal').revision=2;f.emit();await flush();
+  f.button('Enregistrer la disposition').click();await flush();
+  assert.deepEqual(f.calls.filter(c=>c.type==='dispositions').at(-1),
+    {id:'personal',type:'dispositions',zone:'user:a',baseRevision:2,body:{enquete:'e',positions:{e:[160,120]}}});
 });
 test('unsaved new draft remains discoverable after leaving the editor',async()=>{
   const f=await fixture();f.button('Mon carnet').dispatch('click');f.button('Nouvelle note').dispatch('click');

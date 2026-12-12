@@ -583,6 +583,8 @@
 [data-theme="parchment"] .enq-workspace h2 { color:var(--text-heading); }
 [data-theme="parchment"] .enq-workspace .enq-section-title { color:var(--enq-accent); }
 [data-theme="parchment"] .enq-workspace .enq-button--primary { color:var(--text-on-status); }
+[data-theme="parchment"] .enq-workspace .enq-board-frame-title { fill:var(--enq-board-ink); }
+[data-theme="parchment"] .enq-workspace .enq-board-frame-box { fill-opacity:.22; }
 @media (hover: hover) {
   [data-theme="parchment"] .enq-workspace .enq-button--primary:hover { background:var(--enq-accent); color:var(--text-on-status); }
 }
