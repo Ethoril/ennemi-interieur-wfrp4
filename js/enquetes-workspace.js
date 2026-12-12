@@ -5,6 +5,8 @@ import { selectEnqueteExport } from './data/enquetes-export.js';
 import { recordTitle, buildSearch, fold } from './data/enquetes-domain.js';
 import { resolveBoardDisposition, sanitizeBoardPositions, mostRestrictiveZone } from './enquetes-board-model.js';
 let mobileSpace={uid:null,section:'enquetes',filter:'',category:'',search:'',scope:''};
+// Onglet « Enquêtes » de la barre du bas : le prochain affichage repart de l’accueil (pas du dernier sous-écran).
+export function resetMobileEnquetesHome(){mobileSpace={...mobileSpace,section:'enquetes',filter:'',category:'',search:'',scope:''};}
 const mobileTabs=new Map(),mobileContexts=new Map();
 const pnjInitials=value=>String(value||'').trim().split(/\s+/u).filter(Boolean).slice(0,2).map(word=>word[0]).join('').toUpperCase()||'?';
 const portraitPath=pnj=>pnj.imagePath||pnj.image?.path;
@@ -284,6 +286,7 @@ export function createEnqueteWorkspaceView({container,id=null,initialAction=null
     heading.append(listMenu.element);list.append(heading);
     if(section==='trash'){renderTrash();return;}
     if(section==='enquetes')list.append(node('p','Ce que le groupe a découvert','enq-list-intro'));
+    if(section==='enquetes'&&isGm())list.append(button('＋ Nouvelle enquête',()=>openEditor(null,'enquetes'),(layout==='mobile'?'primary':'quiet')+' enq-new-enquete'));
     const controls=node('div','','enq-filters');
     const searchLabel=node('label','Rechercher','visually-hidden');searchLabel.htmlFor='enq-search';controls.append(searchLabel);
     searchInput=node('input');searchInput.id='enq-search';searchInput.type='search';searchInput.placeholder='Document, personne, note…';searchInput.value=search;searchInput.setAttribute('aria-label','Rechercher');
@@ -825,6 +828,7 @@ export function createEnqueteWorkspaceView({container,id=null,initialAction=null
       signal?.addEventListener('abort',()=>this.unmount(),{once:true});
     },
     openMenu(anchor){const previous=menus.find(menu=>menu.element.className.includes('enq-header-menu'));if(previous){const open=!previous.element.children[1].hidden;previous.close();previous.element.remove();menus=menus.filter(menu=>menu!==previous);if(open)return;}const r=current();if(!r||editor)return;const menu=actionMenu(r.type==='enquetes'?'Actions de l’enquête':'Actions du document',objectActions(r,token));menu.element.className+=' enq-header-menu';menu.element.firstChild.hidden=true;root.append(menu.element);menu.open(anchor);},
+    goHome(){if(section==='enquetes'&&!selected&&!editor&&!filter&&!search){container.scrollTop=0;return;}if(editor&&!globalThis.confirm('Conserver le brouillon et quitter l’éditeur ?'))return;closeEditor();section='enquetes';filter='';category='';scope='';search='';mobileSearchOpen=false;selected=null;contextDossier=null;mobileContexts.clear();detailSignature='';resetMobileEnquetesHome();render();},
     menuLabel(){return current()?.type==='enquetes'?'Actions de l’enquête':'Actions du document';},
     beforeLeave(){return !busy&&(!editor||globalThis.confirm('Quitter en conservant le brouillon local ?'));},
     unmount(){if(!mounted)return;mounted=false;for(const cleanup of zoomHandles)cleanup();for(const dialog of root?.querySelectorAll('dialog')||[])if(dialog.open)dialog.close();d.removeEventListener('keydown',searchShortcut);++token;if(timer)globalThis.clearTimeout(timer);release();portraitCache.clear();fileCache.clear();client?.close();editor=null;container.replaceChildren();}

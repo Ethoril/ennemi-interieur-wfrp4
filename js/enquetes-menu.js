@@ -28,9 +28,20 @@ export function createActionMenu({ documentRef: d, label, items }) {
         focusTarget?.setAttribute('aria-haspopup', 'menu');
         focusTarget?.setAttribute('aria-expanded', 'true');
         menu.hidden = false;
+        keepInsideScreen();
         trigger.setAttribute('aria-expanded', 'true');
         buttons[0]?.focus();
         d.addEventListener('click', outside);
+    }
+    // Sur un écran étroit, le menu ancré à droite du bouton ⋯ peut sortir par la gauche :
+    // on le décale juste ce qu'il faut pour qu'il reste entier à l'écran (8 px de marge).
+    function keepInsideScreen() {
+        menu.style.transform = '';
+        const rect = menu.getBoundingClientRect?.();
+        const width = d.documentElement?.clientWidth || d.defaultView?.innerWidth;
+        if (!rect || !width) return;
+        const shift = rect.left < 8 ? 8 - rect.left : rect.right > width - 8 ? Math.max(8 - rect.left, width - 8 - rect.right) : 0;
+        if (shift) menu.style.transform = 'translateX(' + Math.round(shift) + 'px)';
     }
     for (const item of items.filter(item => !item.hidden)) {
         const button = d.createElement('button');
