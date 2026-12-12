@@ -67,6 +67,7 @@ const ASSETS_LOCAUX = [
   './js/data/enquetes-domain.js',
   './js/data/enquetes-export.js',
   './js/enquetes-runtime.js',
+  './js/enquetes-upload-limits.js',
   './css/enquetes-workspace.css',
   './js/firebase-config.js',
   './js/firebase-init.js',
