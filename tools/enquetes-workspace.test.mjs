@@ -25,8 +25,10 @@ async function fixture({role='joueur',id=null}={}){
 }
 test('player entry points keep enquiries read-only and notes private',async()=>{
   const f=await fixture();assert.equal(f.button('Nouvelle enquête'),undefined);
-  f.button('Mes notes').dispatch('click');await flush();assert.ok(f.button('Nouvelle note'));
-  f.button('Nouvelle note').dispatch('click');assert.equal(f.field('Audience').disabled,true);assert.equal(f.field('Audience').value,'user:a');f.view.unmount();
+  // R-4 : une note s'écrit par un seul compositeur ; « Tout le groupe » par défaut, « Moi seul » au choix.
+  f.button('Mes notes').dispatch('click');await flush();f.button('Écrire une note').dispatch('click');await flush();
+  const dialog=f.container.querySelectorAll('dialog').find(d=>d.open&&d.className.includes('enq-note-composer'));
+  assert.deepEqual(dialog.querySelectorAll('.enq-audience-choice').map(b=>[b.getAttribute('aria-label'),b.getAttribute('aria-checked')]),[['Tout le groupe','true'],['Moi seul','false']]);f.view.unmount();
 });
 test('le tableau suit la disposition choisie : « Tableau du groupe » par défaut, « Ma vue perso » sur choix',async t=>{
   const f=await fixture({id:'e'});t.after(()=>f.view.unmount());
@@ -34,7 +36,7 @@ test('le tableau suit la disposition choisie : « Tableau du groupe » par défa
     {id:'shared',type:'dispositions',enquete:'e',zone:'commun',revision:4,positions:{e:[200,200]}},
     {id:'personal',type:'dispositions',enquete:'e',zone:'user:a',revision:1,positions:{e:[160,120],gone:[80,80]}},
   );
-  f.emit();f.button('Tableau des liens').click();await import('../js/enquetes-board.js');await flush();
+  f.emit();f.button('Tableau').click();await import('../js/enquetes-board.js');await flush();
   const svg=f.container.querySelector('.enq-graph').querySelector('svg');
   const card=svg.querySelectorAll('g').find(el=>el.getAttribute('aria-label')?.includes('Affaire'));
   // T-03 : sur une enquête commun, la vue par défaut est « Tableau du groupe » (record 'shared').
@@ -54,7 +56,7 @@ test('le tableau suit la disposition choisie : « Tableau du groupe » par défa
     {id:'personal',type:'dispositions',zone:'user:a',baseRevision:2,body:{enquete:'e',positions:{e:[160,120]}}});
 });
 test('unsaved new draft remains discoverable after leaving the editor',async()=>{
-  const f=await fixture();f.button('Mes notes').dispatch('click');f.button('Nouvelle note').dispatch('click');
+  const f=await fixture();f.button('Mes notes').dispatch('click');f.button('Tous les documents').dispatch('click');f.button('Ajouter un document').dispatch('click');
   f.field('Titre').value='À reprendre';f.field('Texte').value='Une piste';f.container.querySelector('.enq-editor').dispatch('input');
   f.button('Fermer en conservant le brouillon').dispatch('click');assert.ok(f.button('Reprendre le brouillon : À reprendre'));f.view.unmount();
 });

@@ -236,17 +236,10 @@ const remote = {
 const THREE_UPDATES = [remote.addPiece(3), remote.reviseOtherNote, remote.reviseDossier];
 
 async function openBoard(h) {
-    // Bureau : onglet « Tableau des liens » du dossier ; mobile : entrée du menu d'actions (graphDialog).
-    const tab = buttonsIn(h.container).find(b => attr(b, 'role') === 'tab' && textOf(b) === 'Tableau des liens');
-    if (tab) tab.click();
-    else {
-        const anchor = h.d.createElement('button');
-        h.d.append(anchor);
-        h.view.openMenu(anchor);
-        const item = buttonsIn(h.container).find(b => textOf(b) === 'Tableau des liens');
-        assert.ok(item, 'entrée « Tableau des liens » attendue dans le menu mobile');
-        item.click();
-    }
+    // R-3 : onglet « Tableau » de l'enquête, sur ordinateur comme sur téléphone.
+    const tab = buttonsIn(h.container).find(b => attr(b, 'role') === 'tab' && textOf(b) === 'Tableau');
+    assert.ok(tab, 'onglet « Tableau » attendu');
+    tab.click();
     assert.ok(await until(() => boardSvg(h.container)), 'le tableau SVG doit être monté');
     await settle();
     return boardSvg(h.container);
@@ -256,7 +249,7 @@ async function openBoard(h) {
 const boardScope = h => descendants(h.container).find(e => classesOf(e).includes('enq-graph-dialog') && e.open)
     || descendants(h.container).find(e => classesOf(e).includes('enq-detail')) || h.container;
 const castImage = (h, name) => {
-    const card = descendants(h.container).find(e => classesOf(e).includes('enq-cast-card') && textOf(e).includes(name));
+    const card = descendants(h.container).find(e => classesOf(e).includes('enq-item--personne') && textOf(e).includes(name));
     return card ? descendants(card).find(e => tagOf(e) === 'img') || null : null;
 };
 const lastDisposition = h => h.client.saves.filter(s => s.type === 'dispositions').at(-1);
@@ -642,7 +635,7 @@ test('T-02b workspace board tab: toolbar and accessible board; leaving the tab d
     assert.ok(nodeFor(svg, 'Gazette de la Cité') && nodeFor(svg, 'Marchand Suspect'));
     const boardThumbs = h.client.objectCalls.slice(before).filter(c => c.file?.id === 'f1');
     assert.ok(boardThumbs.length >= 1, 'miniature de la pièce sur le tableau');
-    exactButton(h.container, 'Enquête').click();
+    exactButton(h.container, 'Liste').click();
     await settle();
     assert.equal(h.svg(), null, 'tableau détruit en quittant l’onglet');
     for (const call of boardThumbs) assert.equal(h.client.releasesOf(call.url), 1, 'destroy() relâche les miniatures du moteur');
@@ -680,25 +673,25 @@ test('T-02b portraits kept across 3 remote updates on the board tab, after passi
     assert.equal(h.client.releasesOf(href), 1);
 });
 
-test('T-02b portraits kept across 3 remote updates in the mobile board dialog; closing the dialog destroys the board only', async () => {
+// R-3 : sur téléphone, le tableau est un onglet de l’enquête (plus de fenêtre à part) ; la liste montre
+// déjà les personnes avec leur portrait, que le tableau reprend du cache.
+test('T-02b portraits kept across 3 remote updates in the mobile board tab; leaving the tab destroys the board only', async () => {
     const h = await mountWorkspace({ layout: 'mobile' });
-    assert.equal(h.client.portraitCalls('p1').length, 0, 'onglet Pièces mobile : aucun portrait demandé');
     const before = h.client.objectCalls.length;
     const svg = await openBoard(h);
     assert.ok(await until(() => String(portraitHref(svg, 'Marchand Suspect')).startsWith('blob:')), 'portrait chargé par le tableau');
     const href = portraitHref(svg, 'Marchand Suspect');
     for (const change of THREE_UPDATES) await h.update(change);
-    assert.equal(h.svg(), svg, 'même <svg> (===) dans le dialogue mobile');
+    assert.equal(h.svg(), svg, 'même <svg> (===) dans l’onglet mobile');
     assert.equal(h.client.portraitCalls('p1').length, 1);
     assert.equal(portraitHref(svg, 'Marchand Suspect'), href);
     assert.equal(h.client.portraitReleases('p1').length, 0);
     const boardThumbs = h.client.objectCalls.slice(before).filter(c => c.file?.id === 'f1');
-    const dialog = descendants(h.container).find(e => classesOf(e).includes('enq-graph-dialog'));
-    assert.ok(dialog, '<dialog class="enq-graph-dialog">');
-    exactButton(dialog, 'Fermer').click();
+    exactButton(h.container, 'Liste').click();
     await settle();
-    for (const call of boardThumbs) assert.equal(h.client.releasesOf(call.url), 1, 'fermeture : miniatures relâchées');
-    assert.equal(h.client.portraitReleases('p1').length, 0, 'fermeture : portrait conservé dans le cache');
+    assert.equal(h.svg(), null, 'tableau détruit en quittant l’onglet');
+    for (const call of boardThumbs) assert.equal(h.client.releasesOf(call.url), 1, 'sortie : miniatures relâchées');
+    assert.equal(h.client.portraitReleases('p1').length, 0, 'sortie : portrait conservé dans le cache');
     h.view.unmount();
     assert.equal(h.client.portraitReleases('p1').length, 1);
 });

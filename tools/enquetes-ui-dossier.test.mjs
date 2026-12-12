@@ -6,15 +6,17 @@ import { QA_LABELS } from './fixtures/enquetes-qa-data.js';
 import { createDocument, Element, flush } from './lib/enquetes-test-dom.mjs';
 test('dossier numbers evidence once, separates cast and timeline, and releases thumbnails',async()=>{
     const f=await fixture();
-    assert.deepEqual(f.container.querySelectorAll('.enq-slip-number').map(n=>n.textContent),['DOCUMENT N° 1','DOCUMENT N° 2','DOCUMENT N° 3']);
-    assert.equal(f.container.querySelector('.enq-links'),null);assert.ok(f.container.querySelector('.enq-cast'));assert.ok(f.container.querySelector('.enq-timeline'));
+    // R-3 : les documents suivent l'ordre du MJ ; personnes dans la liste ; chronologie par le menu ⋯.
+    assert.deepEqual(f.container.querySelectorAll('.enq-item--document').map(c=>c.querySelector('.enq-item-title').textContent),['Lettre retrouvée chez le marchand','Extrait du registre des péages']);
+    assert.equal(f.container.querySelector('.enq-links'),null);assert.equal(f.container.querySelectorAll('.enq-item--personne').length,2);
     assert.equal(f.container.querySelectorAll('.enq-slip-thumbnail').length,1);
     f.button(QA_LABELS.heritage).click();await flush();assert.deepEqual(f.released.sort(),['pnj:marchand','qa_image']);f.view.unmount();
+    const g=await fixture();g.container.querySelector('.enq-detail').querySelectorAll('button').find(b=>b.getAttribute('role')==='menuitem'&&b.textContent==='Chronologie').click();await flush();assert.ok(g.container.querySelector('.enq-timeline'));g.view.unmount();
 });
 test('dossier actions retain existing audience and author permissions',async()=>{
-    const gm=await fixture();for(const label of ['Modifier','Relier un objet','Ajouter une relation','Ordonner les documents','Rendre secret','Exporter','Voir l’historique','Mettre en corbeille'])assert.ok(gm.button(label),label);gm.view.unmount();
+    const gm=await fixture();for(const label of ['Modifier','Chronologie','Ordonner les documents','Rendre secret','Exporter','Voir l’historique','Mettre en corbeille'])assert.ok(gm.button(label),label);gm.view.unmount();
     const player=await fixture({role:'joueur'});
-    const menu=player.container.querySelector('.enq-action-menu');
+    const menu=player.container.querySelector('.enq-detail').querySelector('.enq-action-menu');
     const labels=menu.querySelectorAll('button').map(b=>b.textContent);
     assert.ok(!labels.includes('Modifier'));assert.ok(!labels.includes('Mettre en corbeille'));assert.ok(!labels.includes('Ordonner les documents'));assert.ok(labels.includes('Exporter'));player.view.unmount();
 });
