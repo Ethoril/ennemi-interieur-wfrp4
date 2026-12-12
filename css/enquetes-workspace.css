@@ -712,7 +712,7 @@
 .enq-item--personne .enq-medallion { grid-row:span 2; }
 .enq-item--note .enq-item-open { border-style:dashed; }
 .enq-item-eyebrow { font-size:12px; letter-spacing:.06em; font-weight:700; opacity:.75; }
-.enq-item-title { font-size:17px; line-height:1.3; }
+.enq-item-title { font-size:17px; line-height:1.3; color:var(--enq-ink); }
 .enq-item-excerpt { font-size:15px; line-height:1.4; opacity:.85; }
 .enq-item .enq-slip-thumbnail { max-width:100%; max-height:160px; object-fit:cover; border-radius:4px; }
 .enq-add-bar { position:sticky; bottom:0; padding:12px 0; background:linear-gradient(transparent, var(--enq-ground) 30%); }
@@ -736,15 +736,16 @@
 /* R-5 : boîte « Relier » (écran 5) */
 .enq-workspace .enq-link-composer { max-width:560px; width:calc(100% - 24px); box-sizing:border-box; }
 .enq-link-step { border:0; padding:0; margin:12px 0; }
+.enq-link-step input[type="search"] { width:100%; box-sizing:border-box; min-height:44px; }
 .enq-link-step h3, .enq-link-step legend { font-size:15px; font-weight:700; margin:0 0 6px; padding:0; }
 .enq-link-current { font-size:17px; font-weight:700; margin:0 0 6px; }
-.enq-link-list { display:grid; gap:6px; max-height:40vh; overflow-y:auto; margin-top:6px; }
+.enq-link-list { display:grid; gap:6px; max-height:30vh; overflow-y:auto; margin-top:6px; }
 .enq-link-choice { display:grid; gap:2px; text-align:left; width:100%; min-height:48px; border:1px solid var(--enq-line); border-radius:8px; background:var(--enq-raised); color:inherit; font:inherit; cursor:pointer; }
 .enq-link-how { display:flex; flex-wrap:wrap; gap:8px; }
 .enq-link-how-choice { min-height:48px; border:2px solid var(--enq-line); border-radius:8px; }
 .enq-link-how-choice[aria-checked="true"] { border-color:var(--enq-accent); background:var(--enq-raised); }
 .enq-link-summary { font-weight:700; margin:12px 0 8px; }
 .enq-link-incompatible:not(:empty) { color:var(--enq-accent); font-weight:700; }
-.enq-link-composer .enq-button--primary { width:100%; min-height:48px; font-size:17px; }
+.enq-link-composer .enq-button--primary { position:sticky; bottom:0; width:100%; min-height:48px; font-size:17px; }
 .enq-link-composer .enq-button--primary:disabled { opacity:.5; cursor:not-allowed; }
 .enq-link-choice:focus-visible, .enq-link-how-choice:focus-visible { outline:2px solid var(--enq-accent); outline-offset:2px; }
