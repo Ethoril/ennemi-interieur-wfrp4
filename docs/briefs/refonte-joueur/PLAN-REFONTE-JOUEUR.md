@@ -49,9 +49,9 @@ Ordre : R-1 d'abord (les autres s'appuient sur les libellés), puis R-2 → R-6 
 
 Fusion dans `master` et push : seulement après la recette et le feu vert de David.
 
-## Questions pour David
+## Décisions de David (12/12/2026, 17 h 15)
 
-1. « Va avec » entre deux documents : le serveur refuse le lien simple. Recommandé : l'enregistrer comme relation
-   `Complète` (sans toucher au serveur). Autre choix : autoriser le lien simple côté serveur (change les règles).
-2. Le MJ garde-t-il ses outils actuels ? Recommandé : oui, mêmes mots que les joueurs, ses outils en plus dans ⋯.
-3. Ordinateur : recommandé, mêmes mots et même bouton unique, disposition en 3 colonnes gardée (R-7).
+Accord écrit pour toute la chaîne R-1 → R-7 (fusion et push toujours soumis à feu vert).
+1. « Va avec » entre deux documents = relation `Complète` ; ailleurs, lien simple. Serveur inchangé.
+2. Le MJ garde ses outils : mêmes mots que les joueurs, ses outils en plus dans ⋯.
+3. Ordinateur : mêmes mots et même bouton unique, 3 colonnes gardées.
