@@ -1,16 +1,15 @@
-import fs from 'node:fs';
-import path from 'node:path';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createEnqueteWorkspaceView } from '../js/enquetes-workspace.js';
 import { fixture } from './lib/enquetes-ui-fixture.mjs';
+import { QA_LABELS } from './fixtures/enquetes-qa-data.js';
 import { createDocument, Element, flush } from './lib/enquetes-test-dom.mjs';
 test('dossier numbers evidence once, separates cast and timeline, and releases thumbnails',async()=>{
     const f=await fixture();
     assert.deepEqual(f.container.querySelectorAll('.enq-slip-number').map(n=>n.textContent),['PIÈCE N° 1','PIÈCE N° 2','PIÈCE N° 3']);
     assert.equal(f.container.querySelector('.enq-links'),null);assert.ok(f.container.querySelector('.enq-cast'));assert.ok(f.container.querySelector('.enq-timeline'));
     assert.equal(f.container.querySelectorAll('.enq-slip-thumbnail').length,1);
-    f.button('L’héritage de Kastor Lieberung').click();await flush();assert.deepEqual(f.released,['qa_image']);f.view.unmount();
+    f.button(QA_LABELS.heritage).click();await flush();assert.deepEqual(f.released,['qa_image']);f.view.unmount();
 });
 test('dossier actions retain existing audience and author permissions',async()=>{
     const gm=await fixture();for(const label of ['Modifier','Relier un objet','Ajouter une relation','Ordonner les pièces','Rendre secret','Exporter','Voir l’historique','Mettre en corbeille'])assert.ok(gm.button(label),label);gm.view.unmount();
@@ -46,10 +45,4 @@ test('renderCast loads PNJ portrait from Storage imagePath and releases handle o
     assert.equal(medallionImg.src,'blob:pnj-portrait');
     view.unmount();
     assert.deepEqual(released,['pnj:p1']);
-});
-test('main pourpre dossier cover asset exists and is precached in sw.js',()=>{
-    const root=path.resolve(import.meta.dirname,'..');
-    assert.ok(fs.existsSync(path.join(root,'img/enquete-main-pourpre.webp')));
-    const sw=fs.readFileSync(path.join(root,'sw.js'),'utf8');
-    assert.match(sw,/['"]\.\/img\/enquete-main-pourpre\.webp['"]/u);
 });

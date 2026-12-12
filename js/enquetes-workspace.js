@@ -4,11 +4,6 @@ import { selectEnqueteExport } from './data/enquetes-export.js';
 import { recordTitle, buildSearch, fold } from './data/enquetes-domain.js';
 let mobileSpace={uid:null,section:'enquetes',filter:'',category:'',search:'',scope:''};
 const mobileTabs=new Map(),mobileContexts=new Map();
-const DOSSIER_COVERS=new Map([
-  ['la main pourpre',new URL('../img/enquete-main-pourpre.webp',import.meta.url).href],
-  ['main pourpre',new URL('../img/enquete-main-pourpre.webp',import.meta.url).href],
-]);
-const dossierCoverUrl=record=>(record?.type==='enquetes'?DOSSIER_COVERS.get(fold(record.titre||'').trim())||null:null);
 const pnjInitials=value=>String(value||'').trim().split(/\s+/u).filter(Boolean).slice(0,2).map(word=>word[0]).join('').toUpperCase()||'?';
 export function createEnqueteWorkspaceView({container,id=null,initialAction=null,loadRuntime=()=>import('./enquetes-runtime.js'),onOpen=()=>{},onOpenPnj=()=>{},onMenuLabelChange=()=>{},layout='desktop'}={}) {
   const d=container.ownerDocument;
@@ -592,8 +587,7 @@ export function createEnqueteWorkspaceView({container,id=null,initialAction=null
         const img=group.insert('image','.enq-graph-ring').attr('x',-inner).attr('y',-inner).attr('width',inner*2).attr('height',inner*2).attr('preserveAspectRatio','xMidYMid slice').attr('clip-path',`url(#${n.clipId})`).attr('href',url);
         img.node()?.addEventListener('error',()=>{img.remove();initialsNode.classed('is-hidden',false);},{once:true});
       };
-      if(n.type==='enquetes'){const cover=dossierCoverUrl(n.record);if(cover)attachImage(cover);}
-      else if(n.type==='pnjs')resolvePnjPortraitUrl(n.record,viewToken,attachImage,{bucket:graphHandles,isAlive:()=>graphActive});
+      if(n.type==='pnjs')resolvePnjPortraitUrl(n.record,viewToken,attachImage,{bucket:graphHandles,isAlive:()=>graphActive});
     });
     const sim=forceSimulation(nodes).force('link',forceLink(links).id(n=>n.id).distance(170)).force('charge',forceManyBody().strength(-700)).force('center',forceCenter(400,250));
     graph={stop(){graphActive=false;sim.stop();graphHandles.splice(0).forEach(h=>h.release());}};

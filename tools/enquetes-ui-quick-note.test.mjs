@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { fixture } from './lib/enquetes-ui-fixture.mjs';
+import { QA_LABELS } from './fixtures/enquetes-qa-data.js';
 import { flush } from './lib/enquetes-test-dom.mjs';
 test('desktop quick note uses the shared save and private link circuit',async()=>{
     const f=await fixture();const form=f.container.querySelector('.enq-quick-form'),text=form.querySelector('textarea');
@@ -15,7 +16,7 @@ test('quick draft restores by context after remount and remains after network fa
 test('mobile sheet stores each selected target and returns focus on close',async()=>{
     const f=await fixture({layout:'mobile'}),fab=f.button('✎ Note rapide');fab.focus();fab.click();const dialog=f.container.querySelector('.enq-quick-sheet');
     assert.equal(f.d.activeElement.tagName,'textarea');dialog.querySelector('textarea').value='Un suspect';dialog.querySelector('textarea').dispatch('input');
-    const pnj=dialog.querySelectorAll('button').find(b=>b.textContent==='Johannes Teugen');pnj.click();dialog.querySelector('form').dispatch('submit');await flush();
+    const pnj=dialog.querySelectorAll('button').find(b=>b.textContent===QA_LABELS.marchand);pnj.click();dialog.querySelector('form').dispatch('submit');await flush();
     assert.equal(f.calls.filter(c=>c.type==='notes').length,1);assert.deepEqual(f.calls.filter(c=>c.type==='liens').map(c=>c.body.b).sort(),['affaire','marchand']);assert.equal(f.d.activeElement,fab);f.view.unmount();
 });
 test('mobile note on the list is unclassified and offline save retains its discoverable draft',async()=>{

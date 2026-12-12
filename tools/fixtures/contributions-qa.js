@@ -14,7 +14,7 @@ const docs = new Map([
     ['pnj:public', { nom: 'Mara Vif-Argent', statut: 'Neutre', vivant: 'Vivant', lieu: 'Altdorf', groupes: ['Veilleurs'], description: 'Ancienne pisteuse, prudente et directe.', visibleJoueurs: true, imagePath: null }],
     ['pnj:public-2', { nom: 'Jorik Lanterne', statut: 'Allié', vivant: 'Vivant', lieu: 'Altdorf', groupes: ['Veilleurs'], description: 'Messager fictif de démonstration.', visibleJoueurs: true, imagePath: null }],
     ['pnj:secret', { nom: 'Le Messager voilé', statut: 'Inconnu', vivant: 'Vivant', lieu: 'Les docks', groupes: [], description: 'Dossier secret de démonstration.', visibleJoueurs: false, imagePath: null }],
-    ['indice:clue-1', { titre: 'Lettre cachetée', description: 'La cire porte un sceau brisé.', source: 'Cave de la Schaffenfest', type: 'Document', dateDecouverte: '2026-10-01', pnjsLies: ['public'], decouvert: true, imagePath: null }],
+    ['indice:clue-1', { titre: 'Lettre cachetée', description: 'La cire porte un sceau brisé.', source: 'Cave de la foire', type: 'Document', dateDecouverte: '2026-10-01', pnjsLies: ['public'], decouvert: true, imagePath: null }],
     ['relation:edge-1', { source: 'public', cible: 'public-2', type: 'contact', label: 'connaît', color: '#a47734', style: 'solid', visibleJoueurs: true, reciprocalId: 'edge-2', reciprocalRevision: 3 }],
 ]);
 const revisions = new Map([...docs.keys()].map(key => [key, 3]));

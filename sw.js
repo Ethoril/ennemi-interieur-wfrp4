@@ -165,7 +165,6 @@ const ASSETS_LOCAUX = [
   './img/thumb-empire.webp',
   './img/thumb-vieux-monde.webp',
   './img/thumb-middenheim.webp',
-  './img/enquete-main-pourpre.webp',
   './favicon.svg',
   './manifest.json',
   './icons/icon-192.png',

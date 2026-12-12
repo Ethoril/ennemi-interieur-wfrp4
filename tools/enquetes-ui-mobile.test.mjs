@@ -1,10 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { fixture } from './lib/enquetes-ui-fixture.mjs';
+import { QA_LABELS } from './fixtures/enquetes-qa-data.js';
 import { flush } from './lib/enquetes-test-dom.mjs';
 test('mobile list contains only the rail and opening a card navigates without stacking detail',async()=>{
     const f=await fixture({layout:'mobile',id:null});assert.equal(f.container.querySelector('.enq-detail'),null);assert.ok(f.container.querySelector('.enq-list'));
-    f.button('Qui finance la Main Pourpre ?').click();assert.deepEqual(f.opened,['affaire']);assert.equal(f.container.querySelector('.enq-detail'),null);f.view.unmount();
+    f.button(QA_LABELS.affaire).click();assert.deepEqual(f.opened,['affaire']);assert.equal(f.container.querySelector('.enq-detail'),null);f.view.unmount();
 });
 test('mobile dossier has four keyboard tabs, no rail, and an external action menu',async()=>{
     const f=await fixture({layout:'mobile'});assert.equal(f.container.querySelector('.enq-list'),null);
