@@ -74,3 +74,45 @@ for (const layout of ['mobile', 'desktop']) {
         f.view.unmount();
     });
 }
+
+// Relecture indépendante : le serveur refuse un lien entre deux documents (functions/src/enquetes/service.mjs,
+// « Association incompatible »). Une note de groupe est un document : vers un document, c'est une relation.
+const docIds = f => new Set(f.records.filter(r => r.type === 'documents').map(r => r.id));
+const noDocDocLink = f => { const ids = docIds(f); return !f.calls.some(c => c.type === 'liens' && ids.has(c.body.a) && ids.has(c.body.b)); };
+
+test('Note : vers le groupe, un lien vers un document devient une relation ; rôles des liens gardés', async () => {
+    const f = await fixture({ role: 'joueur', layout: 'desktop', id: 'hypothese' });
+    f.records.push({ id: 'lh1', type: 'liens', zone: 'user:a', a: 'hypothese', b: 'lettre', role: 'Contredit', revision: 1 },
+        { id: 'lh2', type: 'liens', zone: 'user:a', a: 'hypothese', b: 'marchand', role: 'Suspect', revision: 1 });
+    f.emit(); await flush();
+    await withConfirm(true, () => visibleButton(f, 'Montrer au groupe').click());
+    const doc = f.calls.find(c => c.type === 'documents');
+    assert.ok(noDocDocLink(f), 'aucun lien document–document');
+    assert.deepEqual(f.calls.filter(c => c.type === 'relations').map(c => [c.body.a, c.body.b, c.body.nature]), [[doc.id, 'lettre', 'Contredit']]);
+    const toMarchand = f.calls.find(c => c.type === 'liens' && c.body.a === doc.id && c.body.b === 'marchand');
+    assert.ok(toMarchand && toMarchand.body.role === 'Suspect', 'rôle de la personne gardé');
+    assert.ok(!f.records.some(r => r.id === 'hypothese'));
+});
+
+test('Note : vers moi seul, une relation avec un document redevient un lien', async () => {
+    const f = await fixture({ role: 'joueur', layout: 'desktop', id: 'ma-note' });
+    f.records.push({ id: 'ma-note', type: 'documents', zone: 'commun', titre: '', texte: 'Le batelier ment.', origine: 'contribution', files: [], authorUid: 'a', revision: 1 },
+        { id: 'rel', type: 'relations', zone: 'commun', a: 'ma-note', b: 'lettre', nature: 'Appuie', texte: '', revision: 1 });
+    f.emit(); await flush();
+    await withConfirm(true, () => visibleButton(f, 'Garder pour moi seul').click());
+    const note = f.calls.find(c => c.type === 'notes');
+    assert.deepEqual(f.calls.filter(c => c.type === 'liens').map(c => [c.body.a, c.body.b, c.zone, c.body.role]), [[note.id, 'lettre', 'user:a', 'Confirme']]);
+});
+
+test('Écrire une note pour le groupe depuis un document : relation, pas de lien document–document', async () => {
+    const f = await fixture({ role: 'joueur', layout: 'desktop', id: 'lettre' });
+    f.container.querySelectorAll('button').find(b => b.textContent.startsWith('＋ Ajouter')).click(); await flush();
+    f.container.querySelector('.enq-add-sheet').querySelectorAll('.enq-add-choice')[0].click(); await flush();
+    const dialog = f.container.querySelectorAll('dialog').find(d => d.open && d.className.includes('enq-note-composer'));
+    const t = dialog.querySelector('textarea'); t.value = 'Même écriture que le registre'; t.dispatch('input');
+    dialog.querySelector('form').dispatch('submit'); await flush(); await flush();
+    const doc = f.calls.find(c => c.type === 'documents');
+    assert.ok(doc, 'note de groupe créée');
+    assert.ok(noDocDocLink(f), 'aucun lien document–document');
+    assert.ok(f.calls.some(c => c.type === 'relations' && c.body.a === doc.id && c.body.b === 'lettre' && c.body.nature === 'Complète'));
+});

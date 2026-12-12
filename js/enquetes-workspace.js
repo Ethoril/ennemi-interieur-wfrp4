@@ -203,16 +203,31 @@ export function createEnqueteWorkspaceView({container,id=null,initialAction=null
     if(busy||!client||!state.session||!(toGroup?canMoveToGroup(r):canKeepForMe(r)))return;
     if(!globalThis.confirm(toGroup?'Montrer cette note au groupe ? Les autres joueurs la verront tout de suite.':'Garder cette note pour toi seul ? Les autres joueurs ont pu la lire avant ; elle quittera leur vue.'))return;
     const uid=state.session.uid,id=client.newId(),allowed=new Set(all().filter(v=>['enquetes','documents','pnjs'].includes(v.type)).map(v=>v.id));
-    const targets=[...(linksIndex.get(r.id)||[])].filter(v=>allowed.has(v));
-    busy=true;status.textContent='Opération en cours…';
+    // Ce qui est relié : liens (avec leur rôle) et, pour une note de groupe, relations entre documents.
+    const ROLE_OF={Appuie:'Confirme',Contredit:'Contredit'},NATURE_OF={Confirme:'Appuie',Contredit:'Contredit'};
+    const targets=new Map();
+    for(const l of state.records.filter(v=>v.type==='liens'&&(v.a===r.id||v.b===r.id)))targets.set(l.a===r.id?l.b:l.a,l.role||'');
+    for(const v of state.records.filter(v=>v.type==='relations'&&(v.a===r.id||v.b===r.id)))targets.set(v.a===r.id?v.b:v.a,ROLE_OF[v.nature]||'');
+    busy=true;status.textContent='Opération en cours…';let created=false;
     try{
       const body={titre:r.titre||'',texte:r.texte||'',etiquettes:r.etiquettes||[]};
       if(toGroup)await client.save({type:'documents',id,zone:'commun',baseRevision:0,operationId:client.newId(),body:{...body,description:'',categorie:'Autre',origine:'contribution',files:[]}});
       else await saveNote({id,uid,body,baseRevision:0,operationId:client.newId()});
-      for(const target of targets){const t=all().find(v=>v.id===target);await addLink(id,target,toGroup?mostRestrictiveZone(['commun',t?.zone]):'user:'+uid);}
+      created=true;
+      for(const [target,role]of targets){
+        if(!allowed.has(target)||state.session?.uid!==uid)continue;const t=all().find(v=>v.id===target);
+        // Le serveur refuse un lien entre deux documents : la note de groupe (un document) passe par une relation.
+        if(!toGroup)await addLink(id,target,'user:'+uid,role);
+        else if(t?.type==='documents')await client.save({type:'relations',id:client.newId(),zone:mostRestrictiveZone(['commun',t.zone]),body:{a:id,b:target,nature:NATURE_OF[role]||'Complète',texte:''}});
+        else await addLink(id,target,mostRestrictiveZone(['commun',t?.zone]),role);
+      }
+      if(state.session?.uid!==uid)throw new Error('Session changée');
       await client.action(r,'trash');busy=false;
       openObject({id,type:toGroup?'documents':'notes'});status.textContent=toGroup?'Note montrée au groupe.':'Note gardée pour toi seul.';
-    }catch(error){busy=false;showError(error);render();}
+    }catch(error){
+      busy=false;
+      showError(created?new Error('La nouvelle version est créée, mais le déplacement n’est pas allé au bout ('+error.message+'). Vérifie ses liens et mets l’ancienne version à la corbeille toi-même.'):error);render();
+    }
   }
   function renderNotebook(){
     if(!state.session||!client){notebook.replaceChildren();return;}
@@ -269,7 +284,8 @@ export function createEnqueteWorkspaceView({container,id=null,initialAction=null
         const result=shared?await client.save({type:'documents',id,zone:'commun',baseRevision:pending.baseRevision,operationId:pending.operationId,body:{titre:'',description:'',texte:pending.body.texte,etiquettes:[],categorie:'Autre',origine:'contribution',files:[]}})
           :await saveNote({id,uid,...pending});
         revision=result.revision;pending=null;operationId=client.newId();persist();
-        for(const target of chosen){if(state.session?.uid!==uid)break;const t=all().find(v=>v.id===target);await addLink(id,target,shared?mostRestrictiveZone(['commun',t?.zone]):'user:'+uid);}
+        for(const target of chosen){if(state.session?.uid!==uid)break;const t=all().find(v=>v.id===target);// Le serveur refuse un lien entre deux documents : relation « Complète ».
+          if(shared&&t?.type==='documents')await client.save({type:'relations',id:client.newId(),zone:mostRestrictiveZone(['commun',t.zone]),body:{a:id,b:target,nature:'Complète',texte:''}});else await addLink(id,target,shared?mostRestrictiveZone(['commun',t?.zone]):'user:'+uid);}
         busy=false;
         if(text.value!==sent){message.textContent='Enregistrée ; ton texte plus récent reste en brouillon.';if(mounted)status.textContent=message.textContent;return;}
         client.removeDraft(uid,id);dialog.close();onPlaced(id);
