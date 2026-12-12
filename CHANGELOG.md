@@ -1,3 +1,13 @@
+## [2.47.0] - 2026-12-12
+
+### Enquêtes
+- **Tableau de liège collaboratif** : l'onglet « Tableau des liens » devient un tableau où pièces, PNJ et notes se posent comme des cartes reliées par des fils (Appuie, Contredit, Complète, Renvoie à). Un joueur voit par défaut le **Tableau du groupe**, partagé avec toute la table, et peut basculer vers **Ma vue perso**. Si deux personnes déplacent le tableau en même temps, il propose « Voir sa version » ou « Garder mes déplacements ». Changer de vue avec des modifications non enregistrées demande confirmation.
+- **Cadres nommés** : regrouper des cartes dans un cadre titré et coloré (30 au plus), qui les entraîne quand on le déplace ; création, renommage et redimensionnement sur ordinateur, affichage seul sur téléphone.
+- **Miniatures et portraits** : les pièces affichent leur miniature et les PNJ leur portrait, conservés sans clignotement pendant les mises à jour en temps réel.
+- **Actions rapides** : « ＋ Post-it » crée une note au centre de la vue (visible du groupe sur le Tableau du groupe, privée sur Ma vue perso) ; « Relier deux cartes » relie deux cartes en deux clics, avec l'audience la plus restrictive des deux.
+- **Plein écran et clavier** : zoom, Recentrer, Réorganiser auto, plein écran, déplacement des cartes et des cadres aux flèches, Entrée pour ouvrir, Échap pour quitter.
+- Cache de l'application actualisé.
+
 ## [2.46.0] - 2026-12-09
 
 ### Nouveautés & Corrections (Carnaval · MJ)
