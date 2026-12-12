@@ -7,7 +7,7 @@ const DEFAULT_PORTRAIT = new URL('../img/pnj-default-medaillon.webp', import.met
 const SCALE_EXTENT = [0.2, 2.5];
 const CLICK_DISTANCE = 5;
 const EDGE_STYLES = ['supports', 'opposes', 'completes', 'references', 'link', 'private'];
-const TYPE_LABELS = { documents: 'Pièce', pnjs: 'PNJ', notes: 'Note privée', enquetes: 'Enquête' };
+const TYPE_LABELS = { documents: 'Document', pnjs: 'Personne', notes: 'Note privée', enquetes: 'Enquête' };
 const STATE_STYLES = { 'En pause': 'paused', Résolue: 'solved' };
 const STEPS = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
 // Le data-frame-id ne vit que sur le <g> du cadre : les comportements de drag posés sur le
@@ -355,7 +355,7 @@ export function createEnqueteBoard({
         for (const { group, edge } of edgeViews.values()) group.setAttribute('display', isEdgeVisible(edge) ? 'inline' : 'none');
         if (!isNodeVisible(modelNodes.get(selectedNode) || {}) || (selectedEdge && !isEdgeVisible(edgeViews.get(selectedEdge).edge))) changeSelection();
     }
-    for (const [type, label] of [['documents', 'Pièces'], ['pnjs', 'PNJ'], ['notes', 'Mes notes'], ['relations', 'Relations']]) {
+    for (const [type, label] of [['documents', 'Documents'], ['pnjs', 'Personnes'], ['notes', 'Mes notes'], ['relations', 'Relations']]) {
         const chip = button(label, () => {
             visible[type] = !visible[type];
             chip.setAttribute('aria-pressed', String(visible[type]));
@@ -395,7 +395,7 @@ export function createEnqueteBoard({
     }), fullButton, saveButton);
 
     // ------------------------------------------------------- actions rapides (T-03 §3/§4)
-    const postItButton = button('＋ Post-it', () => onQuickNote?.({ position: viewCenterWorld() }));
+    const postItButton = button('＋ Note', () => onQuickNote?.({ position: viewCenterWorld() }));
     const linkButton = button('Relier deux cartes', () => setLinkMode(!linkMode));
     linkButton.setAttribute('aria-pressed', 'false');
     actions.append(postItButton, linkButton);
@@ -616,7 +616,7 @@ export function createEnqueteBoard({
         face.append(rectangle(x, y, width, height, 'enq-board-card'));
         const start = x + 12;
         if (type === 'documents') {
-            const number = node.numero == null ? 'PIÈCE' : 'PIÈCE N° ' + node.numero;
+            const number = node.numero == null ? 'DOCUMENT' : 'DOCUMENT N° ' + node.numero;
             const heading = node.categorie ? number + ' · ' + node.categorie : number;
             face.append(rectangle(x + 1, y + 1, width - 2, 23, 'enq-board-strip'),
                 text(shortText(heading, 28), { x: start, y: y + 16, class: 'enq-board-small' }),

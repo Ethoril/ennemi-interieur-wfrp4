@@ -446,7 +446,7 @@ test('T-02b board renders typed cards, semantic edges, markers and pattern witho
         perso = nodeFor(svg, 'Croquis du quai'), pnj = nodeFor(svg, 'Marchand Suspect'), note = nodeFor(svg, 'Piste du quai');
     for (const [name, node] of Object.entries({ dossier, gazette, secret, perso, pnj, note })) assert.ok(node, 'carte attendue : ' + name);
     // Pièce : bande « PIÈCE N° N · catégorie », titre, badges d'audience.
-    assert.match(textOf(gazette), /PIÈCE N° 1\b/u);
+    assert.match(textOf(gazette), /DOCUMENT N° 1\b/u);
     assert.match(textOf(gazette), /Rapport/u);
     assert.match(textOf(gazette), /Gazette/u);
     assert.match(textOf(secret), /Secret MJ/u);
@@ -512,23 +512,23 @@ test('T-02b board in mobile layout never shows a remote https image, even if the
 test('T-02b board layer filters toggle aria-pressed and hide the matching cards and edges', async () => {
     const b = await mountBoard();
     const svg = b.svg();
-    const filters = Object.fromEntries(['Pièces', 'PNJ', 'Mes notes', 'Relations'].map(label => [label, exactButton(b.container, label)]));
+    const filters = Object.fromEntries(['Documents', 'Personnes', 'Mes notes', 'Relations'].map(label => [label, exactButton(b.container, label)]));
     for (const [label, button] of Object.entries(filters)) {
         assert.ok(button, 'filtre de calque ' + label);
         assert.equal(pressedOf(button), 'true', label + ' actif au départ');
     }
-    filters.PNJ.click(); await settle();
-    assert.equal(pressedOf(filters.PNJ), 'false');
+    filters.Personnes.click(); await settle();
+    assert.equal(pressedOf(filters.Personnes), 'false');
     assert.equal(visibleNode(svg, 'Marchand Suspect'), null, 'PNJ masqués');
     assert.ok(visibleNode(svg, 'Gazette de la Cité'), 'pièces toujours visibles');
-    filters.PNJ.click(); await settle();
-    assert.equal(pressedOf(filters.PNJ), 'true');
+    filters.Personnes.click(); await settle();
+    assert.equal(pressedOf(filters.Personnes), 'true');
     assert.ok(visibleNode(svg, 'Marchand Suspect'), 'PNJ réaffichés');
     filters['Mes notes'].click(); await settle();
     assert.equal(visibleNode(svg, 'Piste du quai'), null, 'notes masquées');
-    filters.Pièces.click(); await settle();
+    filters.Documents.click(); await settle();
     assert.equal(visibleNode(svg, 'Gazette de la Cité'), null, 'pièces masquées');
-    filters.Pièces.click(); await settle();
+    filters.Documents.click(); await settle();
     filters.Relations.click(); await settle();
     assert.equal(pressedOf(filters.Relations), 'false');
     assert.equal(edgesWith(svg, 'enq-board-edge--supports').length, 0, 'relations masquées');
@@ -638,11 +638,11 @@ test('T-02b workspace board tab: toolbar and accessible board; leaving the tab d
     while (host && !classesOf(host).includes('enq-graph')) host = host.parentNode;
     assert.ok(host, 'le tableau vit dans .enq-graph');
     assertNoStyleAttribute(h.container);
-    for (const label of ['Pièces', 'PNJ', 'Mes notes', 'Relations']) assert.equal(pressedOf(exactButton(boardScope(h), label)), 'true', label);
+    for (const label of ['Documents', 'Personnes', 'Mes notes', 'Relations']) assert.equal(pressedOf(exactButton(boardScope(h), label)), 'true', label);
     assert.ok(nodeFor(svg, 'Gazette de la Cité') && nodeFor(svg, 'Marchand Suspect'));
     const boardThumbs = h.client.objectCalls.slice(before).filter(c => c.file?.id === 'f1');
     assert.ok(boardThumbs.length >= 1, 'miniature de la pièce sur le tableau');
-    exactButton(h.container, 'Dossier').click();
+    exactButton(h.container, 'Enquête').click();
     await settle();
     assert.equal(h.svg(), null, 'tableau détruit en quittant l’onglet');
     for (const call of boardThumbs) assert.equal(h.client.releasesOf(call.url), 1, 'destroy() relâche les miniatures du moteur');
@@ -1375,7 +1375,7 @@ test('T-03 §3 mode « Relier deux cartes » : doc+doc → relation sémantique 
 test('T-03 §4 openNoteComposer : groupe → un seul save documents commun (origine contribution) ; perso → un seul save notes user:<uid>', async () => {
     const h = await mountWorkspace();
     await openBoard(h);
-    const postIt = () => visibleButton(boardScope(h), '＋ Post-it');
+    const postIt = () => visibleButton(boardScope(h), '＋ Note');
     assert.ok(postIt(), 'bouton « ＋ Post-it » sur le tableau');
     postIt().click();
     await settle();
@@ -1590,7 +1590,7 @@ test('revue 6 : titre de cadre tronqué à 80 caractères et 31e cadre refusé a
 test('revue 7 : le déplacement groupé d’un cadre ne suit que les cartes visibles', async () => {
     const h = await mountBoard({ records: wsRecordsWithFrames() });
     const svg = h.svg();
-    const piecesFilter = buttonsIn(h.container).find(b => textOf(b) === 'Pièces');
+    const piecesFilter = buttonsIn(h.container).find(b => textOf(b) === 'Documents');
     piecesFilter.click(); await settle();
     const frame = frameGroup(svg, 'Piste du quai');
     const doc1 = nodeFor(svg, 'Gazette de la Cité'), p1 = nodeFor(svg, 'Marchand Suspect');

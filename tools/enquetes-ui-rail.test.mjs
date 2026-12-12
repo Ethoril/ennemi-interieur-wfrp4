@@ -8,8 +8,8 @@ test('rail retains space navigation, toggle filters, current card and trash',asy
     assert.equal(f.button(QA_LABELS.affaire).getAttribute('aria-current'),'true');
     f.button('En pause 1').click();assert.ok(f.button(QA_LABELS.heritage));assert.equal(f.button(QA_LABELS.affaire),undefined);
     f.button('En pause 1').click();assert.ok(f.button(QA_LABELS.affaire));
-    f.button('Carnet 2').click();assert.ok(f.button(QA_LABELS.hypothese));
+    f.button('Mes notes 2').click();assert.ok(f.button(QA_LABELS.hypothese));
     f.d.dispatch('keydown',{key:'/'});assert.equal(f.d.activeElement,f.container.querySelector('input'));
-    f.button('Corbeille').click();await flush();assert.ok(f.button('Retour aux dossiers'));
-    f.button('Retour aux dossiers').click();assert.ok(f.button(QA_LABELS.affaire));f.view.unmount();
+    f.button('Corbeille').click();await flush();assert.ok(f.button('Retour aux enquêtes'));
+    f.button('Retour aux enquêtes').click();assert.ok(f.button(QA_LABELS.affaire));f.view.unmount();
 });

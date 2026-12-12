@@ -537,7 +537,7 @@ function boot(documentRef = globalThis.document, windowRef = globalThis.window) 
             const onFiche = route.name === ROUTE_NAMES.FICHE;
             currentView = view;
             if (bottomNav) bottomNav.hidden = Boolean(documentRef.querySelector('#m-navigation .m-fiche-tabs'));
-            headerAction.setAttribute('aria-label', onFiche ? 'Menu de la fiche' : route.name === ROUTE_NAMES.ENQUETE ? (view?.menuLabel?.() || 'Actions du dossier') : 'Actions');
+            headerAction.setAttribute('aria-label', onFiche ? 'Menu de la fiche' : route.name === ROUTE_NAMES.ENQUETE ? (view?.menuLabel?.() || 'Actions de l’enquête') : 'Actions');
             headerAction.hidden = !(onFiche || route.name === ROUTE_NAMES.ENQUETE || route.name === ROUTE_NAMES.REGLAGES);
             if (onFiche || route.name === ROUTE_NAMES.ENQUETE) {
                 headerAction.setAttribute('aria-haspopup', 'menu');

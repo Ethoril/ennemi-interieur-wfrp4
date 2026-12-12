@@ -19,13 +19,13 @@ async function fixture({role='joueur',id=null}={}){
     read:async()=>({items:[{id:'trash',type:'documents',titre:'Pièce supprimée',zone:'user:a',authorUid:'a',revision:2}],id:null}),close(){},signOut(){},action:async()=>{}
   };}};
   const view=createEnqueteWorkspaceView({container,id,loadRuntime:async()=>runtime});await view.mount();await flush();
-  const button=label=>container.querySelectorAll('button').find(b=>b.textContent===label||b.getAttribute('role')==='tab'&&b.textContent.startsWith(({Enquêtes:'Dossiers',Documents:'Pièces','Mon carnet':'Carnet'}[label]||label)+' '));
+  const button=label=>container.querySelectorAll('button').find(b=>b.textContent===label||b.getAttribute('role')==='tab'&&b.textContent.startsWith(({Enquêtes:'Enquêtes',Documents:'Documents','Mes notes':'Mes notes'}[label]||label)+' '));
   const field=label=>container.querySelectorAll('label').find(l=>l.textContent===label).children[0];
   return{view,container,records,drafts,calls,emit,button,field,hook:fn=>{saveHook=fn;},session};
 }
 test('player entry points keep enquiries read-only and notes private',async()=>{
   const f=await fixture();assert.equal(f.button('Nouvelle enquête'),undefined);
-  f.button('Mon carnet').dispatch('click');await flush();assert.ok(f.button('Nouvelle note'));
+  f.button('Mes notes').dispatch('click');await flush();assert.ok(f.button('Nouvelle note'));
   f.button('Nouvelle note').dispatch('click');assert.equal(f.field('Audience').disabled,true);assert.equal(f.field('Audience').value,'user:a');f.view.unmount();
 });
 test('le tableau suit la disposition choisie : « Tableau du groupe » par défaut, « Ma vue perso » sur choix',async t=>{
@@ -54,13 +54,13 @@ test('le tableau suit la disposition choisie : « Tableau du groupe » par défa
     {id:'personal',type:'dispositions',zone:'user:a',baseRevision:2,body:{enquete:'e',positions:{e:[160,120]}}});
 });
 test('unsaved new draft remains discoverable after leaving the editor',async()=>{
-  const f=await fixture();f.button('Mon carnet').dispatch('click');f.button('Nouvelle note').dispatch('click');
+  const f=await fixture();f.button('Mes notes').dispatch('click');f.button('Nouvelle note').dispatch('click');
   f.field('Titre').value='À reprendre';f.field('Texte').value='Une piste';f.container.querySelector('.enq-editor').dispatch('input');
   f.button('Fermer en conservant le brouillon').dispatch('click');assert.ok(f.button('Reprendre le brouillon : À reprendre'));f.view.unmount();
 });
 test('trash async response renders despite the detail pane refresh',async()=>{
   const f=await fixture();f.button('Corbeille').dispatch('click');await flush();
-  assert.ok(f.button('Restaurer sans publier'));f.view.unmount();
+  assert.ok(f.button('Restaurer sans montrer au groupe'));f.view.unmount();
 });
 test('editing during an outstanding save keeps the newer body and the updated revision',async()=>{
   const f=await fixture({id:'n'});f.button('Modifier').dispatch('click');

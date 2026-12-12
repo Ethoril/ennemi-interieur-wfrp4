@@ -25,11 +25,11 @@ test('pins are numbered in file order and linked to focusable annotation rows',a
     const f=await fixture({id:'lettre'});const markers=f.container.querySelectorAll('.enq-marker');
     assert.deepEqual(markers.map(m=>m.textContent),['1','2']);assert.equal(markers[1].getAttribute('aria-label'),'Annotation 2 (privée) : Cette signature semble familière.');
     markers[1].click();assert.equal(f.d.activeElement,f.container.querySelectorAll('.enq-annotation-row')[1]);assert.equal(markers[1].getAttribute('data-highlight'),'true');
-    assert.equal(f.button('Pièce suivante'),undefined);f.view.unmount();
+    assert.equal(f.button('Document suivant'),undefined);f.view.unmount();
 });
 test('piece navigation follows the dossier order and visibility actions retain their conditions',async()=>{
     const f=await fixture();f.container.querySelector('.enq-slip').click();await flush();
-    assert.ok(f.button('Pièce suivante'));assert.equal(f.button('Pièce précédente'),undefined);
-    f.button('Pièce suivante').click();await flush();assert.ok(f.button('Pièce précédente'));f.button('Pièce suivante').click();await flush();assert.equal(f.button('Pièce suivante'),undefined);assert.ok(f.button('Publier dans le groupe'));assert.equal(f.button('Masquer chez son auteur'),undefined);f.view.unmount();
+    assert.ok(f.button('Document suivant'));assert.equal(f.button('Document précédent'),undefined);
+    f.button('Document suivant').click();await flush();assert.ok(f.button('Document précédent'));f.button('Document suivant').click();await flush();assert.equal(f.button('Document suivant'),undefined);assert.ok(f.button('Montrer au groupe'));assert.equal(f.button('Masquer chez son auteur'),undefined);f.view.unmount();
     const player=await fixture({role:'joueur',id:'lettre'});assert.equal(player.button('Rendre secret'),undefined);assert.equal(player.button('Mettre en corbeille'),undefined);assert.ok(!player.container.querySelector('.enq-piece-actions').querySelectorAll('button').some(b=>b.textContent==='Modifier'));player.view.unmount();
 });

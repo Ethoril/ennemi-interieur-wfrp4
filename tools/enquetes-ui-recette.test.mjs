@@ -54,7 +54,7 @@ test('zoom retains its own URL across rerenders and releases it only on close or
 
 test('an open dossier displays its conclusion before evidence on desktop and mobile',async()=>{
     for(const layout of ['desktop','mobile']){
-        const f=await fixture({layout});if(layout==='mobile')f.button('Pièces 3').click();f.records.find(r=>r.id==='affaire').conclusion='Une conclusion encore provisoire';f.emit();await flush();
+        const f=await fixture({layout});if(layout==='mobile')f.button('Documents 3').click();f.records.find(r=>r.id==='affaire').conclusion='Une conclusion encore provisoire';f.emit();await flush();
         const conclusion=f.container.querySelector('.enq-conclusion');assert.ok(conclusion);assert.equal(conclusion.querySelector('h3').textContent,'Conclusion');
         assert.ok(f.container.querySelector('.enq-detail').querySelectorAll('section').indexOf(conclusion)<f.container.querySelector('.enq-detail').querySelectorAll('section').indexOf(f.container.querySelector('.enq-pieces')));f.view.unmount();
     }
