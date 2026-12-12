@@ -565,6 +565,19 @@
   --enq-state-paused:var(--statut-neutre);
   --enq-state-solved:var(--statut-allie);
   --enq-suspect:var(--statut-ennemi);
+  --enq-board-bg:#dfc9a7;
+  --enq-board-grid:#c9ac85;
+  --enq-board-ink:#2b2118;
+  --enq-board-outline:#755735;
+  --enq-board-band:#e6cfaa;
+  --enq-board-note-bg:#ffe8a6;
+  --enq-board-note-ink:#332611;
+  --enq-board-supports:#28593a;
+  --enq-board-opposes:#842625;
+  --enq-board-completes:#654413;
+  --enq-board-references:#2e507c;
+  --enq-board-link:#8a352e;
+  --enq-board-private:#614377;
   --enq-paper-shadow:var(--shadow-sm);
 }
 [data-theme="parchment"] .enq-workspace h2 { color:var(--text-heading); }

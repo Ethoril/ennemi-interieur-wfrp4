@@ -5,7 +5,7 @@ export class Element {
   prepend(...children){this.children.unshift(...children);for(const c of children)c.parentNode=this;}
   replaceChildren(...children){for(const c of this.children)c.parentNode=null;this.children=[];this.append(...children);}
   remove(){if(this.parentNode){this.parentNode.children=this.parentNode.children.filter(c=>c!==this);this.parentNode=null;}}
-  setAttribute(k,v){this.attributes[k]=String(v);}getAttribute(k){return this.attributes[k]??null;}
+  setAttribute(k,v){this.attributes[k]=String(v);}getAttribute(k){return this.attributes[k]??null;}removeAttribute(k){delete this.attributes[k];}
   addEventListener(k,fn){if(!this.listeners.has(k))this.listeners.set(k,[]);this.listeners.get(k).push(fn);}
   removeEventListener(k,fn){this.listeners.set(k,(this.listeners.get(k)||[]).filter(v=>v!==fn));}
   contains(target){return this===target||this.children.some(c=>c.contains?.(target));}

@@ -1,0 +1,607 @@
+import { buildBoardModel, computeAutoLayout, computeEdgeGeometry, computeFitTransform, sanitizeBoardPositions } from './enquetes-board-model.js';
+import { fold, recordTitle } from './data/enquetes-domain.js';
+import * as d3 from './vendor/enquetes-d3.js';
+
+const SVG_NS = 'http://www.w3.org/2000/svg';
+const DEFAULT_PORTRAIT = new URL('../img/pnj-default-medaillon.webp', import.meta.url).href;
+const SCALE_EXTENT = [0.2, 2.5];
+const CLICK_DISTANCE = 5;
+const EDGE_STYLES = ['supports', 'opposes', 'completes', 'references', 'link', 'private'];
+const TYPE_LABELS = { documents: 'Pièce', pnjs: 'PNJ', notes: 'Note privée', enquetes: 'Enquête' };
+const STATE_STYLES = { 'En pause': 'paused', Résolue: 'solved' };
+const STEPS = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
+let boardSequence = 0;
+
+const attributes = (el, values) => {
+    for (const [key, value] of Object.entries(values)) el.setAttribute(key, value);
+    return el;
+};
+const translate = ({ x, y }) => `translate(${x},${y})`;
+const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
+const shortText = (value, length) => value.length > length ? value.slice(0, length - 1).trimEnd() + '…' : value;
+const titleOf = node => node.nom || recordTitle(node);
+const audienceOf = node => node.zone === 'mj' ? 'Secret MJ' : node.zone?.startsWith('user:') ? 'Personnel' : '';
+
+function wrapSvgText(text, columns, maxLines) {
+    let remaining = text.trim().replace(/\s+/gu, ' ');
+    const lines = [];
+    while (remaining && lines.length < maxLines) {
+        if (lines.length === maxLines - 1 || remaining.length <= columns) {
+            lines.push(shortText(remaining, columns));
+            break;
+        }
+        const space = remaining.lastIndexOf(' ', columns);
+        const end = space > 0 ? space : columns;
+        lines.push(remaining.slice(0, end));
+        remaining = remaining.slice(end).trimStart();
+    }
+    return lines;
+}
+
+function boardFullscreen(element, button, documentRef, resize, onError) {
+    const isolated = new Map();
+    let overflow, isIsolated = false, fallback = false, entering = false, generation = 0, priorFocus = null;
+    const active = () => fallback || documentRef.fullscreenElement === element;
+    function sync() {
+        const fullscreen = active();
+        element.className = 'enq-board' + (fullscreen ? ' enq-board--fullscreen' : '');
+        button.textContent = fullscreen ? 'Quitter le plein écran' : '⛶ Plein écran';
+        button.setAttribute('aria-pressed', String(fullscreen));
+        if (fallback && !isIsolated) {
+            isIsolated = true;
+            overflow = documentRef.body?.style.overflow;
+            if (documentRef.body) documentRef.body.style.overflow = 'hidden';
+            for (let branch = element; branch.parentNode && branch !== documentRef.body; branch = branch.parentNode) {
+                for (const sibling of branch.parentNode.children) {
+                    if (sibling === branch || ['script', 'style'].includes(sibling.tagName?.toLowerCase())) continue;
+                    isolated.set(sibling, sibling.inert);
+                    sibling.inert = true;
+                }
+            }
+        } else if (!fallback && isIsolated) {
+            isIsolated = false;
+            if (documentRef.body) documentRef.body.style.overflow = overflow;
+            for (const [sibling, inert] of isolated) sibling.inert = inert;
+            isolated.clear();
+        }
+        resize();
+        if (!fullscreen && !entering && priorFocus) {
+            if (element.contains(priorFocus) || documentRef.contains?.(priorFocus)) priorFocus.focus();
+            priorFocus = null;
+        }
+    }
+    async function exit() {
+        generation++;
+        entering = false;
+        fallback = false;
+        if (documentRef.fullscreenElement === element) await documentRef.exitFullscreen?.();
+        sync();
+    }
+    async function toggle() {
+        if (active() || entering) return exit();
+        const request = ++generation;
+        priorFocus = documentRef.activeElement;
+        entering = true;
+        try {
+            await element.requestFullscreen?.();
+        } catch { /* Le repli CSS couvre notamment le refus du plein écran dans un dialogue. */ }
+        if (request !== generation) {
+            if (documentRef.fullscreenElement === element) await documentRef.exitFullscreen?.();
+            return;
+        }
+        entering = false;
+        fallback = documentRef.fullscreenElement !== element;
+        sync();
+        button.focus();
+    }
+    const onToggle = () => toggle().catch(onError);
+    button.addEventListener('click', onToggle);
+    button.setAttribute('aria-pressed', 'false');
+    documentRef.addEventListener('fullscreenchange', sync);
+    return {
+        active,
+        exit: () => exit().catch(onError),
+        destroy() {
+            button.removeEventListener('click', onToggle);
+            documentRef.removeEventListener('fullscreenchange', sync);
+            priorFocus = null;
+            return exit().catch(onError);
+        },
+    };
+}
+
+export function createEnqueteBoard({
+    container, documentRef: d = container.ownerDocument, enquete, records = [], pnjs = [], linksIndex,
+    client, readFiles, resolvePortrait = () => null, portraitCache, initialsOf = () => '?',
+    layout = 'desktop', d3Api, onOpenObject = () => {}, onStatus = () => {}, onError = () => {},
+}) {
+    const id = 'enq-board-' + ++boardSequence;
+    const win = d.defaultView;
+    const api = d3Api ?? (win ? d3 : null);
+    const dom = (tag, className = '', text = '') => Object.assign(d.createElement(tag), { className, textContent: text });
+    const svgEl = (tag, attrs = {}) => attributes(d.createElementNS(SVG_NS, tag), attrs);
+    const text = (value, attrs) => Object.assign(svgEl('text', attrs), { textContent: value });
+    const wrapped = (value, x, y, columns, lines, attrs = {}) => {
+        const label = svgEl('text', { x, y, ...attrs });
+        for (const [i, line] of wrapSvgText(value, columns, lines).entries()) {
+            const span = svgEl('tspan', { x, dy: i ? 15 : 0 });
+            span.textContent = line;
+            label.append(span);
+        }
+        return label;
+    };
+    const button = (label, action) => {
+        const el = dom('button', 'enq-button enq-button--quiet', label);
+        el.type = 'button';
+        if (action) el.addEventListener('click', action);
+        return el;
+    };
+    const board = dom('section', 'enq-board');
+    const tools = dom('div', 'enq-board-tools');
+    const filters = dom('div', 'enq-board-controls'), views = dom('div', 'enq-board-controls');
+    filters.setAttribute('role', 'group');
+    filters.setAttribute('aria-label', 'Calques du tableau');
+    views.setAttribute('role', 'group');
+    views.setAttribute('aria-label', 'Vue du tableau');
+    tools.append(filters, views);
+    const svg = svgEl('svg', { class: 'enq-board-canvas', role: 'group', 'aria-label': 'Tableau des liens' });
+    const defs = svgEl('defs');
+    const pattern = svgEl('pattern', { id: id + '-grid', width: 24, height: 24, patternUnits: 'userSpaceOnUse' });
+    pattern.append(svgEl('rect', { width: 24, height: 24, class: 'enq-board-background' }),
+        svgEl('path', { d: 'M24 0H0V24', class: 'enq-board-grid' }));
+    defs.append(pattern);
+    for (const semantic of EDGE_STYLES) {
+        const marker = svgEl('marker', {
+            id: id + '-arrow-' + semantic, viewBox: '0 0 10 10', refX: 9, refY: 5,
+            markerWidth: 6, markerHeight: 6, orient: 'auto', class: 'enq-board-edge--' + semantic,
+        });
+        marker.append(svgEl('path', { d: 'M0 0L10 5 0 10Z', class: 'enq-board-arrow' }));
+        defs.append(marker);
+    }
+    const background = svgEl('rect', { width: '100%', height: '100%', fill: `url(#${id}-grid)` });
+    const world = svgEl('g', { class: 'enq-board-world' });
+    const edgeLayer = svgEl('g'), nodeLayer = svgEl('g');
+    world.append(edgeLayer, nodeLayer);
+    svg.append(defs, background, world);
+    const preview = dom('div', 'enq-board-preview'), summary = dom('div', 'enq-board-summary');
+    const previewTitle = dom('strong'), previewText = dom('span');
+    summary.setAttribute('aria-live', 'polite');
+    summary.append(previewTitle, previewText);
+    const open = button('Ouvrir la fiche', () => { if (selectedNode) onOpenObject(selectedNode); });
+    preview.append(summary, open);
+    board.append(tools, svg, preview);
+    container.replaceChildren(board);
+
+    const nodeViews = new Map(), edgeViews = new Map(), incidentEdges = new Map();
+    const visible = { documents: true, pnjs: true, notes: true, relations: true };
+    const waitingImages = new Map(), drags = new Map();
+    let sequence = 0, selectedNode = null, selectedEdge = null, disposed = false, saving = false;
+    let mouseGesture = false;
+    let model, modelNodes = new Map(), positions = {};
+    let size = { width: 0, height: 0 }, view = { x: 0, y: 0, k: 1 };
+    const session = () => client?.getState?.()?.session;
+    const disposition = () => records.find(r => r.type === 'dispositions' && r.enquete === enquete.id && r.zone === 'user:' + session()?.uid);
+
+    const observer = win?.IntersectionObserver && new win.IntersectionObserver(entries => {
+        for (const entry of entries) if (entry.isIntersecting) waitingImages.get(entry.target)?.();
+    });
+
+    function resize() {
+        const width = svg.clientWidth || (layout === 'mobile' ? 360 : 900);
+        const height = svg.clientHeight || (layout === 'mobile' ? 480 : 560);
+        if (width === size.width && height === size.height) return;
+        size = { width, height };
+        svg.setAttribute('viewBox', `0 0 ${width} ${height}`);
+    }
+    function translateWorld(transform) {
+        view = transform;
+        world.setAttribute('transform', `${translate(view)} scale(${view.k})`);
+    }
+    const svgSelection = api?.select(svg);
+    const zoom = api?.zoom().scaleExtent(SCALE_EXTENT).extent(() => [[0, 0], [size.width, size.height]])
+        .on('start.board', event => { if (event.sourceEvent?.type === 'mousedown') mouseGesture = true; })
+        .on('zoom.board', event => translateWorld(event.transform))
+        .on('end.board', event => { if (event.sourceEvent?.type === 'mouseup') mouseGesture = false; });
+    if (zoom) {
+        svgSelection.call(zoom).on('dblclick.zoom', null);
+        // d3 pose ses marques tactiles par CSSOM. La feuille dédiée les porte pour ce tableau.
+        svg.removeAttribute('style');
+    }
+    function setView(transform) {
+        if (zoom) svgSelection.call(zoom.transform, api.zoomIdentity.translate(transform.x, transform.y).scale(transform.k));
+        else translateWorld(transform);
+    }
+    function scaleBy(factor) {
+        const k = clamp(view.k * factor, ...SCALE_EXTENT), ratio = k / view.k;
+        const x = size.width / 2, y = size.height / 2;
+        setView({ x: x + (view.x - x) * ratio, y: y + (view.y - y) * ratio, k });
+    }
+    const isNodeVisible = n => visible[n.type] !== false;
+    const isEdgeVisible = e => (e.kind !== 'relation' || visible.relations)
+        && isNodeVisible(modelNodes.get(e.source)) && isNodeVisible(modelNodes.get(e.target));
+    const fit = () => setView(computeFitTransform(model.nodes.filter(isNodeVisible).map(n => ({ ...n, ...positions[n.id] })), [], {
+        ...size, padding: layout === 'mobile' ? 22 : 48,
+    }));
+
+    function changeSelection(nodeId = null, edgeId = null) {
+        nodeViews.get(selectedNode)?.group.setAttribute('aria-pressed', 'false');
+        edgeViews.get(selectedEdge)?.group.setAttribute('aria-pressed', 'false');
+        selectedNode = nodeId;
+        selectedEdge = edgeId;
+        const node = modelNodes.get(nodeId), edge = edgeViews.get(edgeId)?.edge;
+        preview.hidden = !(node || edge);
+        open.hidden = !node;
+        previewTitle.textContent = node ? titleOf(node) : edge?.label || (edge ? 'Lien' : '');
+        previewText.textContent = node ? node.excerpt || node.role || node.etat || node.categorie || ''
+            : edge ? titleOf(modelNodes.get(edge.source)) + ' → ' + titleOf(modelNodes.get(edge.target)) : '';
+        nodeViews.get(nodeId)?.group.setAttribute('aria-pressed', 'true');
+        edgeViews.get(edgeId)?.group.setAttribute('aria-pressed', 'true');
+    }
+    function showLayers() {
+        for (const [key, { group, node }] of nodeViews) {
+            const shown = isNodeVisible(node);
+            group.setAttribute('display', shown ? 'inline' : 'none');
+            if (shown) scheduleThumbnail(nodeViews.get(key));
+        }
+        for (const { group, edge } of edgeViews.values()) group.setAttribute('display', isEdgeVisible(edge) ? 'inline' : 'none');
+        if (!isNodeVisible(modelNodes.get(selectedNode) || {}) || (selectedEdge && !isEdgeVisible(edgeViews.get(selectedEdge).edge))) changeSelection();
+    }
+    for (const [type, label] of [['documents', 'Pièces'], ['pnjs', 'PNJ'], ['notes', 'Mes notes'], ['relations', 'Relations']]) {
+        const chip = button(label, () => {
+            visible[type] = !visible[type];
+            chip.setAttribute('aria-pressed', String(visible[type]));
+            showLayers();
+        });
+        chip.setAttribute('aria-pressed', 'true');
+        filters.append(chip);
+    }
+    const plus = button('＋', () => scaleBy(1.25)), minus = button('−', () => scaleBy(1 / 1.25));
+    plus.setAttribute('aria-label', 'Agrandir le tableau');
+    minus.setAttribute('aria-label', 'Réduire le tableau');
+    const fullButton = button('⛶ Plein écran');
+    const fullscreen = boardFullscreen(board, fullButton, d, resize, onError);
+    const saveButton = button('Enregistrer ma disposition', async () => {
+        const uid = session()?.uid;
+        if (!uid || saving) return;
+        saving = true;
+        saveButton.disabled = true;
+        const saved = disposition();
+        try {
+            await client.save({
+                type: 'dispositions', id: saved?.id, zone: 'user:' + uid, baseRevision: saved?.revision || 0,
+                body: { enquete: enquete.id, positions: sanitizeBoardPositions(positions, [enquete, ...records], pnjs) },
+            });
+            if (!disposed) onStatus('Disposition personnelle enregistrée.');
+        } catch (error) {
+            if (!disposed) onError(error);
+        } finally {
+            saving = false;
+            saveButton.disabled = false;
+        }
+    });
+    views.append(plus, minus, button('Recentrer', fit), button('Réorganiser auto', () => {
+        positions = computeAutoLayout(model.nodes, model.edges, size).positions;
+        drawPositions();
+        fit();
+    }), fullButton, saveButton);
+
+    function drawEdge({ id: edgeId, path, mid }) {
+        const edgeView = edgeViews.get(edgeId);
+        edgeView.path.setAttribute('d', path);
+        edgeView.hit.setAttribute('d', path);
+        edgeView.label.setAttribute('transform', translate(mid));
+    }
+    function drawPositions() {
+        for (const [key, entry] of nodeViews) entry.group.setAttribute('transform', translate(positions[key]));
+        computeEdgeGeometry(model.nodes, model.edges, positions).forEach(drawEdge);
+    }
+    function moveNode(nodeId, point) {
+        if (!nodeViews.has(nodeId) || disposed) return;
+        positions[nodeId] = { x: clamp(point.x, -100000, 100000), y: clamp(point.y, -100000, 100000) };
+        nodeViews.get(nodeId).group.setAttribute('transform', translate(positions[nodeId]));
+        const edges = incidentEdges.get(nodeId) || [];
+        const neighbors = new Set(edges.flatMap(e => [e.source, e.target]));
+        computeEdgeGeometry([...neighbors].map(key => modelNodes.get(key)), edges, positions).forEach(drawEdge);
+    }
+    const drag = api?.drag().container(() => world).clickDistance(CLICK_DISTANCE - 1e-6)
+        .subject(function() { return positions[this.getAttribute('data-node-id')]; })
+        .on('start.board', function(event) {
+            event.sourceEvent?.stopPropagation();
+            if (event.identifier === 'mouse') mouseGesture = true;
+            drags.set(event.identifier, { x: event.x, y: event.y, moved: false });
+        })
+        .on('drag.board', function(event) {
+            const start = drags.get(event.identifier);
+            if (!start) return;
+            start.moved ||= Math.hypot(event.x - start.x, event.y - start.y) * view.k >= CLICK_DISTANCE;
+            if (start.moved) moveNode(this.getAttribute('data-node-id'), event);
+        })
+        .on('end.board', function(event) {
+            const start = drags.get(event.identifier), nodeId = this.getAttribute('data-node-id');
+            drags.delete(event.identifier);
+            if (event.identifier === 'mouse') mouseGesture = false;
+            if (disposed || !modelNodes.has(nodeId) || event.sourceEvent?.type === 'touchcancel' || start?.moved) return;
+            if (start && Math.hypot(event.x - start.x, event.y - start.y) * view.k < CLICK_DISTANCE) changeSelection(nodeId);
+        });
+
+    function newNode(node) {
+        const group = svgEl('g', { 'data-node-id': node.id, role: 'button', tabindex: 0, 'aria-pressed': 'false' });
+        const entry = { group, content: svgEl('g'), clipId: id + '-portrait-' + ++sequence };
+        group.append(entry.content);
+        group.addEventListener('click', () => changeSelection(node.id));
+        group.addEventListener('dblclick', () => onOpenObject(node.id));
+        group.addEventListener('keydown', event => {
+            const direction = STEPS[event.key];
+            if (event.key === 'Enter' || event.key === ' ') {
+                event.preventDefault();
+                if (event.key === 'Enter') onOpenObject(node.id);
+                else changeSelection(node.id);
+            } else if (Array.isArray(direction)) {
+                event.preventDefault();
+                const step = event.shiftKey ? 48 : 16, { x, y } = positions[node.id];
+                changeSelection(node.id);
+                moveNode(node.id, { x: x + step * direction[0], y: y + step * direction[1] });
+            }
+        });
+        if (drag) {
+            api.select(group).call(drag);
+            group.removeAttribute('style');
+        }
+        nodeLayer.append(group);
+        return entry;
+    }
+    const rectangle = (x, y, width, height, className, rx = 4) => svgEl('rect', { x, y, width, height, rx, class: className });
+    const circle = (r, className, cx = 0, cy = 0) => svgEl('circle', { r, cx, cy, class: className });
+    function drawPnj(entry, node) {
+        const radius = node.radius, inner = radius - 2;
+        if (!entry.portrait) {
+            const clip = svgEl('clipPath', { id: entry.clipId });
+            clip.append(svgEl('circle', { r: inner }));
+            entry.initials = text('', { class: 'enq-board-initials', 'text-anchor': 'middle', y: 5 });
+            entry.portrait = svgEl('image', {
+                x: -inner, y: -inner, width: inner * 2, height: inner * 2,
+                'clip-path': `url(#${entry.clipId})`, preserveAspectRatio: 'xMidYMid slice',
+            });
+            entry.portrait.addEventListener('error', () => entry.portrait.removeAttribute('href'));
+            entry.caption = svgEl('g');
+            entry.content.append(clip, circle(radius, 'enq-board-medallion'), entry.initials,
+                entry.portrait, circle(radius, 'enq-board-ring'), entry.caption);
+        }
+        entry.initials.textContent = initialsOf(titleOf(node));
+        entry.caption.replaceChildren(wrapped(titleOf(node), 0, 46, 19, 1, { 'text-anchor': 'middle' }));
+        if (node.role) {
+            const role = shortText(node.role, 21), w = role.length * 7 + 16;
+            const badge = svgEl('g', { class: node.role === 'Suspect' ? 'enq-board-role enq-board-role--suspect' : 'enq-board-role' });
+            badge.append(rectangle(-w / 2, -52, w, 18, 'enq-board-pill', 9), text(role, { y: -39, 'text-anchor': 'middle' }));
+            entry.caption.append(badge);
+        }
+    }
+    function drawCard(entry, node) {
+        const { type, width, height } = node, { content } = entry;
+        const x = -width / 2, y = -height / 2;
+        const face = svgEl('g', { class: 'enq-board-face' });
+        face.append(rectangle(x, y, width, height, 'enq-board-card'));
+        const start = x + 12;
+        if (type === 'documents') {
+            const number = node.numero == null ? 'PIÈCE' : 'PIÈCE N° ' + node.numero;
+            const heading = node.categorie ? number + ' · ' + node.categorie : number;
+            face.append(rectangle(x + 1, y + 1, width - 2, 23, 'enq-board-strip'),
+                text(shortText(heading, 28), { x: start, y: y + 16, class: 'enq-board-small' }),
+                wrapped(titleOf(node), start, y + 40, 23, 2, { class: 'enq-board-title' }));
+            if (node.firstFileId) {
+                const asset = entry.thumbnail;
+                entry.thumbnailImage = svgEl('image', { x: x + 76, y: y + 62, width: 116, height: 56,
+                    preserveAspectRatio: 'xMaxYMid meet', ...(asset?.handle ? { href: asset.handle.url } : {}) });
+                face.append(entry.thumbnailImage);
+            }
+            const badge = audienceOf(node);
+            if (badge) {
+                face.append(rectangle(start - 3, y + height - 23, 66, 17, 'enq-board-badge'),
+                    text(badge, { x: start, y: y + height - 11, class: 'enq-board-small' }));
+            }
+        } else if (type === 'notes') {
+            face.append(wrapped(titleOf(node), start, y + 26, 19, 2, { class: 'enq-board-title' }),
+                wrapped(node.excerpt, start, y + 64, 24, 2));
+        } else {
+            face.append(circle(20, 'enq-board-seal enq-board-seal--' + (STATE_STYLES[node.etat] || 'open'), x + 32),
+                text(initialsOf(titleOf(node)), { x: x + 32, y: 5, class: 'enq-board-seal-letter', 'text-anchor': 'middle' }),
+                wrapped(titleOf(node), x + 61, -8, 17, 2, { class: 'enq-board-title' }),
+                text(node.etat, { x: x + 61, y: 28, class: 'enq-board-small' }));
+        }
+        content.replaceChildren(face);
+    }
+    function updatePortrait(entry) {
+        entry.detachPortrait?.();
+        const { node, portrait } = entry;
+        const show = (url, fallback) => {
+            const href = url || (layout !== 'mobile' && fallback ? resolvePortrait(node) : null) || DEFAULT_PORTRAIT;
+            if (portrait.getAttribute('href') !== href) portrait.setAttribute('href', href);
+        };
+        if (node.imagePath && portraitCache) {
+            entry.detachPortrait = portraitCache.attach(node.imagePath, portrait, show);
+            portraitCache.load(node);
+        } else show(null, true);
+    }
+    function dropThumbnail(entry) {
+        observer?.unobserve(entry.group);
+        waitingImages.delete(entry.group);
+        entry.thumbnail?.handle?.release();
+        entry.thumbnail = null;
+    }
+    function scheduleThumbnail(entry) {
+        const asset = entry.thumbnail;
+        if (!asset || asset.started || waitingImages.has(entry.group)) return;
+        const load = async () => {
+            observer?.unobserve(entry.group);
+            waitingImages.delete(entry.group);
+            if (entry.thumbnail !== asset || disposed || !isNodeVisible(entry.node)) return;
+            asset.started = true;
+            try {
+                const response = await readFiles(asset.doc);
+                if (entry.thumbnail !== asset) return;
+                const file = response.items.find(f => f.id === asset.doc.files[0]);
+                if (!file?.contentType?.startsWith('image/')) return;
+                const handle = await client.objectUrl(file, { thumbnail: true });
+                if (entry.thumbnail !== asset) handle.release();
+                else {
+                    asset.handle = handle;
+                    entry.thumbnailImage.setAttribute('href', handle.url);
+                }
+            } catch (error) {
+                if (entry.thumbnail === asset) {
+                    asset.started = false;
+                    onError(error);
+                }
+            }
+        };
+        if (observer) {
+            waitingImages.set(entry.group, load);
+            observer.observe(entry.group);
+        } else void load();
+    }
+    function removeNode(entry) {
+        api?.select(entry.group).on('.drag', null);
+        entry.detachPortrait?.();
+        dropThumbnail(entry);
+        entry.group.remove();
+    }
+
+    function updateNodes() {
+        const docs = new Map(records.filter(r => r.type === 'documents').map(r => [r.id, r]));
+        for (const [key, entry] of nodeViews) {
+            if (modelNodes.get(key)?.type === entry.node.type) continue;
+            removeNode(entry);
+            nodeViews.delete(key);
+        }
+        for (const node of model.nodes) {
+            const entry = nodeViews.get(node.id) || newNode(node);
+            nodeViews.set(node.id, entry);
+            const doc = docs.get(node.id), fileKey = node.firstFileId ? JSON.stringify(doc.files) : null;
+            const redraw = JSON.stringify(entry.node) !== JSON.stringify(node) || entry.thumbnail?.key !== (fileKey ?? undefined);
+            if (entry.thumbnail?.key !== (fileKey ?? undefined)) {
+                dropThumbnail(entry);
+                if (fileKey) entry.thumbnail = { key: fileKey, doc };
+            }
+            entry.node = node;
+            if (redraw) {
+                const status = typeStatus(node);
+                const label = [TYPE_LABELS[node.type], titleOf(node), node.numero ? 'n° ' + node.numero : '',
+                    node.categorie, node.role, node.statut, node.etat, audienceOf(node)].filter(Boolean).join(' · ');
+                attributes(entry.group, { class: 'enq-board-node enq-board-node--' + node.type + status, 'aria-label': label });
+                if (node.type === 'pnjs') drawPnj(entry, node);
+                else drawCard(entry, node);
+            }
+            if (node.type === 'pnjs') updatePortrait(entry);
+        }
+    }
+    function typeStatus(node) {
+        if (node.type !== 'pnjs') return node.isRoot ? ' enq-board-node--root' : '';
+        const status = fold(node.statut);
+        return ' enq-board-pnj--' + (['allie', 'ennemi', 'neutre'].includes(status) ? status : 'inconnu');
+    }
+
+    function updateEdges() {
+        const ids = new Set(model.edges.map(e => e.id));
+        for (const [key, entry] of edgeViews) {
+            if (ids.has(key)) continue;
+            entry.group.remove();
+            edgeViews.delete(key);
+        }
+        incidentEdges.clear();
+        for (const edge of model.edges) {
+            let entry = edgeViews.get(edge.id);
+            if (!entry) {
+                const group = svgEl('g', { tabindex: 0, role: 'button', 'aria-pressed': 'false' });
+                const path = svgEl('path', { class: 'enq-board-thread' }), hit = svgEl('path', { class: 'enq-board-thread-hit' });
+                const label = svgEl('g', { class: 'enq-board-edge-label' });
+                group.append(path, hit, label);
+                group.addEventListener('click', () => changeSelection(null, edge.id));
+                group.addEventListener('keydown', event => {
+                    if (!['Enter', ' '].includes(event.key)) return;
+                    event.preventDefault();
+                    changeSelection(null, edge.id);
+                });
+                edgeLayer.append(group);
+                entry = { group, path, hit, label };
+                edgeViews.set(edge.id, entry);
+            }
+            entry.edge = edge;
+            const semantic = edge.semantic || (edge.private ? 'private' : 'link');
+            attributes(entry.group, {
+                class: 'enq-board-edge enq-board-edge--' + semantic,
+                'aria-label': edge.label || 'Lien',
+                'aria-description': titleOf(modelNodes.get(edge.source)) + ' → ' + titleOf(modelNodes.get(edge.target)),
+            });
+            if (edge.directed) entry.path.setAttribute('marker-end', `url(#${id}-arrow-${semantic})`);
+            else entry.path.removeAttribute('marker-end');
+            if (edge.dashed) entry.path.setAttribute('stroke-dasharray', '6 4');
+            else entry.path.removeAttribute('stroke-dasharray');
+            const label = shortText(edge.label || '', 26), width = 16 + label.length * 7;
+            entry.label.replaceChildren(...(label ? [
+                rectangle(-width / 2, -10, width, 20, 'enq-board-cartouche'),
+                text(label, { y: 4, 'text-anchor': 'middle' }),
+            ] : []));
+            for (const key of new Set([edge.source, edge.target])) {
+                if (!incidentEdges.has(key)) incidentEdges.set(key, []);
+                incidentEdges.get(key).push(edge);
+            }
+        }
+    }
+    function update(next) {
+        if (disposed) return;
+        ({ enquete, records, pnjs, linksIndex } = next);
+        model = buildBoardModel({ enquete, records, pnjs, linksIndex });
+        modelNodes = new Map(model.nodes.map(node => [node.id, node]));
+        const seeded = disposition()?.positions || {};
+        const existingPositions = Object.fromEntries(model.nodes.flatMap(({ id: key }) => {
+            const point = Object.hasOwn(positions, key) ? positions[key] : Object.hasOwn(seeded, key) ? seeded[key] : null;
+            return point ? [[key, point]] : [];
+        }));
+        positions = computeAutoLayout(model.nodes, model.edges, { ...size, existingPositions }).positions;
+        updateNodes();
+        updateEdges();
+        changeSelection(modelNodes.has(selectedNode) ? selectedNode : null, edgeViews.has(selectedEdge) ? selectedEdge : null);
+        showLayers();
+        drawPositions();
+    }
+
+    const escape = event => {
+        if (event.key !== 'Escape' || event.defaultPrevented || (!fullscreen.active() && !board.contains(event.target))) return;
+        if (fullscreen.active() || selectedNode || selectedEdge) {
+            event.preventDefault();
+            if (fullscreen.active()) void fullscreen.exit();
+            else {
+                if (event.target === open) (nodeViews.get(selectedNode)?.group || svg).focus();
+                changeSelection();
+            }
+        }
+    };
+    background.addEventListener('click', () => changeSelection());
+    d.addEventListener('keydown', escape);
+    const resizeObserver = win?.ResizeObserver && new win.ResizeObserver(resize);
+    resizeObserver?.observe(svg);
+    if (!resizeObserver) win?.addEventListener('resize', resize);
+    resize();
+    update({ enquete, records, pnjs, linksIndex });
+    fit();
+    return {
+        update,
+        destroy() {
+            if (disposed) return;
+            disposed = true;
+            if (mouseGesture && win?.MouseEvent) {
+                // Termine le geste d3 pour retirer aussi ses écouteurs temporaires sur window.
+                win.dispatchEvent(new win.MouseEvent('mouseup', { view: win, cancelable: true }));
+            }
+            svgSelection?.on('.zoom', null);
+            drags.clear();
+            for (const entry of nodeViews.values()) removeNode(entry);
+            observer?.disconnect();
+            resizeObserver?.disconnect();
+            if (!resizeObserver) win?.removeEventListener('resize', resize);
+            d.removeEventListener('keydown', escape);
+            void fullscreen.destroy();
+            board.remove();
+        },
+    };
+}

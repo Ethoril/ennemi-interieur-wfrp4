@@ -39,10 +39,11 @@ async function resolveEnqueteSession(user,{force=false}={}){
 }
 export function createEnqueteClient({onChange,onError=()=>{},enablePersistence=true,subscribePnjs=true,types=TYPES}={}) {
   const activeTypes=(Array.isArray(types)?types:TYPES).filter(t=>TYPES.includes(t));
-  let active=true,generation=0,authState='loading',authError=null,session=null,records=new Map(),pnjs=[],stops=[],urls=new Set(),started=false,persisted=isDefaultFirestorePersisted(),unsubscribeControl=()=>{},refreshing=false;
+  let active=true,generation=0,dataEpoch=0,authState='loading',authError=null,session=null,records=new Map(),pnjs=[],stops=[],urls=new Set(),started=false,persisted=isDefaultFirestorePersisted(),unsubscribeControl=()=>{},refreshing=false;
   const refreshSession=async()=>{if(refreshing||!auth.currentUser||!active)return;refreshing=true;try{const next=await resolveEnqueteSession(auth.currentUser,{force:true});if(active&&next.uid===auth.currentUser?.uid){session=next;authState='ready';authError=null;attach(generation);}}catch(error){onError(error);}finally{refreshing=false;}};
-  const emit=()=>{if(active)onChange({authState,session,error:authError,records:[...records.values()],pnjs});};
-  const stopData=()=>{stops.splice(0).forEach(s=>s());records.clear();pnjs=[];urls.forEach(u=>URL.revokeObjectURL(u));urls.clear();};
+  const getState=()=>({authState,session,dataEpoch,error:authError,records:[...records.values()],pnjs});
+  const emit=()=>{if(active)onChange(getState());};
+  const stopData=()=>{dataEpoch++;stops.splice(0).forEach(s=>s());records.clear();pnjs=[];urls.forEach(u=>URL.revokeObjectURL(u));urls.clear();};
   const subscribe=(zone,type,token)=>{
     const path=zone.startsWith('user:')?`enq_users/${zone.slice(5)}/${type}`:`enq_${zone}/data/${type}`;
     let ids=new Set();
@@ -101,7 +102,7 @@ export function createEnqueteClient({onChange,onError=()=>{},enablePersistence=t
 
   const assertSession=()=>{if(!active||!session)throw new Error('Connexion requise');return session;};
   const api={
-    getState:()=>({authState,session,error:authError,records:[...records.values()],pnjs}),
+    getState,
     signIn:loginWithGoogle,
     retry(){const token=++generation;return activateUser(auth.currentUser||null,token,{force:true});},
     async signOut(){

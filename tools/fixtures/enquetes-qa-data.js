@@ -18,7 +18,7 @@ export const records = [
     { id:'a2', type:'annotations', zone:'user:a', document:'lettre', fileId:'qa_image', version:1, x:.6, y:.65, width:.2, height:.1, texte:'Cette signature semble familière.' },
 ].map(r=>({revision:1,authorUid:r.zone==='user:a'?'a':'gm',...r}));
 export const pnjs = [
-    { id:'marchand', type:'pnjs', zone:'commun', nom:'Marchand suspect' },
+    { id:'marchand', type:'pnjs', zone:'commun', nom:'Marchand suspect', imagePath:'../../img/pnj-default.webp' },
     { id:'conseiller', type:'pnjs', zone:'commun', nom:'Conseiller municipal' },
 ];
 export const QA_LABELS = {

@@ -1,0 +1,967 @@
+// T-02b : tests d'acceptation du moteur SVG du Tableau de liège (js/enquetes-board.js), de son
+// branchement dans js/enquetes-workspace.js (mise à jour sur place, cache unique de portraits) et
+// du signal de purge dataEpoch de js/enquetes-runtime.js.
+// Les tests n'observent que ce que le brief fixe : texte, attributs ARIA, href des <image>, appels
+// du client factice. Données fictives et génériques uniquement (00-CONVENTIONS.md § 8).
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import { registerHooks } from 'node:module';
+import { setImmediate as tick, setTimeout as sleep } from 'node:timers/promises';
+import { URL } from 'node:url';
+import { createEnqueteWorkspaceView } from '../js/enquetes-workspace.js';
+import { buildLinksIndex } from '../js/enquetes-view-model.js';
+import { sanitizeBoardPositions } from '../js/enquetes-board-model.js';
+import { createDocument, Element, flush } from './lib/enquetes-test-dom.mjs';
+
+// ------------------------------------------------------------------ outils communs
+const BOARD_URL = new URL('../js/enquetes-board.js', import.meta.url);
+const DEFAULT_MEDALLION = new URL('../img/pnj-default-medaillon.webp', BOARD_URL).href;
+const source = path => readFile(new URL('../' + path, import.meta.url), 'utf8');
+// Import dynamique : tant que le module n'existe pas, chaque test échoue séparément pour cette raison.
+const loadBoard = () => import('../js/enquetes-board.js');
+const clone = value => globalThis.structuredClone(value);
+// Assertions sur un texte source sans recopier tout le fichier dans le message d'échec.
+const present = (text, re, message = String(re)) => assert.ok(re.test(text), 'attendu : ' + message);
+const absent = (text, re, message = String(re)) => { const m = text.match(re); assert.ok(!m, `interdit : ${message} (trouvé « ${m?.[0]} »)`); };
+
+async function settle(rounds = 12) { for (let i = 0; i < rounds; i++) { await tick(); await flush(); } }
+async function until(predicate, ms = 1500) {
+    const end = Date.now() + ms;
+    while (Date.now() < end) { if (predicate()) return true; await tick(); await flush(); }
+    return predicate();
+}
+
+const kids = el => el?.children || [];
+function descendants(el) { const out = []; const walk = n => { for (const c of kids(n)) { out.push(c); walk(c); } }; walk(el); return out; }
+const tagOf = el => String(el?.tagName || '');
+const attr = (el, name) => el?.getAttribute?.(name) ?? null;
+const classesOf = el => `${el?.className || ''} ${attr(el, 'class') || ''}`.split(/\s+/u).filter(Boolean);
+const textOf = el => [el?.textContent || '', ...kids(el).map(textOf)].join(' ').replace(/\s+/gu, ' ').trim();
+const labelOf = el => String(attr(el, 'aria-label') ?? el?.ariaLabel ?? '');
+const hrefOf = el => attr(el, 'href') ?? attr(el, 'xlink:href') ?? el?.href ?? null;
+const pressedOf = el => attr(el, 'aria-pressed') ?? el?.ariaPressed ?? null;
+const idOf = value => (value && typeof value === 'object' ? value.id : value);
+function isHidden(el) {
+    for (let n = el; n; n = n.parentNode) {
+        if (n.hidden === true || attr(n, 'hidden') != null || attr(n, 'display') === 'none' || attr(n, 'visibility') === 'hidden') return true;
+        if (classesOf(n).some(c => c === 'hidden' || c === 'is-hidden' || c.endsWith('--hidden'))) return true;
+    }
+    return false;
+}
+const isBoardNode = e => (attr(e, 'role') ?? e.role) === 'button'
+    && (attr(e, 'tabindex') === '0' || e.tabIndex === 0) && tagOf(e) !== 'button';
+function boardSvg(root) {
+    const svgs = descendants(root).filter(e => tagOf(e) === 'svg');
+    return svgs.find(s => descendants(s).some(isBoardNode)) || svgs.find(s => descendants(s).some(e => tagOf(e) === 'defs')) || null;
+}
+const boardNodes = svg => descendants(svg).filter(isBoardNode);
+const nodeFor = (svg, text) => boardNodes(svg).find(n => labelOf(n).includes(text)) || null;
+const visibleNode = (svg, text) => { const n = nodeFor(svg, text); return n && !isHidden(n) ? n : null; };
+const imagesIn = el => descendants(el).filter(e => tagOf(e) === 'image');
+function portraitHref(svg, name) {
+    const node = svg && nodeFor(svg, name);
+    if (!node) return null;
+    const hrefs = imagesIn(node).map(hrefOf).filter(Boolean);
+    return hrefs.find(h => h !== DEFAULT_MEDALLION) ?? hrefs[0] ?? null;
+}
+const said = b => [textOf(b), labelOf(b), attr(b, 'title') || ''].map(s => String(s).trim());
+const buttonsIn = root => descendants(root).filter(e => tagOf(e) === 'button');
+const findButton = (root, test) => buttonsIn(root).find(b => said(b).some(test)) || null;
+const exactButton = (root, label) => findButton(root, s => s === label || s.startsWith(label + ' '));
+const visibleButton = (root, label) => buttonsIn(root).find(b => said(b).some(s => s.includes(label)) && !isHidden(b)) || null;
+const edgesWith = (svg, token) => descendants(svg).filter(e => classesOf(e).includes(token)
+    && !['marker', 'defs'].includes(tagOf(e)) && !isHidden(e));
+function assertNoStyleAttribute(root) {
+    for (const el of [root, ...descendants(root)]) {
+        assert.equal(attr(el, 'style'), null, `attribut style interdit sur <${tagOf(el)}>`);
+        assert.notEqual(tagOf(el), 'foreignObject', 'foreignObject interdit');
+    }
+}
+function selectNode(d, node) {
+    node.focus?.();
+    if (d.activeElement !== node) d.activeElement = node;
+    node.dispatch('focus');
+    node.dispatch('click', { clientX: 10, clientY: 10, detail: 1, button: 0 });
+}
+
+// Client factice des tests de portraits (brief, « Tests ») : il compte ses appels objectUrl,
+// mémorise les release et rend une URL blob: différente à chaque appel.
+function fakeClient({ files = [], portraitMode = 'auto', fileMode = 'auto' } = {}) {
+    const objectCalls = [], releases = [], saves = [], reads = [];
+    let counter = 0;
+    const client = {
+        objectCalls, releases, saves, reads,
+        signIn() {}, signOut() {}, close() {}, retry() {}, async action() {},
+        async blob() { return new globalThis.Blob(['x']); },
+        async read(action, id) {
+            reads.push({ action, id });
+            return { items: action === 'files' ? files.filter(f => f.docId === id) : [], id: null };
+        },
+        async save(command) {
+            saves.push(clone(command));
+            return { id: command.id || 'saved' + saves.length, revision: (command.baseRevision || 0) + 1, zone: command.zone };
+        },
+        objectUrl(file, options) {
+            const call = { file: clone(file), options: options ? clone(options) : options, url: 'blob:test-' + (++counter) };
+            objectCalls.push(call);
+            const handle = { url: call.url, release: () => releases.push({ id: file?.id, url: call.url }) };
+            const portrait = String(file?.id || '').startsWith('pnj:');
+            const mode = portrait ? portraitMode : fileMode;
+            if (mode === 'fail') return Promise.reject(new Error('Image indisponible'));
+            if (mode === 'manual') return new Promise((resolve, reject) => { call.resolve = () => resolve(handle); call.reject = error => reject(error); });
+            return Promise.resolve(handle);
+        },
+        portraitCalls: id => objectCalls.filter(c => c.file?.id === 'pnj:' + id),
+        portraitReleases: id => releases.filter(r => r.id === 'pnj:' + id),
+        releasesOf: url => releases.filter(r => r.url === url).length,
+    };
+    return client;
+}
+
+// ------------------------------------------------------------------ données génériques
+const FILE_F1 = { id: 'f1', docId: 'doc1', contentType: 'image/png', name: 'gazette.png', version: 1, path: 'indices/doc1/f1.png', thumbnailPath: 'indices/doc1/f1-thumb.jpg' };
+const FILE_F5 = { id: 'f5', docId: 'doc5', contentType: 'image/png', name: 'plan.png', version: 1, path: 'indices/doc5/f5.png', thumbnailPath: 'indices/doc5/f5-thumb.jpg' };
+const link = (id, a, b, role = '', zone = 'commun') => ({ id, type: 'liens', zone, a, b, role, revision: 1, authorUid: zone === 'commun' ? 'gm' : 'u1' });
+const piece = (id, titre, extra = {}) => ({ id, type: 'documents', zone: 'commun', titre, categorie: 'Autre', origine: 'piece', files: [], revision: 1, authorUid: 'gm', ...extra });
+
+function boardRecords() {
+    return [
+        { id: 'e1', type: 'enquetes', zone: 'commun', titre: 'Affaire du Quai', etat: 'Ouverte', ordre: ['doc1', 'doc2', 'doc3', 'doc4'], revision: 1, authorUid: 'gm' },
+        piece('doc1', 'Gazette de la Cité', { categorie: 'Rapport', description: 'Un article de gazette', files: ['f1'] }),
+        piece('doc2', 'Rapport confidentiel', { zone: 'mj', categorie: 'Lettre' }),
+        piece('doc3', 'Croquis du quai', { zone: 'user:u1', categorie: 'Illustration', origine: 'contribution', authorUid: 'u1' }),
+        piece('doc4', 'Témoignage du passeur', { categorie: 'Témoignage' }),
+        { id: 'n1', type: 'notes', zone: 'user:u1', titre: 'Piste du quai', texte: 'Vérifier les horaires', etiquettes: [], revision: 1, authorUid: 'u1' },
+        link('l1', 'e1', 'doc1'), link('l2', 'e1', 'doc2'), link('l3', 'e1', 'doc3'), link('l4', 'e1', 'doc4'),
+        link('l5', 'e1', 'p1', 'Suspect'), link('l6', 'e1', 'p2', 'Témoin'), link('l7', 'e1', 'n1', '', 'user:u1'),
+        { id: 'r1', type: 'relations', zone: 'commun', a: 'doc1', b: 'doc2', nature: 'Appuie', texte: '', revision: 1, authorUid: 'gm' },
+        { id: 'r2', type: 'relations', zone: 'commun', a: 'doc2', b: 'doc3', nature: 'Contredit', texte: '', revision: 1, authorUid: 'gm' },
+        { id: 'r3', type: 'relations', zone: 'commun', a: 'doc3', b: 'doc4', nature: 'Complète', texte: '', revision: 1, authorUid: 'gm' },
+        { id: 'r4', type: 'relations', zone: 'commun', a: 'doc4', b: 'doc1', nature: 'Renvoie à', texte: '', revision: 1, authorUid: 'gm' },
+    ];
+}
+function boardPnjs() {
+    return [
+        { id: 'p1', type: 'pnjs', zone: 'commun', nom: 'Marchand Suspect', statut: 'Neutre' },
+        { id: 'p2', type: 'pnjs', zone: 'commun', nom: 'Témoin Discret', statut: 'Allié' },
+    ];
+}
+// Le cache de portraits appartient au workspace et son interface n'est fixée que par attach(imagePath, element).
+// Les tests directs du moteur n'utilisent donc que des PNJ sans imagePath, avec un substitut permissif.
+function permissiveCache() {
+    const calls = [];
+    const cache = new Proxy({}, { get: (_, prop) => (prop === 'then' || typeof prop === 'symbol' ? undefined : (...args) => { calls.push([prop, args]); return undefined; }) });
+    return { cache, calls };
+}
+const initialsOf = value => String(value || '').trim().split(/\s+/u).filter(Boolean).slice(0, 2).map(w => w[0]).join('').toUpperCase() || '?';
+
+async function mountBoard({ layout = 'desktop', records = boardRecords(), pnjs = boardPnjs(), fileMode = 'auto', resolvePortrait = null } = {}) {
+    const { createEnqueteBoard } = await loadBoard();
+    const d = createDocument(), container = new Element(d, 'div');
+    d.append(container);
+    const client = fakeClient({ files: [FILE_F1, FILE_F5], fileMode });
+    const readFilesCalls = [];
+    const readFiles = doc => { readFilesCalls.push(doc?.id); return Promise.resolve({ items: [FILE_F1, FILE_F5].filter(f => f.docId === doc?.id), id: null }); };
+    const opened = [], statuses = [], errors = [], portraitRequests = [];
+    const { cache } = permissiveCache();
+    const enquete = records.find(r => r.id === 'e1');
+    const board = await createEnqueteBoard({
+        container, documentRef: d, enquete, records, pnjs, linksIndex: buildLinksIndex(records), client, readFiles,
+        resolvePortrait: resolvePortrait || ((pnj) => { portraitRequests.push(pnj?.id); }),
+        portraitCache: cache, initialsOf, layout,
+        onOpenObject: value => opened.push(value), onStatus: value => statuses.push(value), onError: error => errors.push(error),
+    });
+    await settle();
+    return { d, container, board, client, readFilesCalls, opened, statuses, errors, svg: () => boardSvg(container) };
+}
+
+// ------------------------------------------------------------------ banc du workspace
+function wsRecords() {
+    return [
+        { id: 'e1', type: 'enquetes', zone: 'commun', titre: 'Affaire du Quai', etat: 'Ouverte', ordre: ['doc1', 'doc2'], revision: 1, authorUid: 'gm' },
+        piece('doc1', 'Gazette de la Cité', { categorie: 'Rapport', description: 'Un article de gazette', files: ['f1'] }),
+        piece('doc2', 'Lettre anonyme', { categorie: 'Lettre' }),
+        link('l1', 'e1', 'doc1'), link('l2', 'e1', 'doc2'), link('l3', 'e1', 'p1', 'Suspect'), link('l4', 'e1', 'p2', 'Témoin'),
+        { id: 'r1', type: 'relations', zone: 'commun', a: 'doc1', b: 'doc2', nature: 'Appuie', texte: '', revision: 1, authorUid: 'gm' },
+        { id: 'n1', type: 'notes', zone: 'user:u1', titre: 'Piste du quai', texte: 'Vérifier les horaires', etiquettes: [], revision: 1, authorUid: 'u1' },
+        link('l5', 'e1', 'n1', '', 'user:u1'),
+        { id: 'n9', type: 'notes', zone: 'user:u1', titre: 'Note sans lien', texte: 'Brouillon', etiquettes: [], revision: 1, authorUid: 'u1' },
+    ];
+}
+const PORTRAIT_PATH = 'portraits/p1/portrait.webp';
+function wsPnjs() {
+    return [
+        { id: 'p1', type: 'pnjs', zone: 'commun', nom: 'Marchand Suspect', statut: 'Neutre', imagePath: PORTRAIT_PATH },
+        { id: 'p2', type: 'pnjs', zone: 'commun', nom: 'Témoin Discret', statut: 'Allié' },
+    ];
+}
+
+async function mountWorkspace({ layout = 'desktop', id = 'e1', portraitMode = 'auto', records = wsRecords(), pnjs = wsPnjs(), withEpoch = true } = {}) {
+    const d = createDocument(), container = new Element(d, 'main');
+    d.append(container);
+    const client = fakeClient({ files: [FILE_F1, FILE_F5], portraitMode });
+    const state = { records, pnjs, epoch: 1, session: { uid: 'u1', role: 'joueur', active: true, maintenance: false } };
+    let onChange = null;
+    // Chaque émission crée un nouvel objet session, comme le mode ?updates de la fixture ; dataEpoch est
+    // transmis à la racine et dans la session pour ne pas fixer l'emplacement que choisira le runtime.
+    const payload = (over = {}) => {
+        const session = 'session' in over ? over.session : { ...state.session, ...(withEpoch ? { dataEpoch: state.epoch } : {}) };
+        const value = { authState: session ? 'ready' : (over.authState || 'loading'), session, error: null,
+            records: over.records ?? clone(state.records), pnjs: over.pnjs ?? clone(state.pnjs) };
+        if (withEpoch) value.dataEpoch = state.epoch;
+        return value;
+    };
+    const emit = (over = {}) => { client.last = payload(over); onChange(client.last); };
+    client.getState = () => client.last;
+    let counter = 0;
+    const runtime = {
+        newEnqueteId: () => 'new' + (++counter), saveEnqueteDraft: () => true, readEnqueteDraft: () => null, removeEnqueteDraft: () => {}, listEnqueteDrafts: () => [],
+        createEnqueteClient(options) { onChange = options.onChange; globalThis.queueMicrotask(() => emit()); return client; },
+    };
+    const view = createEnqueteWorkspaceView({ container, id, layout, loadRuntime: async () => runtime, onOpen: () => {}, onOpenPnj: () => {} });
+    await view.mount();
+    await settle();
+    const h = { d, container, view, client, state, emit, svg: () => boardSvg(container) };
+    h.update = async (change) => { change(h.state); h.emit(); await settle(); };
+    return h;
+}
+const remote = {
+    addPiece: k => state => { state.records.push(piece('doc' + k, 'Pièce versée ' + k), link('lk' + k, 'e1', 'doc' + k)); },
+    reviseOtherNote: state => { const note = state.records.find(r => r.id === 'n9'); note.texte += ' +'; note.revision++; },
+    reviseDossier: state => { state.records.find(r => r.id === 'e1').revision++; },
+};
+const THREE_UPDATES = [remote.addPiece(3), remote.reviseOtherNote, remote.reviseDossier];
+
+async function openBoard(h) {
+    // Bureau : onglet « Tableau des liens » du dossier ; mobile : entrée du menu d'actions (graphDialog).
+    const tab = buttonsIn(h.container).find(b => attr(b, 'role') === 'tab' && textOf(b) === 'Tableau des liens');
+    if (tab) tab.click();
+    else {
+        const anchor = h.d.createElement('button');
+        h.d.append(anchor);
+        h.view.openMenu(anchor);
+        const item = buttonsIn(h.container).find(b => textOf(b) === 'Tableau des liens');
+        assert.ok(item, 'entrée « Tableau des liens » attendue dans le menu mobile');
+        item.click();
+    }
+    assert.ok(await until(() => boardSvg(h.container)), 'le tableau SVG doit être monté');
+    await settle();
+    return boardSvg(h.container);
+}
+// Le tableau vit dans le détail (bureau) ou dans le dialogue mobile : on y cherche ses contrôles,
+// pour ne pas confondre le filtre « Pièces » avec l'onglet « Pièces 3 » de la liste.
+const boardScope = h => descendants(h.container).find(e => classesOf(e).includes('enq-graph-dialog') && e.open)
+    || descendants(h.container).find(e => classesOf(e).includes('enq-detail')) || h.container;
+const castImage = (h, name) => {
+    const card = descendants(h.container).find(e => classesOf(e).includes('enq-cast-card') && textOf(e).includes(name));
+    return card ? descendants(card).find(e => tagOf(e) === 'img') || null : null;
+};
+const lastDisposition = h => h.client.saves.filter(s => s.type === 'dispositions').at(-1);
+async function saveDisposition(h) {
+    const save = visibleButton(boardScope(h), 'Enregistrer ma disposition');
+    assert.ok(save, 'bouton « Enregistrer ma disposition » attendu');
+    const before = h.client.saves.length;
+    save.click();
+    await settle();
+    assert.equal(h.client.saves.length, before + 1, 'un enregistrement de disposition attendu');
+    return lastDisposition(h);
+}
+
+// =================================================================== § 1 module et contraintes statiques
+test('T-02b §1 board module exports createEnqueteBoard and imports nothing from the workspace', async () => {
+    const mod = await loadBoard();
+    assert.equal(typeof mod.createEnqueteBoard, 'function');
+    const text = await source('js/enquetes-board.js');
+    absent(text, /enquetes-workspace(?:-bureau)?\.js/u, 'le moteur ne doit rien importer du workspace (options injectées)');
+});
+
+test('T-02b §1.1 board source writes no style attribute, no foreignObject and no literal colour', async () => {
+    const text = await source('js/enquetes-board.js');
+    absent(text, /setAttribute\(\s*['"`]style['"`]/u);
+    absent(text, /\.attr\(\s*['"`]style['"`]/u);
+    absent(text, /\bstyle=\\?["']/u, 'aucun attribut style= dans du balisage assemblé');
+    absent(text, /<style\b/u);
+    absent(text, /foreignObject/u);
+    absent(text, /['"`]#[0-9a-fA-F]{3}(?:[0-9a-fA-F]{3})?(?:[0-9a-fA-F]{2})?['"`]/u, 'aucune couleur hexadécimale littérale');
+    absent(text, /\b(?:rgba?|hsla?)\(/u, 'aucune couleur rgb()/hsl() littérale');
+});
+
+test('T-02b §1.1 no title→cover table (DOSSIER_COVERS) in the board or the workspace', async () => {
+    for (const path of ['js/enquetes-board.js', 'js/enquetes-workspace.js']) {
+        const text = await source(path);
+        absent(text, /DOSSIER_COVERS|dossierCoverUrl/u, path);
+    }
+});
+
+test('T-02b §1.1 default PNJ medallion is resolved with new URL(..., import.meta.url), never a raw relative path', async () => {
+    const text = await source('js/enquetes-board.js');
+    absent(text, /['"`](?:\.\/)?img\/pnj-default/u, 'chemin relatif brut interdit (la page mobile vit sous /app/)');
+    if (text.includes('pnj-default-medaillon')) {
+        present(text, /new URL\(\s*['"`]\.\.\/img\/pnj-default-medaillon\.webp['"`]\s*,\s*import\.meta\.url\s*\)/u);
+    }
+    await readFile(new URL('../img/pnj-default-medaillon.webp', import.meta.url));
+});
+
+test('T-02b §2.1 graph.destroy replaces graph.stop in the workspace and the board is wired with the injected helpers', async () => {
+    const text = await source('js/enquetes-workspace.js');
+    absent(text, /\bgraph\s*\??\.\s*stop\b/u, 'plus aucun appel graph.stop()');
+    absent(text, /\bstop\s*\(\s*\)\s*\{\s*graphActive/u, 'l’ancien objet graphe { stop() } ne doit plus exister');
+    present(text, /\bgraph\s*\??\.\s*destroy\b/u, 'graph.destroy() attendu');
+    present(text, /\bgraph\s*\??\.\s*update\s*\(/u, 'graph.update(...) attendu dans render()');
+    present(text, /enquetes-board\.js/u);
+    for (const name of ['createEnqueteBoard', 'portraitCache', 'resolvePortrait', 'initialsOf']) {
+        present(text, new RegExp('\\b' + name + '\\b', 'u'), name);
+    }
+});
+
+test('T-02b §1.3 the disposition save goes through sanitizeBoardPositions', async () => {
+    const files = { 'js/enquetes-board.js': await source('js/enquetes-board.js'), 'js/enquetes-workspace.js': await source('js/enquetes-workspace.js') };
+    const callers = Object.entries(files).filter(([, text]) => /sanitizeBoardPositions\s*\(/u.test(text));
+    assert.ok(callers.length, 'sanitizeBoardPositions(...) doit être appelé avant client.save');
+    for (const [path, text] of callers) present(text, /import\s*\{[^}]*\bsanitizeBoardPositions\b[^}]*\}\s*from\s*['"]\.\/enquetes-board-model\.js['"]/u, path);
+});
+
+test('T-02b §3.2 sw.js precaches the board module', async () => {
+    present(await source('sw.js'), /['"]\.\/js\/enquetes-board\.js['"]/u);
+});
+
+test('T-02b §3.1 board tokens live on .enq-workspace with parchment overrides; old .enq-graph-node styles are gone', async () => {
+    const blocks = text => [...text.replace(/\/\*[^]*?\*\//gu, '').matchAll(/([^{}]+)\{([^{}]*)\}/gu)]
+        .map(m => ({ selectors: m[1].split(',').map(s => s.trim().replace(/\s+/gu, ' ').replace(/'/gu, '"')), body: m[2] }));
+    const workspace = blocks(await source('css/enquetes-workspace.css'));
+    const parchment = blocks(await source('css/theme-parchment.css'));
+    const declares = (list, selector, token) => list.some(b => b.selectors.includes(selector) && new RegExp(token + '\\s*:', 'u').test(b.body));
+    for (const token of ['--enq-board-bg', '--enq-board-grid', '--enq-board-note-bg', '--enq-board-note-ink']) {
+        assert.ok(declares(workspace, '.enq-workspace', token), token + ' sur .enq-workspace');
+        assert.ok(declares(parchment, '[data-theme="parchment"] .enq-workspace', token), token + ' en thème parchemin');
+    }
+    for (const list of [workspace, parchment]) assert.ok(!list.some(b => b.selectors.includes(':root') && /--enq-board-/u.test(b.body)), 'jetons --enq-board-* hors de :root');
+    const css = await source('css/enquetes-workspace.css');
+    absent(css, /\.enq-graph-node/u, 'les styles .enq-graph-node* sont remplacés par .enq-board-*');
+    for (const kind of ['supports', 'opposes', 'completes', 'references', 'link', 'private']) present(css, new RegExp('\\.enq-board-edge--' + kind + '\\b', 'u'), kind);
+    present(css, /\.enq-graph\b/u, '.enq-graph reste utilisé');
+});
+
+test('T-02b §3.3 one fixture PNJ carries the generic local imagePath', async () => {
+    const { pnjs } = await import('./fixtures/enquetes-qa-data.js');
+    assert.ok(pnjs.some(p => p.imagePath === '../../img/pnj-default.webp'));
+});
+
+// --------------------------------------------------------------- runtime : signal dataEpoch (stubs Firebase)
+const STUB_KEY = '__enqT02bStub';
+function installRuntimeStubs() {
+    if (globalThis[STUB_KEY]) return globalThis[STUB_KEY];
+    const listeners = [];
+    const stub = {
+        auth: { currentUser: null }, authCallback: null, listeners, session: { uid: 'u1', role: 'joueur', active: true, maintenance: false },
+        onAuthStateChanged(_, callback) { stub.authCallback = callback; return () => {}; },
+        onSnapshot(target, a, b, c) {
+            const [next, error] = typeof a === 'function' ? [a, b] : [b, c];
+            const entry = { path: target?.path, next, error, active: true };
+            listeners.push(entry);
+            return () => { entry.active = false; };
+        },
+        async call(name) { if (name === 'getEnqueteSession') return { ...stub.session }; throw new Error('appel inattendu : ' + name); },
+        active: path => [...listeners].reverse().find(l => l.active && l.path === path),
+    };
+    globalThis[STUB_KEY] = stub;
+    const S = `globalThis.${STUB_KEY}`;
+    const modules = {
+        'firebase-auth.js': `export const onAuthStateChanged=(...a)=>${S}.onAuthStateChanged(...a);`,
+        'firebase-firestore.js': `export const collection=(db,path)=>({path}),doc=(db,path)=>({path}),query=c=>c,where=()=>({}),onSnapshot=(...a)=>${S}.onSnapshot(...a),runTransaction=async()=>{throw new Error('stub');},serverTimestamp=()=>null,enableIndexedDbPersistence=async()=>{},terminate=async()=>{},clearIndexedDbPersistence=async()=>{};`,
+        'firebase-functions.js': `export const httpsCallable=(f,name)=>async data=>({data:await ${S}.call(name,data)});`,
+        'firebase-storage.js': 'export const ref=(s,p)=>({p}),uploadBytesResumable=()=>{throw new Error(\'stub\');},getBlob=async()=>new Blob([\'x\']),deleteObject=async()=>{};',
+        './firebase-init.js': `export const auth=${S}.auth,db={},storage={},functions={};export const isDefaultFirestorePersisted=()=>false,markDefaultFirestorePersisted=()=>{};`,
+        './auth.js': 'export const loginWithGoogle=()=>{},logout=async()=>{};',
+    };
+    registerHooks({
+        resolve(specifier, context, nextResolve) {
+            const name = specifier.startsWith('https://www.gstatic.com/firebasejs/') ? specifier.split('/').pop()
+                : context.parentURL?.endsWith('/js/enquetes-runtime.js') && modules[specifier] ? specifier : null;
+            if (name && modules[name]) return { url: 'data:text/javascript,' + encodeURIComponent(modules[name]), shortCircuit: true };
+            return nextResolve(specifier, context);
+        },
+    });
+    return stub;
+}
+
+test('T-02b §1.1 runtime: dataEpoch changes on every stopData (maintenance, refreshSession, retry) and only then', async () => {
+    const stub = installRuntimeStubs();
+    const { createEnqueteClient } = await import('../js/enquetes-runtime.js');
+    const payloads = [];
+    const client = createEnqueteClient({ onChange: p => payloads.push(p), onError: () => {}, enablePersistence: false });
+    const epochOf = p => p?.dataEpoch ?? p?.session?.dataEpoch;
+    const last = () => payloads.at(-1);
+    try {
+        stub.auth.currentUser = { uid: 'u1' };
+        await stub.authCallback(stub.auth.currentUser);
+        await settle();
+        assert.equal(last()?.session?.uid, 'u1');
+        const e0 = epochOf(last());
+        assert.equal(typeof e0, 'number', 'dataEpoch doit être transmis avec la session dans onChange');
+        // Instantanés successifs (mode ?updates) : aucun stopData, donc même dataEpoch.
+        const docs = stub.active('enq_commun/data/documents');
+        assert.ok(docs, 'abonnement aux pièces communes attendu');
+        const before = payloads.length;
+        for (let i = 0; i < 3; i++) docs.next({ docs: [{ id: 'd' + i, data: () => ({ titre: 'Pièce ' + i }) }], metadata: { fromCache: false } });
+        assert.equal(payloads.length, before + 3);
+        assert.deepEqual(payloads.slice(-3).map(epochOf), [e0, e0, e0], 'les instantanés ne changent pas dataEpoch');
+        // Maintenance activée puis levée : attach() → stopData() à chaque fois.
+        const control = stub.active('enq_control/public');
+        assert.ok(control, 'écoute de enq_control/public attendue');
+        control.next({ exists: () => true, data: () => ({ active: true, maintenance: true }) });
+        const e1 = epochOf(last());
+        assert.ok(e1 > e0, 'maintenance : dataEpoch incrémenté');
+        stub.session = { ...stub.session, maintenance: false };
+        control.next({ exists: () => true, data: () => ({ active: true, maintenance: false }) });
+        const e2 = epochOf(last());
+        assert.ok(e2 > e1, 'levée de maintenance : dataEpoch incrémenté');
+        // refreshSession, déclenché par un refus d'accès sur un abonnement.
+        const notes = stub.active('enq_users/u1/notes');
+        assert.ok(notes, 'abonnement aux notes personnelles attendu');
+        notes.error({ code: 'permission-denied', message: 'refus' });
+        await settle();
+        const e3 = epochOf(last());
+        assert.ok(e3 > e2, 'refreshSession : dataEpoch incrémenté');
+        await client.retry();
+        await settle();
+        const e4 = epochOf(last());
+        assert.ok(e4 > e3, 'retry : dataEpoch incrémenté');
+        assert.equal(last()?.session?.uid, 'u1');
+    } finally {
+        client.close();
+    }
+});
+
+// =================================================================== § 1 rendu du moteur sur faux DOM
+test('T-02b board renders typed cards, semantic edges, markers and pattern without any style attribute', async () => {
+    const b = await mountBoard();
+    const svg = b.svg();
+    assert.ok(svg, '<svg> du tableau attendu dans le conteneur');
+    assertNoStyleAttribute(b.container);
+    const dossier = nodeFor(svg, 'Affaire du Quai'), gazette = nodeFor(svg, 'Gazette de la Cité'), secret = nodeFor(svg, 'Rapport confidentiel'),
+        perso = nodeFor(svg, 'Croquis du quai'), pnj = nodeFor(svg, 'Marchand Suspect'), note = nodeFor(svg, 'Piste du quai');
+    for (const [name, node] of Object.entries({ dossier, gazette, secret, perso, pnj, note })) assert.ok(node, 'carte attendue : ' + name);
+    // Pièce : bande « PIÈCE N° N · catégorie », titre, badges d'audience.
+    assert.match(textOf(gazette), /PIÈCE N° 1\b/u);
+    assert.match(textOf(gazette), /Rapport/u);
+    assert.match(textOf(gazette), /Gazette/u);
+    assert.match(textOf(secret), /Secret MJ/u);
+    assert.match(textOf(perso), /Personnel/u);
+    assert.doesNotMatch(textOf(gazette), /Secret MJ|Personnel/u);
+    // PNJ : nom centré et pastille de rôle ; note : titre ; dossier : titre.
+    assert.match(textOf(pnj), /Marchand Suspect/u);
+    assert.match(textOf(pnj), /Suspect/u);
+    assert.match(textOf(note), /Piste du quai/u);
+    assert.match(textOf(dossier), /Affaire du Quai/u);
+    // Cartes typées : des classes .enq-board-* différentes par type.
+    const signature = node => [...new Set([node, ...descendants(node)].flatMap(classesOf))].sort().join(' ');
+    const typed = [dossier, gazette, pnj, note].map(signature);
+    for (const s of typed) assert.match(s, /\benq-board-/u);
+    assert.equal(new Set(typed).size, 4, 'chaque type de carte a son propre habillage');
+    // Arêtes sémantiques et marqueurs.
+    for (const kind of ['supports', 'opposes', 'completes', 'references', 'link', 'private']) {
+        assert.ok(edgesWith(svg, 'enq-board-edge--' + kind).length, 'arête .enq-board-edge--' + kind);
+    }
+    const defs = descendants(svg).filter(e => tagOf(e) === 'defs');
+    assert.ok(defs.some(def => descendants(def).some(e => tagOf(e) === 'marker')), '<marker> dans <defs>');
+    assert.ok(defs.some(def => descendants(def).some(e => tagOf(e) === 'pattern')), 'fond via <pattern>');
+    for (const label of ['Appuie', 'Contredit', 'Complète', 'Renvoie à']) assert.ok(textOf(svg).includes(label), 'étiquette ' + label);
+    assert.ok(descendants(svg).some(e => tagOf(e) === 'rect'), 'cartouches <rect>');
+    b.board.destroy();
+});
+
+test('T-02b board nodes are keyboard reachable buttons with a complete aria-label', async () => {
+    const b = await mountBoard();
+    const svg = b.svg();
+    const expected = ['Affaire du Quai', 'Gazette de la Cité', 'Rapport confidentiel', 'Croquis du quai', 'Témoignage du passeur', 'Marchand Suspect', 'Témoin Discret', 'Piste du quai'];
+    for (const label of expected) {
+        const node = nodeFor(svg, label);
+        assert.ok(node, 'nœud avec tabindex="0", role="button" et aria-label contenant ' + label);
+    }
+    for (const node of boardNodes(svg)) assert.ok(labelOf(node).trim().length > 0);
+    b.board.destroy();
+});
+
+test('T-02b board shows initials or the local default medallion for a PNJ without image', async () => {
+    const b = await mountBoard();
+    const svg = b.svg(), node = nodeFor(svg, 'Témoin Discret');
+    const hrefs = imagesIn(node).map(hrefOf).filter(Boolean);
+    for (const href of hrefs) assert.equal(href, DEFAULT_MEDALLION, 'seule l’illustration locale résolue par new URL est permise');
+    assert.ok(hrefs.includes(DEFAULT_MEDALLION) || textOf(node).includes('TD'), 'initiales ou illustration par défaut locale');
+    for (const href of imagesIn(svg).map(hrefOf).filter(Boolean)) {
+        assert.ok(/^(?:blob:|data:|file:)/u.test(href) || href === DEFAULT_MEDALLION, 'image locale ou blob: : ' + href);
+    }
+    b.board.destroy();
+});
+
+test('T-02b board in mobile layout never shows a remote https image, even if the fallback resolver offers one', async () => {
+    const pnjs = [{ id: 'p1', type: 'pnjs', zone: 'commun', nom: 'Marchand Suspect', imageUrl: 'https://example.test/portrait.webp' }, boardPnjs()[1]];
+    const naive = (pnj, ...args) => { const onUrl = args.find(a => typeof a === 'function'); if (pnj?.imageUrl && onUrl) onUrl(pnj.imageUrl); };
+    const b = await mountBoard({ layout: 'mobile', pnjs, resolvePortrait: naive });
+    const svg = b.svg();
+    assert.ok(nodeFor(svg, 'Marchand Suspect'));
+    for (const href of imagesIn(b.container).map(hrefOf).filter(Boolean)) assert.doesNotMatch(href, /^https?:/u, 'URL distante interdite sous layout mobile');
+    assertNoStyleAttribute(b.container);
+    b.board.destroy();
+});
+
+test('T-02b board layer filters toggle aria-pressed and hide the matching cards and edges', async () => {
+    const b = await mountBoard();
+    const svg = b.svg();
+    const filters = Object.fromEntries(['Pièces', 'PNJ', 'Mes notes', 'Relations'].map(label => [label, exactButton(b.container, label)]));
+    for (const [label, button] of Object.entries(filters)) {
+        assert.ok(button, 'filtre de calque ' + label);
+        assert.equal(pressedOf(button), 'true', label + ' actif au départ');
+    }
+    filters.PNJ.click(); await settle();
+    assert.equal(pressedOf(filters.PNJ), 'false');
+    assert.equal(visibleNode(svg, 'Marchand Suspect'), null, 'PNJ masqués');
+    assert.ok(visibleNode(svg, 'Gazette de la Cité'), 'pièces toujours visibles');
+    filters.PNJ.click(); await settle();
+    assert.equal(pressedOf(filters.PNJ), 'true');
+    assert.ok(visibleNode(svg, 'Marchand Suspect'), 'PNJ réaffichés');
+    filters['Mes notes'].click(); await settle();
+    assert.equal(visibleNode(svg, 'Piste du quai'), null, 'notes masquées');
+    filters.Pièces.click(); await settle();
+    assert.equal(visibleNode(svg, 'Gazette de la Cité'), null, 'pièces masquées');
+    filters.Pièces.click(); await settle();
+    filters.Relations.click(); await settle();
+    assert.equal(pressedOf(filters.Relations), 'false');
+    assert.equal(edgesWith(svg, 'enq-board-edge--supports').length, 0, 'relations masquées');
+    assert.equal(b.svg(), svg, 'le filtrage garde le même <svg>');
+    b.board.destroy();
+});
+
+test('T-02b board view controls exist and work on the fake DOM without errors', async () => {
+    const b = await mountBoard();
+    const controls = {
+        zoomIn: findButton(b.container, s => s === '＋' || s === '+'),
+        zoomOut: findButton(b.container, s => s === '−' || s === '-'),
+        recenter: findButton(b.container, s => s.includes('Recentrer')),
+        relayout: findButton(b.container, s => s.includes('Réorganiser auto')),
+        fullscreen: findButton(b.container, s => s.includes('Plein écran')),
+        save: findButton(b.container, s => s.includes('Enregistrer ma disposition')),
+    };
+    for (const [name, button] of Object.entries(controls)) assert.ok(button, 'contrôle ' + name);
+    for (const name of ['zoomIn', 'zoomOut', 'recenter', 'relayout', 'fullscreen']) { controls[name].click(); await settle(); }
+    b.d.dispatch('keydown', { key: 'Escape' });
+    await sleep(350);
+    await settle();
+    assert.deepEqual(b.errors, [], 'aucune erreur remontée sur le faux DOM');
+    assert.ok(b.svg(), 'le tableau reste monté');
+    assertNoStyleAttribute(b.container);
+    b.board.destroy();
+});
+
+test('T-02b board thumbnails reuse readFiles then objectUrl(file, { thumbnail: true }) without client.read', async () => {
+    const b = await mountBoard();
+    assert.ok(b.readFilesCalls.includes('doc1'), 'readFiles(doc) réutilisé pour la pièce illustrée');
+    assert.deepEqual(b.client.reads.filter(r => r.action === 'files'), [], 'aucun client.read(\'files\') direct');
+    const thumbs = b.client.objectCalls.filter(c => c.file?.id === 'f1');
+    assert.ok(thumbs.length >= 1, 'miniature demandée');
+    for (const call of thumbs) assert.equal(call.options?.thumbnail, true);
+    const gazette = nodeFor(b.svg(), 'Gazette de la Cité');
+    assert.ok(imagesIn(gazette).map(hrefOf).some(href => thumbs.some(c => c.url === href)), 'miniature blob: affichée sur la carte');
+    b.board.destroy();
+});
+
+test('T-02b board.destroy() releases every engine thumbnail handle exactly once, including one resolved late', async () => {
+    const b = await mountBoard();
+    const thumbs = b.client.objectCalls.filter(c => c.file?.id === 'f1');
+    assert.ok(thumbs.length >= 1);
+    assert.equal(b.board.stop, undefined, 'un seul nom de cycle de vie : destroy()');
+    b.board.destroy();
+    await settle();
+    for (const call of thumbs) assert.equal(b.client.releasesOf(call.url), 1, 'release unique de ' + call.url);
+    assert.ok(b.client.releases.every(r => !String(r.id).startsWith('pnj:')), 'le moteur ne relâche aucun portrait');
+
+    const late = await mountBoard({ fileMode: 'manual' });
+    const pending = late.client.objectCalls.filter(c => c.file?.id === 'f1');
+    assert.ok(pending.length >= 1);
+    late.board.destroy();
+    pending.forEach(call => call.resolve());
+    await settle();
+    for (const call of pending) assert.equal(late.client.releasesOf(call.url), 1, 'une miniature arrivée après destroy() est relâchée');
+});
+
+test('T-02b board.update() keeps the same <svg>, adds new cards and releases the thumbnail of a removed piece', async () => {
+    const b = await mountBoard();
+    const svg = b.svg();
+    assert.equal(typeof b.board.update, 'function');
+    const first = b.client.objectCalls.filter(c => c.file?.id === 'f1');
+    const records = boardRecords().filter(r => !['doc1', 'l1', 'r1', 'r4'].includes(r.id));
+    records.push(piece('doc5', 'Plan du port', { categorie: 'Carte', files: ['f5'] }), link('l9', 'e1', 'doc5'));
+    await b.board.update({ enquete: records.find(r => r.id === 'e1'), records, pnjs: boardPnjs(), linksIndex: buildLinksIndex(records) });
+    await settle();
+    assert.equal(b.svg(), svg, 'même <svg> après update');
+    assert.ok(nodeFor(svg, 'Plan du port'), 'nouvelle pièce affichée');
+    assert.equal(nodeFor(svg, 'Gazette de la Cité'), null, 'pièce retirée');
+    for (const call of first) assert.equal(b.client.releasesOf(call.url), 1, 'miniature de la pièce retirée relâchée');
+    b.board.destroy();
+    await settle();
+    for (const call of b.client.objectCalls) assert.equal(b.client.releasesOf(call.url), 1, 'aucune fuite blob: ' + call.url);
+});
+
+test('T-02b board click selects a card and shows a quick preview; open via button, double-click and Enter; Escape deselects', async () => {
+    const b = await mountBoard();
+    const node = nodeFor(b.svg(), 'Témoignage du passeur');
+    selectNode(b.d, node);
+    await settle();
+    const open = visibleButton(b.container, 'Ouvrir la fiche');
+    assert.ok(open, 'barre d’aperçu rapide avec « Ouvrir la fiche »');
+    const svg = b.svg();
+    let bar = open.parentNode;
+    while (bar && bar !== b.container && !textOf(bar).includes('Témoignage du passeur')) bar = bar.parentNode;
+    assert.ok(bar && bar !== b.container && !bar.contains(svg), 'la barre d’aperçu, hors du canevas, affiche le titre');
+    open.click(); await settle();
+    assert.deepEqual(b.opened.map(idOf), ['doc4']);
+    node.dispatch('dblclick', { clientX: 10, clientY: 10, detail: 2 }); await settle();
+    assert.deepEqual(b.opened.map(idOf), ['doc4', 'doc4'], 'double-clic ouvre l’objet');
+    node.dispatch('keydown', { key: 'Enter' }); await settle();
+    assert.deepEqual(b.opened.map(idOf), ['doc4', 'doc4', 'doc4'], 'Entrée ouvre l’objet');
+    node.dispatch('keydown', { key: 'Escape' }); await settle();
+    assert.equal(visibleButton(b.container, 'Ouvrir la fiche'), null, 'Échap désélectionne');
+    b.board.destroy();
+});
+
+// =================================================================== § 2 intégration workspace
+test('T-02b workspace board tab: toolbar and accessible board; leaving the tab destroys it (thumbnails released, pnj handles kept)', async () => {
+    const h = await mountWorkspace();
+    assert.ok(await until(() => castImage(h, 'Marchand Suspect')), 'portrait chargé dans l’onglet Dossier');
+    const before = h.client.objectCalls.length;
+    const svg = await openBoard(h);
+    let host = svg.parentNode;
+    while (host && !classesOf(host).includes('enq-graph')) host = host.parentNode;
+    assert.ok(host, 'le tableau vit dans .enq-graph');
+    assertNoStyleAttribute(h.container);
+    for (const label of ['Pièces', 'PNJ', 'Mes notes', 'Relations']) assert.equal(pressedOf(exactButton(boardScope(h), label)), 'true', label);
+    assert.ok(nodeFor(svg, 'Gazette de la Cité') && nodeFor(svg, 'Marchand Suspect'));
+    const boardThumbs = h.client.objectCalls.slice(before).filter(c => c.file?.id === 'f1');
+    assert.ok(boardThumbs.length >= 1, 'miniature de la pièce sur le tableau');
+    exactButton(h.container, 'Dossier').click();
+    await settle();
+    assert.equal(h.svg(), null, 'tableau détruit en quittant l’onglet');
+    for (const call of boardThumbs) assert.equal(h.client.releasesOf(call.url), 1, 'destroy() relâche les miniatures du moteur');
+    assert.equal(h.client.portraitReleases('p1').length, 0, 'destroy() ne relâche pas les portraits du cache');
+    await openBoard(h);
+    assert.equal(h.client.portraitCalls('p1').length, 1, 'cache unique : aucun nouvel appel au retour sur le tableau');
+    h.view.unmount();
+    assert.equal(h.client.portraitReleases('p1').length, 1, 'portrait relâché exactement une fois à unmount()');
+});
+
+test('T-02b portraits kept across 3 remote updates on the board tab, after passing through the Dossier tab', async () => {
+    const h = await mountWorkspace();
+    assert.ok(await until(() => castImage(h, 'Marchand Suspect')));
+    const svg = await openBoard(h);
+    const calls = h.client.portraitCalls('p1');
+    assert.equal(calls.length, 1);
+    assert.deepEqual(calls[0].file, { id: 'pnj:p1', path: PORTRAIT_PATH });
+    const href = portraitHref(svg, 'Marchand Suspect');
+    assert.equal(href, calls[0].url, 'portrait blob: affiché sur le tableau');
+    // Médaillon : le portrait est découpé par un <clipPath> du tableau.
+    const node = nodeFor(svg, 'Marchand Suspect'), image = imagesIn(node).find(e => hrefOf(e) === href);
+    let clipped = null;
+    for (let n = image; n && !clipped; n = n === node ? null : n.parentNode) clipped = attr(n, 'clip-path');
+    const clipId = clipped?.match(/url\(#([^)]+)\)/u)?.[1];
+    assert.ok(clipId, 'clip-path="url(#…)" sur le portrait');
+    assert.ok(descendants(svg).some(e => tagOf(e) === 'clipPath' && (attr(e, 'id') ?? e.id) === clipId), '<clipPath> correspondant');
+    for (const change of THREE_UPDATES) await h.update(change);
+    assert.ok(nodeFor(svg, 'Pièce versée 3'), 'la mise à jour distante est appliquée');
+    assert.equal(h.svg(), svg, 'même <svg> (===)');
+    assert.equal(h.client.portraitCalls('p1').length, 1, 'objectUrl appelé exactement une fois pour ce portrait');
+    assert.equal(portraitHref(svg, 'Marchand Suspect'), href, 'href identique');
+    assert.equal(h.client.portraitReleases('p1').length, 0, 'aucun release pnj: pendant les mises à jour');
+    h.view.unmount();
+    assert.equal(h.client.portraitReleases('p1').length, 1);
+    assert.equal(h.client.releasesOf(href), 1);
+});
+
+test('T-02b portraits kept across 3 remote updates in the mobile board dialog; closing the dialog destroys the board only', async () => {
+    const h = await mountWorkspace({ layout: 'mobile' });
+    assert.equal(h.client.portraitCalls('p1').length, 0, 'onglet Pièces mobile : aucun portrait demandé');
+    const before = h.client.objectCalls.length;
+    const svg = await openBoard(h);
+    assert.ok(await until(() => String(portraitHref(svg, 'Marchand Suspect')).startsWith('blob:')), 'portrait chargé par le tableau');
+    const href = portraitHref(svg, 'Marchand Suspect');
+    for (const change of THREE_UPDATES) await h.update(change);
+    assert.equal(h.svg(), svg, 'même <svg> (===) dans le dialogue mobile');
+    assert.equal(h.client.portraitCalls('p1').length, 1);
+    assert.equal(portraitHref(svg, 'Marchand Suspect'), href);
+    assert.equal(h.client.portraitReleases('p1').length, 0);
+    const boardThumbs = h.client.objectCalls.slice(before).filter(c => c.file?.id === 'f1');
+    const dialog = descendants(h.container).find(e => classesOf(e).includes('enq-graph-dialog'));
+    assert.ok(dialog, '<dialog class="enq-graph-dialog">');
+    exactButton(dialog, 'Fermer').click();
+    await settle();
+    for (const call of boardThumbs) assert.equal(h.client.releasesOf(call.url), 1, 'fermeture : miniatures relâchées');
+    assert.equal(h.client.portraitReleases('p1').length, 0, 'fermeture : portrait conservé dans le cache');
+    h.view.unmount();
+    assert.equal(h.client.portraitReleases('p1').length, 1);
+});
+
+test('T-02b update during a pending portrait load: board tab gets the blob URL after 2 updates', async () => {
+    const h = await mountWorkspace({ portraitMode: 'manual' });
+    const svg = await openBoard(h);
+    await h.update(remote.addPiece(3));
+    await h.update(remote.reviseOtherNote);
+    const calls = h.client.portraitCalls('p1');
+    assert.equal(calls.length, 1, 'une seule demande en cours pour cet imagePath');
+    calls[0].resolve();
+    await settle();
+    assert.equal(h.client.portraitCalls('p1').length, 1);
+    assert.equal(portraitHref(h.svg(), 'Marchand Suspect'), calls[0].url, 'le tableau affiche l’URL obtenue, pas les initiales');
+    assert.equal(h.svg(), svg);
+    h.view.unmount();
+    assert.equal(h.client.portraitReleases('p1').length, 1);
+});
+
+test('T-02b update during a pending portrait load: Dossier tab (renderCast) gets the blob URL after 2 updates', async () => {
+    const h = await mountWorkspace({ portraitMode: 'manual' });
+    await h.update(remote.addPiece(3));
+    await h.update(remote.reviseOtherNote);
+    const calls = h.client.portraitCalls('p1');
+    assert.equal(calls.length, 1);
+    calls[0].resolve();
+    await settle();
+    assert.equal(h.client.portraitCalls('p1').length, 1);
+    assert.equal(castImage(h, 'Marchand Suspect')?.src, calls[0].url, '<img> de la liste Personnages');
+    h.view.unmount();
+    assert.equal(h.client.portraitReleases('p1').length, 1);
+});
+
+async function assertPurged(h, firstUrl) {
+    assert.ok(await until(() => h.svg() && h.client.portraitCalls('p1').length === 2), 'nouvel appel objectUrl à la reprise');
+    await settle();
+    const calls = h.client.portraitCalls('p1');
+    assert.equal(calls.length, 2);
+    assert.deepEqual(calls[1].file, { id: 'pnj:p1', path: PORTRAIT_PATH });
+    assert.equal(h.client.portraitReleases('p1').length, 1, 'ancien handle relâché une fois');
+    assert.equal(h.client.releasesOf(firstUrl), 1);
+    assert.equal(portraitHref(h.svg(), 'Marchand Suspect'), calls[1].url, 'nouvelle URL affichée');
+    assert.notEqual(calls[1].url, firstUrl);
+    h.view.unmount();
+    assert.equal(h.client.portraitReleases('p1').length, 2);
+    assert.equal(h.client.releasesOf(calls[1].url), 1);
+}
+async function loadedBoard() {
+    const h = await mountWorkspace();
+    const svg = await openBoard(h);
+    const url = h.client.portraitCalls('p1')[0]?.url;
+    assert.ok(url);
+    assert.equal(portraitHref(svg, 'Marchand Suspect'), url);
+    return { h, url };
+}
+
+test('T-02b purge on stopData: maintenance on then off (dataEpoch) re-requests the portrait', async () => {
+    const { h, url } = await loadedBoard();
+    h.state.epoch++;
+    h.state.session = { ...h.state.session, maintenance: true };
+    h.emit({ records: clone(h.state.records.filter(r => r.zone.startsWith('user:'))), pnjs: [] });
+    await settle();
+    h.state.epoch++;
+    h.state.session = { ...h.state.session, maintenance: false };
+    h.emit();
+    await assertPurged(h, url);
+});
+
+test('T-02b purge on stopData: refreshSession (dataEpoch) re-requests the portrait', async () => {
+    const { h, url } = await loadedBoard();
+    h.state.epoch++;
+    h.emit({ records: [], pnjs: [] });
+    await settle();
+    h.emit();
+    await assertPurged(h, url);
+});
+
+test('T-02b purge on stopData: retry (dataEpoch) re-requests the portrait', async () => {
+    const { h, url } = await loadedBoard();
+    // retry() → activateUser : stopData, session en chargement, puis attach : stopData et émission vide, puis instantanés.
+    h.state.epoch++;
+    h.emit({ session: null, authState: 'loading', records: [], pnjs: [] });
+    await settle();
+    h.state.epoch++;
+    h.emit({ records: [], pnjs: [] });
+    await settle();
+    h.emit();
+    await assertPurged(h, url);
+});
+
+test('T-02b purge on dataEpoch change alone, without an intermediate empty emission', async () => {
+    const { h, url } = await loadedBoard();
+    h.state.epoch++;
+    h.emit();
+    await assertPurged(h, url);
+});
+
+test('T-02b no purge on 3 ?updates-style emissions (new session object, same dataEpoch)', async () => {
+    const { h, url } = await loadedBoard();
+    const svg = h.svg();
+    for (let i = 0; i < 3; i++) await h.update(remote.reviseDossier);
+    assert.equal(h.svg(), svg);
+    assert.equal(h.client.portraitCalls('p1').length, 1);
+    assert.equal(h.client.portraitReleases('p1').length, 0);
+    assert.equal(portraitHref(svg, 'Marchand Suspect'), url);
+    h.view.unmount();
+    assert.equal(h.client.portraitReleases('p1').length, 1);
+});
+
+test('T-02b no purge on 3 emissions without any dataEpoch (QA fixture ?updates mode)', async () => {
+    const h = await mountWorkspace({ withEpoch: false });
+    const svg = await openBoard(h);
+    const url = h.client.portraitCalls('p1')[0]?.url;
+    for (let i = 0; i < 3; i++) await h.update(remote.reviseDossier);
+    assert.equal(h.svg(), svg);
+    assert.equal(h.client.portraitCalls('p1').length, 1);
+    assert.equal(h.client.portraitReleases('p1').length, 0);
+    assert.equal(portraitHref(svg, 'Marchand Suspect'), url);
+    h.view.unmount();
+    assert.equal(h.client.portraitReleases('p1').length, 1);
+});
+
+test('T-02b imagePath change: one more objectUrl call, old handle released once, href changes', async () => {
+    const { h, url } = await loadedBoard();
+    await h.update(state => { state.pnjs.find(p => p.id === 'p1').imagePath = 'portraits/p1/portrait-2.webp'; });
+    const calls = h.client.portraitCalls('p1');
+    assert.equal(calls.length, 2);
+    assert.deepEqual(calls[1].file, { id: 'pnj:p1', path: 'portraits/p1/portrait-2.webp' });
+    assert.equal(h.client.releasesOf(url), 1, 'ancien handle relâché une fois');
+    assert.equal(portraitHref(h.svg(), 'Marchand Suspect'), calls[1].url);
+    h.view.unmount();
+    assert.equal(h.client.releasesOf(calls[1].url), 1);
+    assert.equal(h.client.portraitReleases('p1').length, 2);
+});
+
+test('T-02b a PNJ leaving the board releases its portrait handle once', async () => {
+    const { h, url } = await loadedBoard();
+    await h.update(state => { state.records = state.records.filter(r => r.id !== 'l3'); });
+    assert.equal(nodeFor(h.svg(), 'Marchand Suspect'), null);
+    assert.equal(h.client.releasesOf(url), 1);
+    h.view.unmount();
+    assert.equal(h.client.portraitReleases('p1').length, 1);
+});
+
+test('T-02b renderCast list: 3 remote updates keep the portrait (no new objectUrl, no release, same src), one release at unmount', async () => {
+    const h = await mountWorkspace();
+    assert.ok(await until(() => castImage(h, 'Marchand Suspect')));
+    const src = castImage(h, 'Marchand Suspect').src;
+    assert.equal(src, h.client.portraitCalls('p1')[0].url);
+    for (const change of THREE_UPDATES) await h.update(change);
+    assert.ok(textOf(h.container).includes('Pièce versée 3'), 'chaque mise à jour reconstruit le dossier');
+    assert.equal(h.client.portraitCalls('p1').length, 1);
+    assert.equal(h.client.portraitReleases('p1').length, 0);
+    assert.equal(castImage(h, 'Marchand Suspect')?.src, src);
+    h.view.unmount();
+    assert.equal(h.client.portraitReleases('p1').length, 1);
+});
+
+test('T-02b mobile: a PNJ with only an https imageUrl (or a failed portrait) shows no remote image on the board', async () => {
+    const pnjs = [
+        { ...wsPnjs()[0], imageUrl: 'https://example.test/marchand.webp' },
+        { id: 'p2', type: 'pnjs', zone: 'commun', nom: 'Témoin Discret', imageUrl: 'https://example.test/temoin.webp' },
+    ];
+    const h = await mountWorkspace({ layout: 'mobile', portraitMode: 'fail', pnjs });
+    const svg = await openBoard(h);
+    await settle();
+    assert.ok(nodeFor(svg, 'Témoin Discret') && nodeFor(svg, 'Marchand Suspect'));
+    for (const href of imagesIn(h.container).map(hrefOf).filter(Boolean)) assert.doesNotMatch(href, /^https?:/u, 'aucune <image> distante en mobile');
+    for (const name of ['Témoin Discret', 'Marchand Suspect']) {
+        const node = nodeFor(svg, name);
+        const hrefs = imagesIn(node).map(hrefOf).filter(Boolean);
+        assert.ok(hrefs.every(href => href === DEFAULT_MEDALLION) && (hrefs.length > 0 || textOf(node).length > 0), 'initiales ou illustration locale : ' + name);
+    }
+    h.view.unmount();
+});
+
+test('T-02b desktop: a failed portrait falls back to imageUrl, is not cached as a success and is not retried in a loop', async () => {
+    const pnjs = [{ ...wsPnjs()[0], imageUrl: 'https://example.test/marchand.webp' }, wsPnjs()[1]];
+    const h = await mountWorkspace({ portraitMode: 'fail', pnjs });
+    const svg = await openBoard(h);
+    await settle();
+    const calls = h.client.portraitCalls('p1').length;
+    assert.ok(calls >= 1 && calls <= 2, 'au plus une nouvelle tentative à l’ouverture du tableau');
+    await sleep(50);
+    await settle();
+    assert.equal(h.client.portraitCalls('p1').length, calls, 'aucune boucle de nouvelles tentatives');
+    assert.equal(portraitHref(svg, 'Marchand Suspect'), 'https://example.test/marchand.webp', 'repli imageUrl hors mobile');
+    assert.equal(h.client.portraitReleases('p1').length, 0);
+    h.view.unmount();
+});
+
+test('T-02b stability: render() → graph.update() keeps the same <svg>, the zoom, the unsaved local positions and the focus', async () => {
+    const h = await mountWorkspace();
+    const svg = await openBoard(h);
+    const zoomIn = findButton(boardScope(h), s => s === '＋' || s === '+');
+    assert.ok(zoomIn, 'bouton ＋');
+    zoomIn.click();
+    await sleep(350);
+    await settle();
+    const node = nodeFor(svg, 'Témoin Discret');
+    selectNode(h.d, node);
+    node.dispatch('keydown', { key: 'ArrowRight' });
+    node.dispatch('keydown', { key: 'ArrowDown' });
+    await settle();
+    const label = labelOf(h.d.activeElement);
+    const snapshot = () => ({
+        transforms: descendants(svg).filter(e => attr(e, 'transform') != null).map(e => attr(e, 'transform')),
+        zoom: svg.__zoom ? [svg.__zoom.k, svg.__zoom.x, svg.__zoom.y] : null,
+    });
+    const view = snapshot();
+    const positions = (await saveDisposition(h)).body.positions;
+    await h.update(remote.reviseOtherNote);
+    await h.update(remote.reviseDossier);
+    assert.equal(h.svg(), svg, 'même <svg> (===)');
+    assert.deepEqual(snapshot(), view, 'zoom et positions affichées conservés');
+    assert.deepEqual((await saveDisposition(h)).body.positions, positions, 'positions locales non enregistrées conservées');
+    assert.ok(svg.contains(h.d.activeElement) && labelOf(h.d.activeElement) === label, 'focus clavier conservé');
+    h.view.unmount();
+});
+
+test('T-02b keyboard: arrows move the selected card (Shift = 3× the step), measured through the saved disposition', async () => {
+    const h = await mountWorkspace();
+    const svg = await openBoard(h);
+    const node = nodeFor(svg, 'Témoin Discret');
+    selectNode(h.d, node);
+    const press = async (key, shiftKey = false) => {
+        node.dispatch('keydown', { key, shiftKey });
+        await settle();
+        const position = (await saveDisposition(h)).body.positions.p2;
+        assert.ok(Array.isArray(position) && position.length === 2, 'position [x, y] de la carte déplacée enregistrée');
+        return position;
+    };
+    const p1 = await press('ArrowRight');
+    const p2 = await press('ArrowRight');
+    const step = p2[0] - p1[0];
+    assert.ok(step > 0, 'flèche droite : déplacement vers la droite');
+    assert.equal(p2[1], p1[1]);
+    const p3 = await press('ArrowRight', true);
+    assert.equal(p3[0] - p2[0], 3 * step, 'Maj : pas de 48 au lieu de 16');
+    const p4 = await press('ArrowDown');
+    assert.equal(p4[1] - p3[1], step);
+    assert.equal(p4[0], p3[0]);
+    h.view.unmount();
+});
+
+test('T-02b « Enregistrer ma disposition » saves sanitized positions as type dispositions in zone user:<uid>, without drift', async () => {
+    const records = wsRecords();
+    records.push({ id: 'disp1', type: 'dispositions', zone: 'user:u1', enquete: 'e1', authorUid: 'u1', revision: 3,
+        positions: { e1: [400, 300], doc1: [120, 140], p1: [700, 320], gone: [5, 5] } });
+    const h = await mountWorkspace({ records });
+    await openBoard(h);
+    const call = await saveDisposition(h);
+    assert.equal(call.type, 'dispositions');
+    assert.equal(call.zone, 'user:u1');
+    assert.equal(call.id, 'disp1', 'la disposition personnelle existante est mise à jour');
+    assert.equal(call.baseRevision, 3);
+    assert.equal(call.body.enquete, 'e1');
+    const { positions } = call.body;
+    assert.equal(Object.hasOwn(positions, 'gone'), false, 'identifiant inactif retiré');
+    assert.deepEqual(positions.e1, [400, 300], 'aucune dérive des cartes épinglées');
+    assert.deepEqual(positions.doc1, [120, 140]);
+    assert.deepEqual(positions.p1, [700, 320]);
+    for (const value of Object.values(positions)) assert.ok(Array.isArray(value) && value.length === 2 && value.every(Number.isFinite));
+    const pnjs = h.client.last.pnjs;
+    assert.deepEqual(sanitizeBoardPositions(positions, h.client.last.records, pnjs), positions, 'positions déjà filtrées par sanitizeBoardPositions');
+    h.view.unmount();
+});

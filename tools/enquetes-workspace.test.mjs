@@ -28,6 +28,23 @@ test('player entry points keep enquiries read-only and notes private',async()=>{
   f.button('Mon carnet').dispatch('click');await flush();assert.ok(f.button('Nouvelle note'));
   f.button('Nouvelle note').dispatch('click');assert.equal(f.field('Audience').disabled,true);assert.equal(f.field('Audience').value,'user:a');f.view.unmount();
 });
+test('le tableau sauvegarde les positions actives dans la disposition personnelle courante',async t=>{
+  const f=await fixture({id:'e'});t.after(()=>f.view.unmount());
+  f.records.push(
+    {id:'shared',type:'dispositions',enquete:'e',zone:'commun',revision:4,positions:{e:[200,200]}},
+    {id:'personal',type:'dispositions',enquete:'e',zone:'user:a',revision:1,positions:{e:[160,120],gone:[80,80]}},
+  );
+  f.emit();f.button('Tableau des liens').click();await import('../js/enquetes-board.js');await flush();
+  const svg=f.container.querySelector('.enq-graph').querySelector('svg');
+  const card=svg.querySelectorAll('g').find(el=>el.getAttribute('aria-label')?.includes('Affaire'));
+  assert.equal(card.getAttribute('transform'),'translate(160,120)');
+  card.dispatch('keydown',{key:'ArrowRight'});
+  f.records.find(r=>r.id==='personal').revision=2;f.emit();await flush();
+  f.button('Enregistrer ma disposition').click();await flush();
+  assert.deepEqual(f.calls.filter(c=>c.type==='dispositions'),[
+    {id:'personal',type:'dispositions',zone:'user:a',baseRevision:2,body:{enquete:'e',positions:{e:[176,120]}}},
+  ]);
+});
 test('unsaved new draft remains discoverable after leaving the editor',async()=>{
   const f=await fixture();f.button('Mon carnet').dispatch('click');f.button('Nouvelle note').dispatch('click');
   f.field('Titre').value='À reprendre';f.field('Texte').value='Une piste';f.container.querySelector('.enq-editor').dispatch('input');

@@ -13,6 +13,19 @@
   --enq-state-paused:var(--statut-neutre);
   --enq-state-solved:var(--statut-allie);
   --enq-suspect:var(--statut-ennemi);
+  --enq-board-bg:#29201d;
+  --enq-board-grid:#46352e;
+  --enq-board-ink:#fff0d4;
+  --enq-board-outline:#b18b67;
+  --enq-board-band:#d6bd90;
+  --enq-board-note-bg:#f5df9e;
+  --enq-board-note-ink:#2b210e;
+  --enq-board-supports:#85d5a5;
+  --enq-board-opposes:#ff9b94;
+  --enq-board-completes:#eac17f;
+  --enq-board-references:#a7c7f5;
+  --enq-board-link:#e08078;
+  --enq-board-private:#cfb6ef;
   color:var(--text-primary);
   max-width:1500px;
   margin:auto;
@@ -195,60 +208,115 @@
   border:1px solid var(--enq-paper);
   font-size:.75rem
 }
-.enq-graph svg {
+.enq-graph { min-width:0; }
+.enq-board { display:grid; gap:.6rem; min-width:0; }
+.enq-board-tools,.enq-board-controls,.enq-board-preview {
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  gap:.35rem;
+  min-width:0;
+}
+.enq-board-tools { gap:.6rem; }
+.enq-board-controls .enq-button { max-width:100%; overflow-wrap:anywhere; }
+.enq-board-controls .enq-button[aria-pressed=true] {
+  color:var(--enq-board-ink);
+  background:var(--enq-board-bg);
+  border-color:var(--enq-board-outline);
+}
+.enq-board-canvas {
+  display:block;
+  box-sizing:border-box;
   width:100%;
-  height:auto;
-  min-height:280px;
-  border:1px solid var(--enq-border)
+  height:clamp(360px,62vh,680px);
+  border:1px solid var(--enq-board-outline);
+  border-radius:6px;
+  overflow:hidden;
+  touch-action:none;
+  user-select:none;
+  -webkit-tap-highlight-color:transparent;
 }
-.enq-graph text {
-  font-size:12px
+.enq-board-background { fill:var(--enq-board-bg); }
+.enq-board-grid { fill:none; stroke:var(--enq-board-grid); }
+.enq-board-canvas text {
+  fill:var(--enq-board-ink);
+  font:500 13px var(--font-body);
+  pointer-events:none;
 }
-.enq-graph line {
-  stroke:var(--enq-line);
-  stroke-opacity:.7;
-  stroke-width:1.5
+.enq-board-canvas .enq-board-title { font-size:14px; font-weight:700; }
+.enq-board-canvas .enq-board-small { font-size:11px; font-weight:700; }
+.enq-board-node { cursor:grab; }
+.enq-board-node:active { cursor:grabbing; }
+.enq-board-card { fill:var(--enq-paper); stroke:var(--enq-board-outline); }
+.enq-board-face text { fill:var(--enq-ink); }
+.enq-board-strip,.enq-board-badge { fill:var(--enq-board-band); }
+.enq-board-node--root .enq-board-card { stroke-width:2; }
+.enq-board-node--notes .enq-board-face { transform:rotate(-2deg); }
+.enq-board-node--notes .enq-board-card { fill:var(--enq-board-note-bg); }
+.enq-board-node--notes text { fill:var(--enq-board-note-ink); }
+.enq-board-seal { fill:var(--seal-ennemi-rim); stroke:var(--seal-ennemi); stroke-width:2; }
+.enq-board-seal--paused { fill:var(--seal-neutre-rim); stroke:var(--seal-neutre); }
+.enq-board-seal--solved { fill:var(--seal-allie-rim); stroke:var(--seal-allie); }
+.enq-board-canvas .enq-board-seal-letter { fill:var(--seal-glyph); font-weight:700; }
+.enq-board-medallion { fill:var(--enq-board-bg); }
+.enq-board-ring { fill:none; stroke:var(--enq-board-outline); stroke-width:3; }
+.enq-board-pnj--allie .enq-board-ring { stroke:var(--statut-allie); }
+.enq-board-pnj--ennemi .enq-board-ring { stroke:var(--statut-ennemi); }
+.enq-board-pnj--neutre .enq-board-ring { stroke:var(--statut-neutre); }
+.enq-board-canvas .enq-board-initials { font-weight:700; }
+.enq-board-pill,.enq-board-cartouche { fill:var(--enq-board-bg); stroke:var(--enq-board-outline); }
+.enq-board-role text { font-size:11px; font-weight:700; }
+.enq-board-role--suspect .enq-board-pill { stroke:var(--enq-suspect); }
+.enq-board-role--suspect text { fill:var(--enq-suspect); }
+.enq-board-edge--supports { --enq-board-thread:var(--enq-board-supports); }
+.enq-board-edge--opposes { --enq-board-thread:var(--enq-board-opposes); }
+.enq-board-edge--completes { --enq-board-thread:var(--enq-board-completes); }
+.enq-board-edge--references { --enq-board-thread:var(--enq-board-references); }
+.enq-board-edge--link { --enq-board-thread:var(--enq-board-link); }
+.enq-board-edge--private { --enq-board-thread:var(--enq-board-private); }
+.enq-board-thread { fill:none; stroke:var(--enq-board-thread); stroke-width:2; pointer-events:none; }
+.enq-board-arrow { fill:var(--enq-board-thread); }
+.enq-board-thread-hit { fill:none; stroke:transparent; stroke-width:14; pointer-events:stroke; }
+.enq-board-edge { cursor:pointer; }
+.enq-board-edge:hover .enq-board-thread,.enq-board-edge[aria-pressed=true] .enq-board-thread,
+.enq-board-edge:focus-visible .enq-board-thread { stroke-width:4; }
+.enq-board-edge[aria-pressed=true] .enq-board-cartouche,.enq-board-edge:focus-visible .enq-board-cartouche {
+  stroke:var(--enq-board-thread);
+  stroke-width:2;
 }
-.enq-graph-node {
-  cursor:grab
+.enq-board-node[aria-pressed=true] .enq-board-card,.enq-board-node[aria-pressed=true] .enq-board-ring,
+.enq-board-node:focus-visible .enq-board-card,.enq-board-node:focus-visible .enq-board-ring {
+  stroke:var(--enq-board-references);
+  stroke-width:4;
 }
-.enq-graph-node:active {
-  cursor:grabbing
+.enq-board-preview {
+  justify-content:space-between;
+  padding:.55rem .75rem;
+  border:1px solid var(--enq-board-outline);
+  border-radius:6px;
+  color:var(--enq-board-ink);
+  background:var(--enq-board-bg);
 }
-.enq-graph-ring {
-  stroke:var(--enq-border);
-  stroke-width:2
+.enq-board-preview[hidden],.enq-board-preview [hidden] { display:none; }
+.enq-board-summary { display:grid; gap:.15rem; overflow-wrap:anywhere; }
+.enq-board-preview .enq-button { color:inherit; }
+.enq-board--fullscreen {
+  position:fixed;
+  inset:0;
+  z-index:200;
+  box-sizing:border-box;
+  height:100vh;
+  height:100dvh;
+  grid-template-rows:auto minmax(0,1fr) auto;
+  padding:.65rem;
+  color:var(--enq-board-ink);
+  background:var(--enq-board-bg);
+  overflow:auto;
 }
-.enq-graph-node--enquetes .enq-graph-ring {
-  stroke:var(--enq-wax);
-  stroke-width:2.5
-}
-.enq-graph-node--pnjs .enq-graph-ring {
-  stroke:var(--enq-accent);
-  stroke-width:2
-}
-.enq-graph-initials {
-  fill:var(--enq-ground);
-  font-family:var(--font-heading);
-  font-size:12px;
-  font-weight:700;
-  pointer-events:none
-}
-.enq-graph-node--enquetes .enq-graph-initials {
-  fill:var(--text-on-status)
-}
-.enq-graph-initials.is-hidden {
-  display:none
-}
-.enq-graph-label {
-  fill:currentColor;
-  font-size:12px;
-  font-weight:600;
-  paint-order:stroke;
-  stroke:var(--enq-ground);
-  stroke-width:3px;
-  stroke-linejoin:round;
-  pointer-events:none
+.enq-board--fullscreen .enq-board-canvas { height:100%; min-height:0; }
+.enq-board--fullscreen .enq-button { color:var(--enq-board-ink); }
+@media (prefers-reduced-motion:reduce) {
+  .enq-board-node--notes .enq-board-face { transform:none; }
 }
 
 .enq-workspace dialog {
@@ -422,7 +490,6 @@
 .enq-timeline li::before { content:''; position:absolute; left:-28px; top:5px; width:10px; height:10px; border:2px solid var(--enq-accent); border-radius:50%; background:var(--enq-ground); }
 .enq-timeline li:last-child::before { background:var(--enq-accent); }
 .enq-timeline h4 { font-size:18px; margin:6px 0; }
-.enq-graph svg { min-height:560px; }
 .enq-conclusion { padding:16px; border:1px solid var(--enq-state-solved); }
 @media (max-width:1099px) { .enq-dossier-lower { grid-template-columns:1fr; } }
 @media (prefers-reduced-motion:reduce) { .enq-slip,.enq-seal { transform:none; translate:none; } @media (hover: hover) { .enq-slip:hover { translate:none; } } }
@@ -504,7 +571,19 @@
 .enq-editor-footer { display:flex; flex-wrap:wrap; gap:8px; padding:12px 0; }
 .enq-workspace--mobile .enq-editor-footer { position:sticky; bottom:0; background:var(--enq-ground); }
 .enq-header-menu { position:fixed; right:16px; top:calc(var(--m-header-height,56px) + 8px); z-index:100; }
-.enq-workspace .enq-graph-dialog { max-width:100vw; width:100vw; height:100vh; max-height:100vh; }
+.enq-workspace .enq-graph-dialog {
+  box-sizing:border-box;
+  width:100%;
+  max-width:100%;
+  height:100vh;
+  height:100dvh;
+  max-height:100dvh;
+  margin:0;
+  padding:.65rem;
+}
+.enq-graph-dialog > .enq-button { margin-bottom:.6rem; }
+.enq-workspace--mobile .enq-board-canvas { height:clamp(320px,58dvh,520px); }
+.enq-workspace--mobile .enq-board--fullscreen .enq-board-canvas { height:100%; }
 
 /* Carnet privé et feuille de saisie rapide. */
 .enq-quick-form { display:grid; gap:8px; margin:14px 0; }
