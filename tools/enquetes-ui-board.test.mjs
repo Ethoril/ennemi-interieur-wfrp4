@@ -990,6 +990,7 @@ function wsRecordsMixedZones() {
     return records;
 }
 const openDialog = (root, className) => descendants(root).find(e => tagOf(e) === 'dialog' && e.open && classesOf(e).includes(className));
+const howButton = (dlg, label) => descendants(dlg).find(e => classesOf(e).includes('enq-link-how-choice') && textOf(e) === label);
 
 test('T-03 §1 sanitizeBoardPositions : IDs périmés retirés dans toutes les zones, filtrage commun/mj, cadres conservés', () => {
     const records = [
@@ -1316,9 +1317,10 @@ test('T-03 §3 mode « Relier deux cartes » : doc+doc → relation sémantique 
     assert.equal(pressedOf(linkBtn), 'false', 'mode quitté après le second clic');
     const dlg = openDialog(h.container, 'enq-link-composer');
     assert.ok(dlg, 'doc + doc : boîte de choix de la relation sémantique');
-    const nature = descendants(dlg).find(e => tagOf(e) === 'select');
-    for (const label of ['Appuie', 'Contredit', 'Complète', 'Renvoie à']) assert.ok([...nature.children].some(o => textOf(o) === label), 'nature ' + label);
-    nature.value = 'Contredit';
+    // R-5 : la liste de natures est remplacée par « Comment ? » (Va avec / Confirme / Contredit) ; même intention :
+    // deux documents → relation sémantique (Contredit = Contredit, Confirme = Appuie, Va avec = Complète).
+    for (const label of ['Va avec', 'Confirme', 'Contredit']) assert.ok(howButton(dlg, label), 'choix ' + label);
+    howButton(dlg, 'Contredit').click(); await settle();
     descendants(dlg).find(e => tagOf(e) === 'form').dispatch('submit');
     await settle();
     const rel = h.client.saves.filter(s => s.type === 'relations');
@@ -1332,7 +1334,7 @@ test('T-03 §3 mode « Relier deux cartes » : doc+doc → relation sémantique 
     clickCard(nodeFor(svg, 'Note secrète MJ')); await settle();
     const dlgMj = openDialog(h.container, 'enq-link-composer');
     assert.ok(dlgMj);
-    descendants(dlgMj).find(e => tagOf(e) === 'select').value = 'Appuie';
+    howButton(dlgMj, 'Confirme').click(); await settle();
     descendants(dlgMj).find(e => tagOf(e) === 'form').dispatch('submit');
     await settle();
     const relMj = h.client.saves.filter(s => s.type === 'relations').at(-1);
@@ -1342,25 +1344,24 @@ test('T-03 §3 mode « Relier deux cartes » : doc+doc → relation sémantique 
     clickCard(nodeFor(svg, 'Gazette de la Cité')); await settle();
     clickCard(nodeFor(svg, 'Croquis perso')); await settle();
     const dlgU = openDialog(h.container, 'enq-link-composer');
-    descendants(dlgU).find(e => tagOf(e) === 'select').value = 'Renvoie à';
+    // R-5 : « Renvoie à » n'existe plus dans « Comment ? » ; l'audience (user:u1) est testée avec « Va avec » (défaut).
     descendants(dlgU).find(e => tagOf(e) === 'form').dispatch('submit');
     await settle();
     assert.equal(h.client.saves.filter(s => s.type === 'relations').at(-1).zone, 'user:u1');
-    // Document + PNJ : openLinkEditor pré-rempli, avec rôle.
+    // Document + PNJ : la boîte est pré-remplie, le lien simple porte le choix « Comment ? » en rôle.
+    // R-5 : le champ libre « Rôle » (ex. « Suspect ») disparaît ; « Confirme » joue le même rôle d'exemple.
     linkBtn.click(); await settle();
     clickCard(nodeFor(svg, 'Gazette de la Cité')); await settle();
     clickCard(nodeFor(svg, 'Marchand Suspect')); await settle();
-    const linkDlg = descendants(h.container).find(e => tagOf(e) === 'dialog' && e.open && attr(e, 'aria-label') === 'Ajouter un lien');
-    assert.ok(linkDlg, 'doc + PNJ : éditeur de lien pré-rempli entre A et B');
-    const role = descendants(linkDlg).find(e => tagOf(e) === 'input' && attr(e, 'aria-label') === 'Rôle');
-    assert.ok(role, 'champ de rôle présent');
-    role.value = 'Suspect';
+    const linkDlg = openDialog(h.container, 'enq-link-composer');
+    assert.ok(linkDlg, 'doc + PNJ : boîte pré-remplie entre A et B');
+    howButton(linkDlg, 'Confirme').click(); await settle();
     descendants(linkDlg).find(e => tagOf(e) === 'form').dispatch('submit');
     await settle();
     const link = h.client.saves.filter(s => s.type === 'liens').at(-1);
     assert.ok(link, 'lien simple créé');
     assert.equal(link.zone, 'commun');
-    assert.equal(link.body.role, 'Suspect');
+    assert.equal(link.body.role, 'Confirme');
     assert.deepEqual([link.body.a, link.body.b].sort(), ['doc1', 'p1']);
     h.view.unmount();
 });
@@ -1492,10 +1493,9 @@ test('revue 2 : deux documents ne proposent que la relation sémantique, jamais 
     clickCard(nodeFor(svg, 'Lettre anonyme')); await settle();
     const dlg = openDialog(h.container, 'enq-link-composer');
     assert.ok(dlg, 'doc + doc : boîte de choix ouverte');
-    const nature = descendants(dlg).find(e => tagOf(e) === 'select');
-    assert.deepEqual([...nature.children].map(o => textOf(o)), ['Appuie', 'Contredit', 'Complète', 'Renvoie à'],
-        'aucune option « lien simple » pour deux documents (le serveur rejette documents:documents)');
-    nature.value = 'Appuie';
+    // R-5 : « Comment ? » remplace la liste de natures ; l'intention reste : deux documents → jamais de lien simple.
+    assert.deepEqual(descendants(dlg).filter(e => classesOf(e).includes('enq-link-how-choice')).map(textOf), ['Va avec', 'Confirme', 'Contredit']);
+    howButton(dlg, 'Confirme').click(); await settle();
     descendants(dlg).find(e => tagOf(e) === 'form').dispatch('submit');
     await settle();
     assert.equal(h.client.saves.filter(s => s.type === 'liens').length, 0, 'aucun lien simple créé');
@@ -1511,8 +1511,9 @@ test('revue 3 : deux cartes non reliables (PNJ+PNJ) affichent un message en mots
     const clickCard = el => el.dispatch('click', { clientX: 5, clientY: 5, detail: 1, button: 0 });
     clickCard(nodeFor(svg, 'Marchand Suspect')); await settle();
     clickCard(nodeFor(svg, 'Témoin Discret')); await settle();
-    const dlg = descendants(h.container).find(e => tagOf(e) === 'dialog' && e.open && attr(e, 'aria-label') === 'Ajouter un lien');
-    assert.ok(dlg, 'l’éditeur de lien s’ouvre entre les deux cartes');
+    // R-5 : la boîte unique « Relier » s'ouvre ; le bouton reste inactif et le soumettre ne crée rien.
+    const dlg = openDialog(h.container, 'enq-link-composer');
+    assert.ok(dlg, 'la boîte « Relier » s’ouvre entre les deux cartes');
     assert.match(textOf(dlg), /ne peuvent pas être reliées/i, 'message en mots simples, aucune cible choisie silencieusement');
     descendants(dlg).find(e => tagOf(e) === 'form').dispatch('submit');
     await settle();

@@ -1,4 +1,5 @@
 import { createActionMenu } from './enquetes-menu.js';
+import { LIBELLES } from './enquetes-libelles.js';
 import { buildLinksIndex, countStates, resumeEnquete, countNouveautes, sorteDe, dossierPieces, dossierPnjs, dossierTimeline, pieceContext, linkedNotes, isUnclassified } from './enquetes-view-model.js';
 import { selectEnqueteExport } from './data/enquetes-export.js';
 import { recordTitle, buildSearch, fold } from './data/enquetes-domain.js';
@@ -511,7 +512,7 @@ export function createEnqueteWorkspaceView({container,id=null,initialAction=null
     const choice=(label,help,action)=>{const b=button('',()=>{dialog.close();return action();});b.className='enq-add-choice';b.setAttribute('aria-label',label+' : '+help);b.append(node('strong',label),node('small',help));dialog.append(b);};
     choice('Écrire une note','Une idée, un nom entendu, un soupçon.',()=>openNoteComposer({targets:quickTargets()}));
     choice('Ajouter une photo','Photographier un document reçu en séance.',()=>openEditor(null,'documents',target));
-    choice('Relier deux éléments','Dire que deux choses vont ensemble.',()=>openLinkEditor(target));
+    choice('Relier deux éléments','Dire que deux choses vont ensemble.',()=>openLinkComposer(target));
     dialog.append(button('Annuler',()=>dialog.close(),'quiet'));
     dialog.addEventListener('close',()=>{dialog.remove();restoreFocus(anchor);},{once:true});root.append(dialog);dialog.showModal();
   }
@@ -659,48 +660,58 @@ export function createEnqueteWorkspaceView({container,id=null,initialAction=null
     if(existing)return existing;
     try{return await client.save({type:'liens',body:{a,b,role},zone});}catch(error){if(error.code?.includes('already-exists'))return {exists:true};throw error;}
   }
-  function openLinkEditor(r,onlyType=null,preset=null){
-    const dialog=node('dialog'),form=node('form'),select=node('select');dialog.setAttribute('aria-label','Ajouter un lien');const anchor=d.activeElement;dialog.addEventListener('close',()=>{dialog.remove();restoreFocus(anchor);},{once:true});select.setAttribute('aria-label','Objet à relier');
-    const compatible={documents:['enquetes','pnjs','notes'],enquetes:['documents','pnjs','notes'],notes:['documents','enquetes','pnjs'],pnjs:['documents','enquetes','notes']}[r.type]||[];
-    const targets=all().filter(t=>t.id!==r.id&&compatible.includes(t.type)&&(!onlyType||t.type===onlyType));
-    for(const target of targets){const o=node('option',target.nom||recordTitle(target));o.value=target.id;select.append(o);}
-    // T-03 : « Relier deux cartes » pré-remplit la cible et fixe l'audience calculée par le modèle.
-    if(preset?.targetId&&targets.some(t=>t.id===preset.targetId))select.value=preset.targetId;
-    // La seconde carte choisie n'est pas reliables à la première (PNJ+PNJ, note+note, enquête+enquête) :
-    // aucun choix silencieux, un message en mots simples et rien n'est créé.
-    const presetIncompatible=preset?.targetId!=null&&!targets.some(t=>t.id===preset.targetId);
+  // R-5 : une seule boîte « Relier » (maquette, écran 5) : 1 · Ceci, 2 · Avec, 3 · Comment ? (facultatif).
+  // Les textes des données passent par node() (textContent) : jamais de HTML. Deux documents → relation sémantique
+  // (le serveur refuse un lien simple documents:documents) ; sinon lien simple, « Confirme »/« Contredit » en rôle.
+  const LINK_COMPATIBLE={documents:['enquetes','pnjs','notes','documents'],enquetes:['documents','pnjs','notes'],notes:['documents','enquetes','pnjs'],pnjs:['documents','enquetes','notes']};
+  const LINK_HOW=[['va','Va avec','va avec'],['confirme','Confirme','confirme'],['contredit','Contredit','contredit']];
+  const LINK_NATURE={va:'Complète',confirme:'Appuie',contredit:'Contredit'};
+  const LINK_KIND={enquetes:LIBELLES.enquete,documents:LIBELLES.document,notes:LIBELLES.note,pnjs:LIBELLES.personne};
+  function openLinkComposer(a,b=null,{audience}={}){
+    if(!state.session||!client||!a)return;
+    const anchor=d.activeElement,startA=a.id,startB=b?.id,givenAudience=audience;
+    const canLink=(x,y)=>!!x&&!!y&&x.id!==y.id&&(LINK_COMPATIBLE[x.type]||[]).includes(y.type);
+    const title=r=>r.nom||recordTitle(r);
+    let how='va',query='',changing=false,busyLink=false,blocked=false;
+    // Paire impossible venue du tableau : message en mots simples, B reste à choisir, rien n'est créé.
+    if(b&&!canLink(a,b)){blocked=true;b=null;}
+    const dialog=node('dialog','','enq-link-composer'),form=node('form','','enq-link-form'),heading=node('h2','Relier deux éléments');heading.id='enq-link-title';dialog.setAttribute('aria-labelledby',heading.id);
+    const top=node('div','','enq-sheet-top');top.append(button('Annuler',()=>dialog.close(),'quiet'),heading);
+    const stepA=node('section','','enq-link-step'),stepB=node('section','','enq-link-step'),stepHow=node('fieldset','','enq-link-step enq-link-how');
     const notice=node('p','','enq-link-incompatible');notice.setAttribute('role','status');
-    if(presetIncompatible)notice.textContent='Ces deux cartes ne peuvent pas être reliées directement.';
-    const role=node('input');role.placeholder='Rôle dans l’affaire, si utile';role.setAttribute('aria-label','Rôle');form.append(node('h2','Ajouter un lien'),select,role,notice);
-    const submit=node('button','Relier','enq-button enq-button--primary');submit.type='submit';if(presetIncompatible)submit.disabled=true;form.append(submit,button('Annuler',()=>{dialog.close();dialog.remove();}));
-    form.addEventListener('submit',async e=>{e.preventDefault();if(presetIncompatible)return;try{const target=all().find(t=>t.id===select.value);if(!target)return;const zones=[r.zone,target.zone];
-      const destination=preset?.zone||zones.find(z=>z.startsWith('user:'))||(zones.includes('mj')?'mj':'commun');await addLink(r.id,target.id,destination,role.value);dialog.close();dialog.remove();render();}catch(error){showError(error);}});
-    dialog.append(form);root.append(dialog);dialog.showModal();
-  }
-  // T-03 §3 : point d'entrée unique « Relier deux cartes » ; l'audience est calculée par mostRestrictiveZone.
-  function openLinkComposer(a,b,{audience}={}){
-    const zone=audience||mostRestrictiveZone([a?.zone,b?.zone]);
-    const anchor=d.activeElement;
-    if(a?.type==='documents'&&b?.type==='documents'){
-      const dialog=node('dialog','','enq-link-composer');dialog.setAttribute('aria-label','Relier deux documents');
-      const form=node('form');
-      const nature=node('select');nature.setAttribute('aria-label','Nature de la relation');
-      // Le serveur refuse les liens documents:documents : pour deux pièces, seule la relation sémantique est proposée.
-      for(const value of ['Appuie','Contredit','Complète','Renvoie à']){const o=node('option',value);o.value=value;nature.append(o);}
-      const texte=node('input');texte.placeholder='Précision facultative';texte.setAttribute('aria-label','Texte optionnel de la relation');
-      const submit=node('button','Relier','enq-button enq-button--primary');submit.type='submit';
-      form.append(node('h2','Relier « '+recordTitle(a)+' » et « '+recordTitle(b)+' »'),nature,texte,submit,button('Annuler',()=>dialog.close()));
-      dialog.append(form);
-      dialog.addEventListener('close',()=>{dialog.remove();restoreFocus(anchor);},{once:true});
-      form.addEventListener('submit',async e=>{
-        e.preventDefault();
-        try{
-          await client.save({type:'relations',id:client.newId(),zone,body:{a:a.id,b:b.id,nature:nature.value,texte:texte.value}});
-          dialog.close();render();
-        }catch(error){showError(error);}
-      });
-      root.append(dialog);dialog.showModal();
-    }else openLinkEditor(a,null,{targetId:b?.id,zone});
+    const summary=node('p','','enq-link-summary');summary.setAttribute('aria-live','polite');
+    const submit=node('button','Relier ces deux éléments','enq-button enq-button--primary');submit.type='submit';
+    const choices=(items,onPick)=>{const rows=items.map(r=>{const c=button('',()=>onPick(r),'quiet');c.className+=' enq-link-choice';c.append(node('strong',title(r)),node('small',LINK_KIND[r.type]||''));return c;});return rows.length?rows:[node('p','Rien à relier ici.')];};
+    const list=node('div','','enq-link-list');
+    const drawList=()=>{const q=query.trim().toLowerCase();list.replaceChildren(...choices(all().filter(r=>canLink(a,r)&&(!q||title(r).toLowerCase().includes(q))),r=>{b=r;blocked=false;query='';refresh();}));};
+    stepHow.append(node('legend','3 · Comment ? (facultatif)'));stepHow.setAttribute('role','radiogroup');
+    const howButtons=LINK_HOW.map(([key,text])=>{const radio=button(text,()=>{how=key;refresh();},'quiet');radio.className+=' enq-link-how-choice';radio.setAttribute('role','radio');stepHow.append(radio);return [radio,key];});
+    function refresh(){
+      stepA.replaceChildren(node('h3','1 · Ceci'),node('p',title(a),'enq-link-current'),button(changing?'Garder cet élément':'Changer',()=>{changing=!changing;refresh();},'quiet'));
+      if(changing){const box=node('div','','enq-link-list');box.append(...choices(all().filter(r=>r.id!==a.id&&LINK_COMPATIBLE[r.type]&&(!b||canLink(r,b))),r=>{a=r;changing=false;refresh();}));stepA.append(box);}
+      stepB.replaceChildren(node('h3','2 · Avec'));
+      const label=node('label','Chercher','visually-hidden'),input=node('input');input.id='enq-link-search';label.htmlFor=input.id;input.type='search';input.placeholder='Document, personne, note…';input.value=query;input.setAttribute('aria-label','Chercher');
+      input.addEventListener('input',()=>{query=input.value;drawList();});
+      stepB.append(label,input,node('p',b?'✓ '+title(b):'','enq-link-chosen'),list);drawList();
+      notice.textContent=blocked&&!b?'Ces deux cartes ne peuvent pas être reliées directement.':'';
+      for(const [radio,key]of howButtons)radio.setAttribute('aria-checked',String(how===key));
+      summary.textContent=b?'« '+title(a)+' » '+LINK_HOW.find(v=>v[0]===how)[2]+' « '+title(b)+' »':'Choisis avec quoi relier « '+title(a)+' ».';
+      submit.disabled=!b||busyLink;
+    }
+    refresh();form.append(top,stepA,stepB,stepHow,notice,summary,submit);dialog.append(form);
+    const save=async()=>{
+      if(busyLink||!b||!canLink(a,b))return;
+      // L'audience calculée par le tableau ne vaut que pour la paire d'origine ; sinon, la plus restrictive des deux.
+      const zone=givenAudience&&a.id===startA&&b.id===startB?givenAudience:mostRestrictiveZone([a.zone,b.zone]);
+      busyLink=true;submit.disabled=true;
+      try{
+        if(a.type==='documents'&&b.type==='documents')await client.save({type:'relations',id:client.newId(),zone,body:{a:a.id,b:b.id,nature:LINK_NATURE[how],texte:''}});
+        else await addLink(a.id,b.id,zone,how==='va'?'':LINK_HOW.find(v=>v[0]===how)[1]);
+        busyLink=false;dialog.close();render();status.textContent='Éléments reliés.';
+      }catch(error){busyLink=false;submit.disabled=false;showError(error);}
+    };
+    form.addEventListener('submit',event=>{event.preventDefault();save();});
+    dialog.addEventListener('close',()=>{dialog.remove();restoreFocus(anchor);},{once:true});root.append(dialog);dialog.showModal();
   }
   async function performAction(r,action,zone){
     if(!globalThis.confirm(action==='visibility'?(zone==='commun'?'Montrer au groupe ?':'Retirer de la vue du groupe ? Les copies déjà téléchargées restent chez leurs lecteurs.'):'Mettre cet élément à la corbeille ? Les autres documents et tes notes seront conservés.'))return;

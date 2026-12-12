@@ -57,6 +57,7 @@ const ASSETS_LOCAUX = [
   './js/enquetes.js',
   './js/enquetes-workspace.js',
   './js/enquetes-view-model.js',
+  './js/enquetes-libelles.js',
   './js/enquetes-board-model.js',
   './js/enquetes-board.js',
   './js/enquetes-menu.js',

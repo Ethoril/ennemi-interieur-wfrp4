@@ -730,3 +730,18 @@
 .enq-audience-choice[aria-checked="true"] { border-color:var(--enq-accent); background:var(--enq-raised); }
 .enq-note-about h3 { font-size:15px; margin:12px 0 6px; }
 .enq-note-composer .enq-button--primary { width:100%; min-height:48px; margin-top:8px; font-size:17px; }
+/* R-5 : boîte « Relier » (écran 5) */
+.enq-workspace .enq-link-composer { max-width:560px; width:calc(100% - 24px); box-sizing:border-box; }
+.enq-link-step { border:0; padding:0; margin:12px 0; }
+.enq-link-step h3, .enq-link-step legend { font-size:15px; font-weight:700; margin:0 0 6px; padding:0; }
+.enq-link-current { font-size:17px; font-weight:700; margin:0 0 6px; }
+.enq-link-list { display:grid; gap:6px; max-height:40vh; overflow-y:auto; margin-top:6px; }
+.enq-link-choice { display:grid; gap:2px; text-align:left; width:100%; min-height:48px; border:1px solid var(--enq-line); border-radius:8px; background:var(--enq-raised); color:inherit; font:inherit; cursor:pointer; }
+.enq-link-how { display:flex; flex-wrap:wrap; gap:8px; }
+.enq-link-how-choice { min-height:48px; border:2px solid var(--enq-line); border-radius:8px; }
+.enq-link-how-choice[aria-checked="true"] { border-color:var(--enq-accent); background:var(--enq-raised); }
+.enq-link-summary { font-weight:700; margin:12px 0 8px; }
+.enq-link-incompatible:not(:empty) { color:var(--enq-accent); font-weight:700; }
+.enq-link-composer .enq-button--primary { width:100%; min-height:48px; font-size:17px; }
+.enq-link-composer .enq-button--primary:disabled { opacity:.5; cursor:not-allowed; }
+.enq-link-choice:focus-visible, .enq-link-how-choice:focus-visible { outline:2px solid var(--enq-accent); outline-offset:2px; }
