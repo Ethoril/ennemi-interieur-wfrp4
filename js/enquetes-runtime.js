@@ -3,6 +3,7 @@ import { loginWithGoogle, logout } from './auth.js';
 import { onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js';
 import { collection, doc, query, where, onSnapshot, runTransaction, serverTimestamp, enableIndexedDbPersistence, terminate, clearIndexedDbPersistence } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js';
 import { httpsCallable } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-functions.js';
+import { checkSource, checkReduced } from './enquetes-upload-limits.js';
 import { ref, uploadBytesResumable, getBlob, deleteObject } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-storage.js';
 import { ENQUETE_PROTOCOL, TYPES, normalizeRecord, zonePath } from './data/enquetes-domain.js';
 const invoke=name=>async data=>(await httpsCallable(functions,name)(data)).data;
@@ -147,8 +148,7 @@ export function createEnqueteClient({onChange,onError=()=>{},enablePersistence=t
     async objectUrl(file,options){const blob=await api.blob(file,options),url=URL.createObjectURL(blob);urls.add(url);return {url,release:()=>{urls.delete(url);URL.revokeObjectURL(url);}};},
     async upload(docId,file,{onProgress=()=>{},version=1}={}){
       const captured=assertSession(),uploadId=newEnqueteId();
-      if(file.type.startsWith('image/')&&!['image/jpeg','image/png','image/webp'].includes(file.type))throw new Error('Images JPEG, PNG ou WebP requises');
-      if(file.size>10*1024*1024)throw new Error('Fichier limité à 10 Mo');
+      checkSource(file);
       const send=(blob,id)=>new Promise((resolve,reject)=>{
         const task=uploadBytesResumable(ref(storage,`staging/${captured.uid}/${id}`),blob,{contentType:blob.type||'text/plain'});
         task.on('state_changed',s=>onProgress(s.bytesTransferred/s.totalBytes),reject,resolve);
@@ -160,6 +160,7 @@ export function createEnqueteClient({onChange,onError=()=>{},enablePersistence=t
         canvas.width=Math.max(1,Math.round(image.width*ratio));canvas.height=Math.max(1,Math.round(image.height*ratio));
         canvas.getContext('2d').drawImage(image,0,0,canvas.width,canvas.height);
         payload=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',0.88));
+        checkReduced(payload);
         const scale=Math.min(1,400/Math.max(image.width,image.height));canvas.width=Math.max(1,Math.round(image.width*scale));canvas.height=Math.max(1,Math.round(image.height*scale));
         canvas.getContext('2d').drawImage(image,0,0,canvas.width,canvas.height);image.close();
         const thumb=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',0.8));thumbnailUploadId=newEnqueteId();await send(thumb,thumbnailUploadId);
