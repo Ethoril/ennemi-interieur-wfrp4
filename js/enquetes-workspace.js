@@ -194,6 +194,26 @@ export function createEnqueteWorkspaceView({container,id=null,initialAction=null
   async function saveNote({id,uid,body,baseRevision,operationId}){
     return client.save({type:'notes',id,zone:'user:'+uid,body,baseRevision,operationId});
   }
+  // Demande de David (12/12/2026, option 1) : une note passe de « moi seul » à « tout le groupe » et inversement.
+  // Le serveur ne change pas la visibilité d'une note : on crée l'autre version (texte et liens repris),
+  // puis l'ancienne part à la corbeille (l'auteur peut l'y reprendre).
+  const canMoveToGroup=r=>r?.type==='notes'&&state.session?.role!=='ancien';
+  const canKeepForMe=r=>sorteDe(r)==='note'&&r.zone==='commun'&&r.authorUid===state.session?.uid;
+  async function moveNote(r,toGroup){
+    if(busy||!client||!state.session||!(toGroup?canMoveToGroup(r):canKeepForMe(r)))return;
+    if(!globalThis.confirm(toGroup?'Montrer cette note au groupe ? Les autres joueurs la verront tout de suite.':'Garder cette note pour toi seul ? Les autres joueurs ont pu la lire avant ; elle quittera leur vue.'))return;
+    const uid=state.session.uid,id=client.newId(),allowed=new Set(all().filter(v=>['enquetes','documents','pnjs'].includes(v.type)).map(v=>v.id));
+    const targets=[...(linksIndex.get(r.id)||[])].filter(v=>allowed.has(v));
+    busy=true;status.textContent='Opération en cours…';
+    try{
+      const body={titre:r.titre||'',texte:r.texte||'',etiquettes:r.etiquettes||[]};
+      if(toGroup)await client.save({type:'documents',id,zone:'commun',baseRevision:0,operationId:client.newId(),body:{...body,description:'',categorie:'Autre',origine:'contribution',files:[]}});
+      else await saveNote({id,uid,body,baseRevision:0,operationId:client.newId()});
+      for(const target of targets){const t=all().find(v=>v.id===target);await addLink(id,target,toGroup?mostRestrictiveZone(['commun',t?.zone]):'user:'+uid);}
+      await client.action(r,'trash');busy=false;
+      openObject({id,type:toGroup?'documents':'notes'});status.textContent=toGroup?'Note montrée au groupe.':'Note gardée pour toi seul.';
+    }catch(error){busy=false;showError(error);render();}
+  }
   function renderNotebook(){
     if(!state.session||!client){notebook.replaceChildren();return;}
     // R-4 : la colonne « Mes notes » liste ; on écrit par « ＋ Ajouter » (un seul chemin d'écriture).
@@ -363,6 +383,7 @@ export function createEnqueteWorkspaceView({container,id=null,initialAction=null
     if(r.type==='documents'){// Restore the reading position once the synchronous sheet exists, before file loading.
       const loading=renderPiece(r,viewToken);restoreScroll();await loading;return;}
     detail.append(node('h2',recordTitle(r)),textView(r.texte||''));
+    if(canMoveToGroup(r))detail.append(button('Montrer au groupe',()=>moveNote(r,true),'quiet'));
     renderLinks(r);detail.append(button('＋ Ajouter',()=>openAddSheet(r),'primary'));if(layout==='desktop')detail.append(actionMenu('Actions de la note',objectActions(r,viewToken)).element);
     }finally{restoreScroll();}
   }
@@ -377,6 +398,7 @@ export function createEnqueteWorkspaceView({container,id=null,initialAction=null
     if(r.description)sheet.append(node('p',r.description,'enq-piece-description'));if(r.provenance)sheet.append(node('p','Provenance : '+r.provenance,'enq-piece-description'));if(r.texte)sheet.append(textView(r.texte));
     const annotations=node('section','','enq-annotations');annotations.append(node('h3','Annotations'));sheet.append(annotations);
     const linked=node('section','','enq-piece-links');linked.append(node('h3','Liée à'));sheet.append(linked);renderPieceLinks(r,linked,context);
+    if(canKeepForMe(r))sheet.append(button('Garder pour moi seul',()=>moveNote(r,false),'quiet'));
     const actions=node('div','','enq-piece-actions');actions.append(button('＋ Ajouter',()=>openAddSheet(r),'primary'));if(layout!=='mobile')actions.append(actionMenu('Actions du document',objectActions(r,viewToken)).element);sheet.append(actions);
     try{
       const response=await readFiles(r);if(!mounted||viewToken!==token||editor)return;
@@ -430,7 +452,7 @@ export function createEnqueteWorkspaceView({container,id=null,initialAction=null
       items.unshift({label:'Chronologie',action:()=>{dossierTab='timeline';renderDetail();}});
       if(isGm())items.push({label:'Ordonner les documents',action:()=>orderDocuments(r)},{label:r.zone==='commun'?'Rendre secret':'Montrer au groupe',action:()=>performAction(r,'visibility',r.zone==='commun'?'mj':'commun')});
     }
-    if(r.type==='notes')items.push({label:'Partager une copie',action:()=>openEditor(null,'documents',r,{titre:recordTitle(r),texte:r.texte,origine:'contribution',shareNote:r,zone:'commun'})});return items;
+    return items;// « Partager une copie » d'une note est remplacé par le bouton « Montrer au groupe » (moveNote).
   }
   function dossierHeader(r){
     const header=node('header','','enq-dossier-header'),seal=node('div','','enq-seal enq-seal--'+({'En pause':'paused','Résolue':'solved'}[r.etat]||'open'));
