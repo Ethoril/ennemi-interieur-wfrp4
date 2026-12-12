@@ -297,7 +297,14 @@ export function createEnqueteBoard({
     }
     function selectDisposition(key) {
         const option = optionsNow().find(o => o.key === key);
-        if (option && option.key !== activeOption()?.key) setDisposition(key);
+        if (option && option.key !== activeOption()?.key) {
+            // Changer de vue repart de la disposition enregistrée : on prévient avant de perdre le travail.
+            if (dirty && !globalThis.confirm?.('Tu as des modifications non enregistrées sur ce tableau. Changer de vue les abandonne. Continuer ?')) {
+                buildSelector();
+                return;
+            }
+            setDisposition(key);
+        }
         if (option) onSelectDisposition?.(option.key);
         buildSelector();
         updateBanner();
@@ -368,7 +375,7 @@ export function createEnqueteBoard({
             if (!disposed) onStatus('Disposition enregistrée.');
         } catch (error) {
             if (disposed) return;
-            if (error?.code?.includes('aborted') || error?.code?.includes('already-exists')) showConflict(error);
+            if (isConflict(error)) showConflict(error);
             else onError(error);
         } finally {
             saving = false;
@@ -421,6 +428,7 @@ export function createEnqueteBoard({
         for (const f of local || []) if (touched.has(f.id) || !byId.has(f.id)) byId.set(f.id, f);
         return [...byId.values()];
     };
+    const isConflict = error => Boolean(error?.code?.includes('aborted') || error?.code?.includes('already-exists'));
     async function saveNow(mergeFrom = null) {
         const zone = activeZone();
         const record = mergeFrom || dispositionRecord();
@@ -431,6 +439,11 @@ export function createEnqueteBoard({
             for (const key of touchedIds) if (positions[key]) savedPositions[key] = positions[key];
         }
         const savedFrames = mergeFrom ? mergeFrames(mergeFrom.frames || [], frames, deletedFrameIds, touchedFrameIds) : frames;
+        if (savedFrames.length > FRAME_MAX_COUNT) {
+            // Borne serveur : la fusion n'est pas envoyée, les modifications locales restent à enregistrer.
+            throw new Error('Avec les cadres de l’autre version, le tableau en compterait ' + savedFrames.length
+                + ', au-delà du maximum de ' + FRAME_MAX_COUNT + ' : supprime des cadres, puis enregistre de nouveau.');
+        }
         const body = {
             enquete: enquete.id,
             positions: sanitizeBoardPositions(savedPositions, [enquete, ...records], pnjs, {
@@ -480,7 +493,12 @@ export function createEnqueteBoard({
         const reapply = button('Garder mes déplacements', () => {
             dialog.close();
             dialog.remove();
-            saveNow(receivedRecord(error)).catch(inner => { if (!disposed) onError(inner); });
+            saveNow(receivedRecord(error)).catch(inner => {
+                if (disposed) return;
+                // Un nouveau conflit pendant la réapplication rouvre le même choix sur la version reçue.
+                if (isConflict(inner)) showConflict(inner);
+                else onError(inner);
+            });
         });
         dialog.append(message, reload, reapply);
         dialog.addEventListener('close', () => dialog.remove(), { once: true });
@@ -956,6 +974,8 @@ export function createEnqueteBoard({
         for (const [key, point] of pendingPlacements) {
             if (!modelNodes.has(key)) continue;
             positions[key] = { x: point.x, y: point.y };
+            // Placement local (post-it) : il compte parmi les déplacements à réappliquer après conflit.
+            touchedIds.add(key);
             pendingPlacements.delete(key);
         }
     }

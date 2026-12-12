@@ -158,11 +158,11 @@ function permissiveCache() {
 }
 const initialsOf = value => String(value || '').trim().split(/\s+/u).filter(Boolean).slice(0, 2).map(w => w[0]).join('').toUpperCase() || '?';
 
-async function mountBoard({ layout = 'desktop', records = boardRecords(), pnjs = boardPnjs(), fileMode = 'auto', resolvePortrait = null, d3Api = null } = {}) {
+async function mountBoard({ layout = 'desktop', records = boardRecords(), pnjs = boardPnjs(), fileMode = 'auto', resolvePortrait = null, d3Api = null, saveHook = null } = {}) {
     const { createEnqueteBoard } = await loadBoard();
     const d = createDocument(), container = new Element(d, 'div');
     d.append(container);
-    const client = fakeClient({ files: [FILE_F1, FILE_F5], fileMode });
+    const client = fakeClient({ files: [FILE_F1, FILE_F5], fileMode, saveHook });
     const readFilesCalls = [];
     const readFiles = doc => { readFilesCalls.push(doc?.id); return Promise.resolve({ items: [FILE_F1, FILE_F5].filter(f => f.docId === doc?.id), id: null }); };
     const opened = [], statuses = [], errors = [], portraitRequests = [];
@@ -1390,8 +1390,11 @@ test('T-03 §4 openNoteComposer : groupe → un seul save documents commun (orig
     assert.equal(docs[0].body.origine, 'contribution', 'même enregistrement que « Partager une copie »');
     assert.equal(docs[0].body.texte, 'Piste du port');
     assert.equal(h.client.saves.filter(s => s.type === 'notes').length, 0, 'aucun autre chemin d’enregistrement');
-    // « Ma vue perso » : défaut visibilite 'moi' → note privée.
-    exactButton(boardScope(h), 'Ma vue perso').click();
+    // « Ma vue perso » : défaut visibilite 'moi' → note privée. Le placement du post-it n'est pas
+    // enregistré : le changement de vue demande confirmation (revue 10), on l'accepte ici.
+    const previousConfirm = globalThis.confirm;
+    globalThis.confirm = () => true;
+    try { exactButton(boardScope(h), 'Ma vue perso').click(); } finally { globalThis.confirm = previousConfirm; }
     await settle();
     postIt().click();
     await settle();
@@ -1658,4 +1661,115 @@ test('revue 9 : « Garder mes déplacements » ne réapplique que les cartes dé
     assert.deepEqual([c1.x, c1.y, c1.title], [900, 900, 'Piste du quai déplacée'],
         'c1 non touché localement : la version reçue est conservée');
     h.view.unmount();
+});
+
+// ------------------------------------------------------------------ défauts mineurs relevés en relecture (lot 1)
+const conflictError = current => { const e = new Error('Conflit de révision'); e.code = 'aborted'; e.current = current; return e; };
+
+test('revue 10 : changer de vue avec des modifications non enregistrées demande confirmation', async () => {
+    const h = await mountWorkspace();
+    await openBoard(h);
+    const asked = [];
+    const previous = globalThis.confirm;
+    let answer = false;
+    globalThis.confirm = text => { asked.push(text); return answer; };
+    try {
+        const scope = () => boardScope(h);
+        const dirty = () => descendants(scope()).find(e => classesOf(e).includes('enq-board-dirty'));
+        // Sans modification : aucune question.
+        visibleButton(scope(), 'Ma vue perso').click(); await settle();
+        assert.equal(asked.length, 0, 'aucune question sans modification');
+        visibleButton(scope(), 'Tableau du groupe').click(); await settle();
+        assert.equal(asked.length, 0);
+        const card = nodeFor(h.svg(), 'Gazette de la Cité');
+        card.dispatch('keydown', { key: 'ArrowRight' }); await settle();
+        const moved = card.getAttribute('transform');
+        visibleButton(scope(), 'Ma vue perso').click(); await settle();
+        assert.equal(asked.length, 1, 'une question avant de perdre les modifications');
+        assert.match(asked[0], /non enregistrées/u);
+        assert.equal(pressedOf(visibleButton(scope(), 'Tableau du groupe')), 'true', 'refus : la vue ne change pas');
+        assert.equal(isHidden(dirty()), false, 'refus : les modifications restent signalées');
+        assert.equal(nodeFor(h.svg(), 'Gazette de la Cité').getAttribute('transform'), moved, 'refus : la carte garde sa place');
+        answer = true;
+        visibleButton(scope(), 'Ma vue perso').click(); await settle();
+        assert.equal(asked.length, 2);
+        assert.equal(pressedOf(visibleButton(scope(), 'Ma vue perso')), 'true', 'accord : la vue change');
+    } finally {
+        globalThis.confirm = previous;
+        h.view.unmount();
+    }
+});
+
+test('revue 11 : un second conflit pendant « Garder mes déplacements » rouvre le choix', async () => {
+    let n = 0;
+    const h = await mountBoard({ saveHook: async cmd => {
+        if (cmd.type === 'dispositions') throw conflictError({ id: 'dispX', type: 'dispositions', zone: cmd.zone, enquete: 'e1', revision: ++n, positions: {}, frames: [] });
+    } });
+    nodeFor(h.svg(), 'Gazette de la Cité').dispatch('keydown', { key: 'ArrowRight' });
+    await settle();
+    buttonsIn(h.container).find(b => textOf(b) === 'Enregistrer la disposition').click();
+    await settle();
+    const first = openDialog(h.container, 'enq-board-conflict');
+    assert.ok(first, 'premier conflit affiché');
+    buttonsIn(first).find(b => textOf(b) === 'Garder mes déplacements').click();
+    await settle();
+    const second = openDialog(h.container, 'enq-board-conflict');
+    assert.ok(second, 'le second conflit rouvre le dialogue à deux choix');
+    assert.notEqual(second, first);
+    assert.deepEqual(h.errors, [], 'pas seulement un message d’erreur');
+    buttonsIn(second).find(b => textOf(b) === 'Garder mes déplacements').click();
+    await settle();
+    const calls = h.client.saves.filter(s => s.type === 'dispositions');
+    assert.equal(calls.at(-1).baseRevision, 2, 'la nouvelle tentative part de la dernière révision reçue');
+    assert.ok(calls.at(-1).body.positions.doc1, 'les déplacements locaux sont toujours réappliqués');
+});
+
+test('revue 12 : un post-it dont la carte arrive après coup est réappliqué après conflit', async () => {
+    let fail = true;
+    const records = boardRecords();
+    const h = await mountBoard({ records, saveHook: async cmd => {
+        if (fail && cmd.type === 'dispositions') { fail = false; throw conflictError({ id: 'dispX', type: 'dispositions', zone: cmd.zone, enquete: 'e1', revision: 4, positions: { docTard: [999, 999] }, frames: [] }); }
+    } });
+    h.board.setCardPosition('docTard', { x: 50, y: 60 });
+    await settle();
+    const next = [...records, piece('docTard', 'Pièce arrivée tard'), link('lTard', 'e1', 'docTard')];
+    h.board.update({ enquete: next.find(r => r.id === 'e1'), records: next, pnjs: boardPnjs(), linksIndex: buildLinksIndex(next) });
+    await settle();
+    assert.equal(nodeFor(h.svg(), 'Pièce arrivée tard').getAttribute('transform'), 'translate(50,60)');
+    buttonsIn(h.container).find(b => textOf(b) === 'Enregistrer la disposition').click();
+    await settle();
+    const dlg = openDialog(h.container, 'enq-board-conflict');
+    assert.ok(dlg);
+    buttonsIn(dlg).find(b => textOf(b) === 'Garder mes déplacements').click();
+    await settle();
+    const last = h.client.saves.filter(s => s.type === 'dispositions').at(-1);
+    assert.equal(last.baseRevision, 4);
+    assert.deepEqual(last.body.positions.docTard, [50, 60], 'la position du post-it prime sur la version reçue');
+});
+
+test('revue 13 : la fusion après conflit ne dépasse jamais 30 cadres', async () => {
+    let fail = true;
+    const received = Array.from({ length: 30 }, (_, i) => ({ id: 'r' + i, title: 'Reçu ' + i, x: i * 10, y: 0, width: 360, height: 260, color: 'gold' }));
+    const h = await mountBoard({ saveHook: async cmd => {
+        if (fail && cmd.type === 'dispositions') { fail = false; throw conflictError({ id: 'dispX', type: 'dispositions', zone: cmd.zone, enquete: 'e1', revision: 2, positions: {}, frames: received }); }
+    } });
+    buttonsIn(h.container).find(b => textOf(b) === '＋ Cadre').click();
+    await settle();
+    const frameDlg = openDialog(h.container, 'enq-board-frame-dialog');
+    assert.ok(frameDlg);
+    descendants(frameDlg).find(e => tagOf(e) === 'input').value = 'Cadre local';
+    buttonsIn(frameDlg).find(b => textOf(b) === 'Enregistrer').click();
+    await settle();
+    buttonsIn(h.container).find(b => textOf(b) === 'Enregistrer la disposition').click();
+    await settle();
+    const dlg = openDialog(h.container, 'enq-board-conflict');
+    assert.ok(dlg);
+    buttonsIn(dlg).find(b => textOf(b) === 'Garder mes déplacements').click();
+    await settle();
+    const calls = h.client.saves.filter(s => s.type === 'dispositions');
+    assert.ok(calls.every(c => (c.body.frames || []).length <= 30), 'aucun envoi de plus de 30 cadres');
+    assert.equal(calls.length, 1, 'la fusion trop grande n’est pas envoyée');
+    assert.match(String(h.errors.at(-1)?.message || ''), /30/u, 'message en mots simples mentionnant la limite');
+    const dirty = descendants(h.container).find(e => classesOf(e).includes('enq-board-dirty'));
+    assert.equal(isHidden(dirty), false, 'les modifications locales restent à enregistrer');
 });
