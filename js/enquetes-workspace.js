@@ -571,7 +571,7 @@ export function createEnqueteWorkspaceView({container,id=null,initialAction=null
       return {id:v.id,label:v.nom||recordTitle(v),type:v.type,isRoot:v.id===r.id,record:v,radius,clipId:`enq-node-clip-${viewToken}-${index}`,initials:v.type==='pnjs'||v.type==='enquetes'?pnjInitials(v.nom||recordTitle(v)):''};
     });
     const links=state.records.filter(v=>['liens','relations'].includes(v.type)&&ids.has(v.a)&&ids.has(v.b)).map(v=>({source:v.a,target:v.b}));
-    const layoutRecord=state.records.find(v=>v.type==='dispositions'&&v.enquete===r.id);for(const n of nodes){const pos=layoutRecord?.positions?.[n.id];if(pos){n.x=pos[0];n.y=pos[1];}}
+    const layoutRecord=state.records.find(v=>v.type==='dispositions'&&v.enquete===r.id&&v.zone===`user:${state.session.uid}`);for(const n of nodes){const pos=layoutRecord?.positions?.[n.id];if(pos){n.x=pos[0];n.y=pos[1];}}
     const svg=select(host).append('svg').attr('viewBox','0 0 800 500').attr('role','img').attr('aria-label','Graphe personnel des pièces et personnages');
     const defs=svg.append('defs');
     defs.selectAll('clipPath').data(nodes).join('clipPath').attr('id',n=>n.clipId).append('circle').attr('r',n=>Math.max(1,n.radius-2));

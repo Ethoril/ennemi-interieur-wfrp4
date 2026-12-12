@@ -56,11 +56,17 @@ export async function saveEnqueteCommand(raw,request,deps) {
     requireValue(!old || old.state==='active','Objet indisponible','not-found');
     requireValue((old?.revision||0)===c.baseRevision,'La version a changé','aborted',{});
     requireValue(!old || old.type===c.type,'Type incompatible');
-    requireValue(!old || old.authorUid===user.uid || (user.gm&&!zone.startsWith('user:')),'Modification interdite','permission-denied');
+    // A shared group board (dispositions in commun) is edited collaboratively by every campaign member.
+    requireValue(!old || old.authorUid===user.uid || (user.gm&&!zone.startsWith('user:')) || (c.type==='dispositions'&&zone==='commun'&&member(user,access)),'Modification interdite','permission-denied');
     requireValue(c.type!=='enquetes'||user.gm,'Enquête réservée au MJ','permission-denied');
-    requireValue(!['notes','dispositions'].includes(c.type)||zone===`user:${user.uid}`,'Objet personnel requis');
+    requireValue(c.type!=='notes'||zone===`user:${user.uid}`,'Objet personnel requis');
+    requireValue(c.type!=='dispositions'||zone===`user:${user.uid}`||zone==='commun'||(zone==='mj'&&user.gm),'Audience de disposition invalide','permission-denied');
     if(!old)requireValue(!snapData(await tx.get(db.doc(`pnjs/${c.id}`))),'Identifiant déjà utilisé','already-exists');
     const body=normalizeRecord(c.type,c.body);
+    if(c.type==='dispositions'&&old){
+      const oldBody=snapData(await tx.get(db.doc(zonePath(old.zone,old.type,old.id))));
+      requireValue(oldBody?.enquete===body.enquete,'L’enquête d’une disposition ne change pas');
+    }
     if (c.type==='documents') {
       body.origine=old ? (snapData(await tx.get(db.doc(zonePath(zone,c.type,c.id))))?.origine||'contribution') : user.gm?(body.origine||'piece'):'contribution';
       body.categorie||='Autre';
@@ -80,6 +86,13 @@ export async function saveEnqueteCommand(raw,request,deps) {
       const key=digest([zone,...[body.a,body.b].sort()]);
       const unique=snapData(await tx.get(db.doc(`enq_unique/${key}`)));
       requireValue(!unique||unique.id===c.id,'Ce lien existe déjà','already-exists');
+      uniqueKey=key;
+    }
+    if(c.type==='dispositions'&&!zone.startsWith('user:')) {
+      // One shared board per role and enquete: the key follows the role (desiredZone), not the current zone.
+      const key=digest(['disposition',old?.desiredZone||zone,body.enquete]);
+      const unique=snapData(await tx.get(db.doc(`enq_unique/${key}`)));
+      requireValue(!unique||unique.id===c.id,'Cette disposition existe déjà','already-exists');
       uniqueKey=key;
     }
     const files=[];
@@ -186,6 +199,7 @@ async function runEnqueteCascade(jobId,deps) {
     while(changed) {
       changed=false;
       for(const r of all.filter(r=>!r.zone.startsWith('user:')&&!targets.has(r.id)&&r.state==='active')) {
+        if(r.type==='dispositions')continue; // Shared boards follow the decision table below.
         if(!r.refs?.some(id=>targets.has(id)))continue;
         const zones=r.refs.map(id=>targets.get(id)?.zone||all.find(a=>a.id===id)?.zone||pnjZones.get(id)||'mj');
         const removed=r.refs.some(id=>targets.get(id)?.state==='trash');
@@ -194,11 +208,28 @@ async function runEnqueteCascade(jobId,deps) {
         if(dest!==r.zone||removed){targets.set(r.id,{...r,zone:dest,state:removed?'trash':'active',revision:r.revision+1});changed=true;}
       }
     }
+    // Shared boards (commun/mj): the board never follows its enquete into another audience.
+    // A GM view (role mj) stays mj; a group board (role commun) is sheltered in mj while its enquete is not commun.
+    const boardBodies=new Map();
+    const status=id=>targets.get(id)||all.find(a=>a.id===id)||(pnjZones.has(id)?{zone:pnjZones.get(id),state:'active'}:null);
+    for(const r of all.filter(r=>r.type==='dispositions'&&!r.zone.startsWith('user:')&&!targets.has(r.id)&&r.state==='active')) {
+      if(!r.refs?.some(id=>targets.has(id)))continue;
+      const body=snapData(await db.doc(zonePath(r.zone,r.type,r.id)).get());
+      if(!body)continue;
+      const parent=status(body.enquete);
+      if(parent?.state==='trash'){targets.set(r.id,{...r,state:'trash',revision:r.revision+1});continue;}
+      const zone=(r.desiredZone||r.zone)==='commun'&&parent?.zone==='commun'&&parent.state==='active'?'commun':'mj';
+      const keep=id=>{const t=status(id);return zone==='commun'?t?.zone==='commun'&&t.state==='active':!(t?.state==='trash'||t?.zone?.startsWith('user:'));};
+      const before=body.positions||{},positions=Object.fromEntries(Object.entries(before).filter(([id])=>keep(id)));
+      if(zone===r.zone&&Object.keys(positions).length===Object.keys(before).length)continue;
+      targets.set(r.id,{...r,zone,state:'active',revision:r.revision+1,refs:references(r.type,{...body,positions})});
+      boardBodies.set(r.id,{...body,positions});
+    }
     const plan=[];
     for(const next of targets.values()) {
       if(next.type==='pnjs')continue;
       const old=all.find(r=>r.id===next.id)||job.root;
-      const body=next.id===job.root.id?job.body:snapData(await db.doc(zonePath(old.zone,old.type,old.id)).get());
+      const body=next.id===job.root.id?job.body:boardBodies.get(next.id)||snapData(await db.doc(zonePath(old.zone,old.type,old.id)).get());
       if(!body)continue;
       plan.push({old,next,body:{...body,revision:next.revision,updatedAt:Date.now()}});
     }
@@ -222,6 +253,11 @@ async function runEnqueteCascade(jobId,deps) {
       if(next.state==='trash') {
         batch.delete(db.doc(zonePath(old.zone,old.type,old.id)));
         batch.set(db.doc(`enq_trash/${old.id}`),{...next,body,originalZone:old.zone,expiresAt:Date.now()+30*86400000});
+        if(next.type==='dispositions'&&!old.zone.startsWith('user:')){
+          // Release the role key so that a new shared board can be created later.
+          const key=db.doc(`enq_unique/${digest(['disposition',old.desiredZone||old.zone,body.enquete])}`);
+          if(snapData(await key.get())?.id===old.id)batch.delete(key);
+        }
       } else {batch.set(db.doc(zonePath(next.zone,next.type,next.id)),body);batch.delete(db.doc(`enq_trash/${old.id}`));}
       batch.set(registry(db,next.id),next);
       const files=(await db.collection('enq_files').where('docId','==',next.id).get()).docs;
@@ -269,8 +305,14 @@ async function finishPurgeJob(job,deps){
     await db.doc(`enq_file_access/${f.id}`).delete();await f.ref.delete();
   }
   await db.runTransaction(async tx=>{
-    const lock=snapData(await tx.get(db.doc('campagne/acces')));
+    const [lockSnap,trashSnap]=await Promise.all([tx.get(db.doc('campagne/acces')),tx.get(db.doc(`enq_trash/${id}`))]);
+    const lock=snapData(lockSnap),trash=snapData(trashSnap);
     requireValue(lock.enqMaintenance===job.id,'Verrou de purge modifié','failed-precondition');
+    // A purged shared board must not leave a role key behind (including keys left by older data).
+    const roles=trash?.type==='dispositions'&&validId(trash.body?.enquete)?[...new Set([trash.desiredZone,trash.zone,trash.originalZone])].filter(z=>['commun','mj'].includes(z)):[];
+    const keys=roles.map(z=>db.doc(`enq_unique/${digest(['disposition',z,trash.body.enquete])}`));
+    const owners=await Promise.all(keys.map(k=>tx.get(k)));
+    keys.forEach((k,i)=>{if(snapData(owners[i])?.id===id)tx.delete(k);});
     tx.delete(registry(db,id));tx.delete(db.doc(`enq_trash/${id}`));
     tx.update(db.doc('campagne/acces'),{enqMaintenance:null});
     tx.set(db.doc('enq_control/public'),{active:true,maintenance:false,protocol:ENQUETE_PROTOCOL});

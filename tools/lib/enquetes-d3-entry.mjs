@@ -1,1 +1,1 @@
-export {select,forceSimulation,forceLink,forceManyBody,forceCenter,drag} from 'd3';
+export {select,forceSimulation,forceLink,forceManyBody,forceCenter,drag,zoom,zoomIdentity,zoomTransform,forceCollide} from 'd3';

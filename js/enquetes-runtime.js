@@ -60,7 +60,7 @@ export function createEnqueteClient({onChange,onError=()=>{},enablePersistence=t
     if(!session)return;
     for(const type of activeTypes)subscribe(`user:${session.uid}`,type,token);
     if(session.active&&!session.maintenance&&session.role!=='ancien'){
-      for(const zone of session.role==='mj'?['commun','mj']:['commun'])for(const type of activeTypes.filter(t=>!['notes','dispositions'].includes(t)))subscribe(zone,type,token);
+      for(const zone of session.role==='mj'?['commun','mj']:['commun'])for(const type of activeTypes.filter(t=>t!=='notes'))subscribe(zone,type,token);
       if(subscribePnjs){
         const target=session.role==='mj'?collection(db,'pnjs'):query(collection(db,'pnjs'),where('visibleJoueurs','==',true));
         stops.push(onSnapshot(target,s=>{if(active&&generation===token){pnjs=s.docs.map(d=>({...d.data(),id:d.id,type:'pnjs',zone:d.data().visibleJoueurs?'commun':'mj'}));emit();}},error=>{pnjs=[];emit();onError(error);}));

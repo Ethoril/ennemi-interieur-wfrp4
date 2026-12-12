@@ -48,6 +48,24 @@ test('shared direct writes are forbidden including the GM',async()=>{
   await assertFails(setDoc(doc(A.firestore(),'enq_mj/data/liens/forged'),{a:'d',b:'secret'}));
   await assertFails(updateDoc(doc(A.firestore(),'enq_registry/d'),{type:'notes',zone:'user:a'}));
 });
+test('T-01 shared dispositions are readable by their audience and never directly writable',async()=>{
+  const frames=[{id:'f1',title:'Piste',x:0,y:0,width:300,height:200,color:'gold'}];
+  await env.withSecurityRulesDisabled(async c=>{
+    await setDoc(doc(c.firestore(),'enq_commun/data/dispositions/board'),{id:'board',type:'dispositions',authorUid:'a',enquete:'e',positions:{d:[0,0]},frames,revision:1});
+    await setDoc(doc(c.firestore(),'enq_mj/data/dispositions/gmview'),{id:'gmview',type:'dispositions',authorUid:'gm',enquete:'e',positions:{s:[0,0]},frames,revision:1});
+  });
+  for(const ctx of [A,B,GM])await assertSucceeds(getDoc(doc(ctx.firestore(),'enq_commun/data/dispositions/board')));
+  await assertFails(getDoc(doc(old.firestore(),'enq_commun/data/dispositions/board')));
+  await assertFails(getDoc(doc(A.firestore(),'enq_mj/data/dispositions/gmview')));
+  await assertFails(getDoc(doc(B.firestore(),'enq_mj/data/dispositions/gmview')));
+  await assertSucceeds(getDoc(doc(GM.firestore(),'enq_mj/data/dispositions/gmview')));
+  await assertFails(setDoc(doc(A.firestore(),'enq_commun/data/dispositions/board'),{positions:{},revision:2}));
+  await assertFails(updateDoc(doc(B.firestore(),'enq_commun/data/dispositions/board'),{positions:{},revision:2}));
+  await assertFails(updateDoc(doc(GM.firestore(),'enq_commun/data/dispositions/board'),{frames:[],revision:2}));
+  await assertFails(setDoc(doc(A.firestore(),'enq_commun/data/dispositions/forged'),{enquete:'e',positions:{}}));
+  await assertFails(setDoc(doc(GM.firestore(),'enq_mj/data/dispositions/gmview'),{enquete:'e',positions:{}}));
+  await assertFails(setDoc(doc(A.firestore(),'enq_unique/forged'),{id:'forged'}));
+});
 test('private creation validates schema and author and cannot take over a shared identity',async()=>{
   const db=A.firestore();
   const note={id:'new',type:'notes',authorUid:'a',operationId:'op',titre:'Test',texte:'Mon texte',etiquettes:[],revision:1,createdAt:serverTimestamp(),updatedAt:serverTimestamp()};

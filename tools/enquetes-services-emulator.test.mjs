@@ -1,4 +1,5 @@
 import { Buffer } from 'node:buffer';
+import { createHash } from 'node:crypto';
 import { execFile } from 'node:child_process';
 import { mkdtemp,readFile,rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -102,6 +103,60 @@ test('recovery round trip includes absent namespace parents, private notes, job 
   assert.deepEqual(restored.documents.sort((a,b)=>a.path.localeCompare(b.path)),snapshot.documents.sort((a,b)=>a.path.localeCompare(b.path)));
   assert.deepEqual(restored.files,snapshot.files);
   await assert.rejects(restoreEnqueteRecovery(snapshot,target),/Destination non vide/);
+});
+
+// T-01 : la cascade réelle Firestore respecte la table de décision des dispositions partagées.
+const T01_FRAMES=[{id:'f1',title:'Piste',x:10,y:20,width:300,height:200,color:'blood'}];
+const t01Unique=(roleZone,enquete)=>'enq_unique/'+createHash('sha256').update(JSON.stringify(['disposition',roleZone,enquete])).digest('hex');
+const t01Read=async path=>(await f.db.doc(path).get()).data();
+const t01Exists=async path=>(await f.db.doc(path).get()).exists;
+const t01Act=async(user,type,id,action,zone)=>{const r=await t01Read('enq_registry/'+id);return saveEnqueteCommand(command(type,id,{},zone??r.zone,r.revision,action),user,f);};
+test('T-01 shared dispositions follow the cascade decision table on real Firestore',async()=>{
+  await saveEnqueteCommand(command('enquetes','t01e',{titre:'Dossier test'}),GM,f);
+  await saveEnqueteCommand(command('documents','t01d1',{titre:'Pièce une'}),GM,f);
+  await saveEnqueteCommand(command('documents','t01d2',{titre:'Pièce deux'}),GM,f);
+  await saveEnqueteCommand(command('documents','t01s',{titre:'Pièce secrète'},'mj'),GM,f);
+  await saveEnqueteCommand(command('dispositions','t01dc',{enquete:'t01e',positions:{t01d1:[0,0],t01d2:[1,1]},frames:T01_FRAMES}),A,f);
+  await saveEnqueteCommand(command('dispositions','t01vm',{enquete:'t01e',positions:{t01d1:[2,2],t01s:[3,3]},frames:T01_FRAMES},'mj'),GM,f);
+  assert.equal(await t01Exists(t01Unique('commun','t01e')),true);
+  assert.equal(await t01Exists(t01Unique('mj','t01e')),true);
+  await assert.rejects(saveEnqueteCommand(command('dispositions','t01dc2',{enquete:'t01e',positions:{}}),A,f),e=>e.code==='already-exists');
+  // Enquête inchangée, une pièce masquée : seule sa clé disparaît du tableau commun.
+  await t01Act(GM,'documents','t01d2','visibility','mj');
+  let board=await t01Read('enq_commun/data/dispositions/t01dc'),entry=await t01Read('enq_registry/t01dc');
+  assert.deepEqual(board.positions,{t01d1:[0,0]});assert.deepEqual(board.frames,T01_FRAMES);
+  assert.equal(entry.zone,'commun');assert.equal(entry.state,'active');assert.equal(entry.revision,2);assert.deepEqual([...entry.refs].sort(),['t01d1','t01e']);
+  assert.deepEqual((await t01Read('enq_mj/data/dispositions/t01vm')).positions,{t01d1:[2,2],t01s:[3,3]});
+  // commun -> mj : le tableau du groupe est mis à l'abri en mj avec son rôle commun ; la Vue MJ reste en mj.
+  await t01Act(GM,'enquetes','t01e','visibility','mj');
+  assert.equal(await t01Exists('enq_commun/data/dispositions/t01dc'),false);
+  entry=await t01Read('enq_registry/t01dc');assert.equal(entry.zone,'mj');assert.equal(entry.desiredZone,'commun');assert.equal(entry.state,'active');
+  assert.deepEqual((await t01Read('enq_mj/data/dispositions/t01dc')).frames,T01_FRAMES);
+  assert.equal((await t01Read('enq_registry/t01vm')).zone,'mj');
+  // mj -> commun : retour du tableau du groupe, sans collision de clés.
+  await t01Act(GM,'enquetes','t01e','visibility','commun');
+  board=await t01Read('enq_commun/data/dispositions/t01dc');entry=await t01Read('enq_registry/t01dc');
+  assert.equal(entry.zone,'commun');assert.equal(entry.desiredZone,'commun');assert.deepEqual(board.positions,{t01d1:[0,0]});assert.deepEqual(board.frames,T01_FRAMES);
+  assert.equal(await t01Exists('enq_mj/data/dispositions/t01dc'),false);
+  assert.equal((await t01Read('enq_registry/t01vm')).zone,'mj');assert.equal(await t01Exists('enq_commun/data/dispositions/t01vm'),false);
+  assert.equal(await t01Exists(t01Unique('commun','t01e')),true);assert.equal(await t01Exists(t01Unique('mj','t01e')),true);
+  // Corbeille de l'enquête : les deux dispositions partent en corbeille et libèrent leurs clés.
+  await t01Act(GM,'enquetes','t01e','trash');
+  for(const id of ['t01dc','t01vm']){assert.equal((await t01Read('enq_registry/'+id)).state,'trash',id);assert.equal(await t01Exists('enq_trash/'+id),true,id);}
+  assert.equal(await t01Exists(t01Unique('commun','t01e')),false);assert.equal(await t01Exists(t01Unique('mj','t01e')),false);
+  assert.equal((await t01Read('campagne/acces')).enqMaintenance,null);
+});
+test('T-01 trash then purge of a shared board releases enq_unique on real Firestore',async()=>{
+  await saveEnqueteCommand(command('enquetes','t01p',{titre:'Dossier test purge'}),GM,f);
+  await saveEnqueteCommand(command('dispositions','t01pb',{enquete:'t01p',positions:{},frames:T01_FRAMES}),A,f);
+  await t01Act(A,'dispositions','t01pb','trash');
+  assert.equal(await t01Exists(t01Unique('commun','t01p')),false);
+  const trashed=await t01Read('enq_trash/t01pb');
+  const purged=await saveEnqueteCommand(command('dispositions','t01pb',{},'commun',trashed.revision,'purge'),GM,f);
+  assert.equal(purged.status,'purged');
+  assert.equal(await t01Exists('enq_registry/t01pb'),false);assert.equal(await t01Exists(t01Unique('commun','t01p')),false);
+  await saveEnqueteCommand({...command('dispositions','t01pb',{enquete:'t01p',positions:{}}),operationId:'t01_recreate'},A,f);
+  assert.equal((await t01Read('enq_registry/t01pb')).zone,'commun');
 });
 
 

@@ -1,6 +1,7 @@
 export const ENQUETE_PROTOCOL = 1;
 export const TYPES = Object.freeze(['documents','enquetes','notes','liens','relations','evenements','annotations','dispositions']);
 export const MAX_FILE_BYTES = 10 * 1024 * 1024;
+export const BOARD_FRAME_COLORS = Object.freeze(['gold','blood','allie','neutre','mentor','rival']);
 export const CHARACTERS = Object.freeze(['bhelgi','caelel','elysia','hellaya','wren']);
 export class EnqueteError extends Error {
   constructor(message, code = 'invalid-argument', details = {}) { super(message); this.code = code; this.details = details; }
@@ -38,7 +39,7 @@ export function normalizeRecord(type, input) {
   const common = ['titre','texte','description','etiquettes'];
   const extras = { documents:['categorie','origine','provenance','files'], enquetes:['question','etat','archive','conclusion','ordre'],
     notes:[], liens:['a','b','role','ordre'], relations:['a','b','nature'], evenements:['enquete','repere','dateSession','dateUnivers','ordre','documents','pnjs'],
-    annotations:['document','fileId','version','x','y','width','height'], dispositions:['enquete','positions'] }[type];
+    annotations:['document','fileId','version','x','y','width','height'], dispositions:['enquete','positions','frames'] }[type];
   requireValue(Object.keys(input).every(key => [...common,...extras].includes(key)), 'Champ non autorisé');
   const result = {};
   for (const k of ['titre','description','texte']) if (k in input) result[k] = text(input[k], k === 'texte' ? 100000 : k === 'titre' ? 200 : 2000);
@@ -68,6 +69,21 @@ export function normalizeRecord(type, input) {
       requireValue(validId(key) && Array.isArray(pos) && pos.length===2 && pos.every(v=>Number.isFinite(v)&&Math.abs(v)<=100000),'Position invalide');
       return [key,pos];
     }));
+  }
+  if (type === 'dispositions' && 'frames' in input) {
+    requireValue(Array.isArray(input.frames) && input.frames.length<=30,'Cadres invalides');
+    const seen=new Set();
+    result.frames=input.frames.map(frame=>{
+      requireValue(frame && typeof frame==='object' && !Array.isArray(frame) && Object.keys(frame).every(key=>['id','title','x','y','width','height','color'].includes(key)),'Cadre invalide');
+      requireValue(validId(frame.id) && !seen.has(frame.id),'Identifiant de cadre invalide');
+      seen.add(frame.id);
+      const title=text(frame.title,80,false);
+      for (const k of ['x','y']) requireValue(typeof frame[k]==='number' && Number.isFinite(frame[k]) && Math.abs(frame[k])<=100000,'Position de cadre invalide');
+      for (const k of ['width','height']) requireValue(typeof frame[k]==='number' && Number.isFinite(frame[k]) && frame[k]>=120 && frame[k]<=20000,'Taille de cadre invalide');
+      const color=frame.color===undefined?'gold':frame.color;
+      requireValue(BOARD_FRAME_COLORS.includes(color),'Couleur de cadre invalide');
+      return {id:frame.id,title,x:frame.x,y:frame.y,width:frame.width,height:frame.height,color};
+    });
   }
   if ('files' in input) {
     requireValue(Array.isArray(input.files)&&input.files.length<=10&&input.files.every(validId),'Fichiers invalides');
