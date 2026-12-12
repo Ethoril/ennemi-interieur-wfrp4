@@ -55,3 +55,7 @@ Accord écrit pour toute la chaîne R-1 → R-7 (fusion et push toujours soumis 
 1. « Va avec » entre deux documents = relation `Complète` ; ailleurs, lien simple. Serveur inchangé.
 2. Le MJ garde ses outils : mêmes mots que les joueurs, ses outils en plus dans ⋯.
 3. Ordinateur : mêmes mots et même bouton unique, 3 colonnes gardées.
+
+## Avancement
+
+R-1, R-2 faits ; R-3 et R-4 faits ensemble (trop liés pour être séparés). Suite : `PASSATION-REFONTE-JOUEUR.md`.
