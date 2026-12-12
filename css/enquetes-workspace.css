@@ -695,6 +695,8 @@
 .enq-workspace--mobile .enq-piece-sheet { padding-bottom:calc(56px + 16px + 28px + var(--m-nav-height,64px) + var(--m-safe-bottom,0px)); }
 
 /* R-2 (refonte joueur) : écran « Mes enquêtes ». */
+.enq-list-heading > .enq-action-menu { margin-left:auto; }
+.enq-new-enquete { margin:0 0 .75rem; }
 .enq-list-intro, .enq-list-hint { margin:.25rem 0 .75rem; color:var(--enq-ink); opacity:.8; }
 .enq-list-hint { font-size:.9rem; text-align:center; }
 .enq-card--perso { list-style:none; margin-top:1rem; border-style:dashed; }

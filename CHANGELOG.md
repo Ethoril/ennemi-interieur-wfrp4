@@ -1,3 +1,11 @@
+## [2.48.1] - 2026-12-12
+
+### Enquêtes (téléphone)
+- Le menu ⋯ de l'accueil reste entier à l'écran (il débordait à gauche).
+- L'onglet « Enquêtes » de la barre du bas ramène toujours à l'accueil Enquêtes, même depuis « Mes notes » ou une enquête ouverte.
+- Bouton visible « ＋ Nouvelle enquête » sur l'accueil pour le MJ (l'entrée du menu ⋯ reste).
+- Cache de l'application actualisé.
+
 ## [2.48.0] - 2026-12-12
 
 ### Enquêtes (côté joueur)

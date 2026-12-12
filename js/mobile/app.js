@@ -1,5 +1,5 @@
 import { observeMobileNavigation } from './navigation-layout.js';
-import { createEnqueteWorkspaceView } from '../enquetes-workspace.js';
+import { createEnqueteWorkspaceView, resetMobileEnquetesHome } from '../enquetes-workspace.js';
 import { createAppLifecycle } from './lifecycle.js';
 import { createRouter, documentTitleForRoute, parseRoute, ROUTE_NAMES } from './router.js';
 import { createDefaultPublicSession } from './public-runtime.js';
@@ -576,6 +576,14 @@ function boot(documentRef = globalThis.document, windowRef = globalThis.window) 
         if ([ROUTE_NAMES.FICHE, ROUTE_NAMES.ENQUETE].includes(router.getRoute()?.name)) currentView?.openMenu?.(event.currentTarget);
         else dialog.show(event.currentTarget);
     };
+    // Onglet « Enquêtes » de la barre du bas : toujours l'accueil Enquêtes, même depuis « Mes notes »
+    // ou une enquête ouverte. Sur la même adresse, le navigateur ne déclenche rien : on le fait ici.
+    const onBottomNavClick = event => {
+        const link = event.target?.closest?.('a[data-route]');
+        if (link?.dataset.route !== 'enquetes') return;
+        resetMobileEnquetesHome();
+        if (router.getRoute()?.name === ROUTE_NAMES.ENQUETES) { event.preventDefault(); currentView?.goHome?.(); }
+    };
     const onDialogClose = () => dialog.close();
     const onDialogCancel = event => { event.preventDefault(); dialog.close(); };
     const onThemeToggle = () => {
@@ -586,6 +594,7 @@ function boot(documentRef = globalThis.document, windowRef = globalThis.window) 
             ? 'Thème parchemin activé.' : 'Thème sombre activé.');
     };
     back.addEventListener('click', onBack);
+    bottomNav?.addEventListener('click', onBottomNavClick);
     dialogClose?.addEventListener('click', onDialogClose);
     dialogOk?.addEventListener('click', onDialogClose);
     dialogElement.addEventListener('cancel', onDialogCancel);
@@ -627,6 +636,7 @@ function boot(documentRef = globalThis.document, windowRef = globalThis.window) 
             unsubscribeMj();
             dialog.close();
             back.removeEventListener('click', onBack);
+            bottomNav?.removeEventListener('click', onBottomNavClick);
             dialogClose?.removeEventListener('click', onDialogClose);
             dialogOk?.removeEventListener('click', onDialogClose);
             dialogElement.removeEventListener('cancel', onDialogCancel);
