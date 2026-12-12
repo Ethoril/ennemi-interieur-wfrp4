@@ -46,3 +46,13 @@ git -C "E:\Projet Warhammer Ennemi Intérieur\ennemi-interieur-wfrp4" log --onel
 npm run test:enquetes
 ```
 Puis reprendre au point 1.
+
+## Mise à jour du 12/12/2026, fin de soirée : chaîne R-1 → R-7 terminée
+
+Commits : `5e3e03b` (3 défauts bloquants de la relecture R-1→R-4 : focus NodeList, note privée par défaut depuis « Mes notes » ou une vue perso, ancien brouillon), `e1cc2ef` R-5 Relier (+ `enquetes-libelles.js` au précache `sw.js`), `195873e` R-6 Tableau, `0e25c56` recette navigateur (titres de carte en thème sombre, bouton Relier collant), `54b0b35` focus dans la boîte Relier, `baebf59` version v2.48.0 et notes.
+`npm run test:enquetes` 253/253, `lint` et `check` verts. Deux relectures Sonnet indépendantes : la seconde conforme, sans bloquant.
+Recette faite dans le navigateur intégré (fixture `tools/fixtures/enquetes-qa.html`, joueur et MJ, sombre et parchemin, 375 px et 1280 px), sans erreur console.
+
+Attend David : feu vert pour fusionner dans `master` et pousser (= mise en prod), et ses réponses aux deux questions (prénom de l'auteur d'une note ; Confirme/Contredit doc+personne, appliqué selon la recommandation).
+
+Restes mineurs non faits (à juger) : « Partager une copie » encore dans le menu d'une note (vocabulaire cible « Montrer au groupe ») ; carte « Mes notes » au lieu de « Mes soupçons » du plan ; `markSeen` à chaque rendu (les « NOUVEAU » partent au premier rafraîchissement) ; `enquetes-libelles.js` n'est utilisé que pour les types ; boutons radio sans flèches ; « Ajouter une photo » depuis une vue perso du tableau ne place pas la carte ; règles CSS mortes `.enq-quick-*`.
