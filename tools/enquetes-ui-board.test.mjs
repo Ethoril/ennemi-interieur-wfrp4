@@ -1773,3 +1773,15 @@ test('revue 13 : la fusion après conflit ne dépasse jamais 30 cadres', async (
     const dirty = descendants(h.container).find(e => classesOf(e).includes('enq-board-dirty'));
     assert.equal(isHidden(dirty), false, 'les modifications locales restent à enregistrer');
 });
+
+test('revue 14 (recette) : chaque couleur proposée pour un cadre porte un libellé lisible', async () => {
+    const h = await mountBoard();
+    buttonsIn(h.container).find(b => textOf(b) === '＋ Cadre').click();
+    await settle();
+    const dlg = openDialog(h.container, 'enq-board-frame-dialog');
+    assert.ok(dlg);
+    const options = descendants(dlg).filter(e => tagOf(e) === 'option');
+    assert.equal(options.length, 6, 'six couleurs proposées');
+    for (const option of options) assert.ok(textOf(option).trim(), 'option « ' + option.value + ' » sans libellé visible');
+    assert.equal(new Set(options.map(o => textOf(o))).size, 6, 'libellés distincts');
+});

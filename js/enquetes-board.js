@@ -47,6 +47,9 @@ function wrapSvgText(text, columns, maxLines) {
     return lines;
 }
 
+// Libellés affichés dans le choix de couleur d'un cadre (les valeurs restent celles du serveur).
+const FRAME_COLOR_LABELS = Object.freeze({ gold: 'Or', blood: 'Sang', allie: 'Allié', neutre: 'Neutre', mentor: 'Mentor', rival: 'Rival' });
+
 function boardFullscreen(element, button, documentRef, resize, onError) {
     const isolated = new Map();
     let overflow, isIsolated = false, fallback = false, entering = false, generation = 0, priorFocus = null;
@@ -910,7 +913,7 @@ export function createEnqueteBoard({
         const colorLabel = dom('label', '', 'Couleur');
         const select = dom('select');
         for (const color of BOARD_FRAME_COLORS) {
-            const option = dom('option', color);
+            const option = dom('option', '', FRAME_COLOR_LABELS[color] || color);
             option.value = color;
             select.append(option);
         }
