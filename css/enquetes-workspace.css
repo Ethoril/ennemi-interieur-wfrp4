@@ -234,6 +234,9 @@
   font-size:.85rem;
 }
 .enq-board-banner[hidden] { display:none; }
+.enq-board-group-banner,.enq-board-help { margin:0; font-size:.85rem; color:var(--enq-board-band); }
+.enq-board-group-banner { font-weight:700; }
+.enq-board-group-banner[hidden],.enq-board-help[hidden] { display:none; }
 .enq-board-status { display:flex; flex-wrap:wrap; gap:.35rem .9rem; align-items:baseline; }
 .enq-board-dirty,.enq-board-link-status { margin:0; font-size:.85rem; color:var(--enq-board-band); }
 .enq-board-dirty[hidden],.enq-board-link-status[hidden] { display:none; }
@@ -253,7 +256,7 @@
 }
 .enq-board-frame-band { cursor:grab; }
 .enq-board-frame-band-rect { fill:var(--enq-frame); fill-opacity:.85; }
-.enq-board-frame-title { fill:var(--enq-board-bg); font-size:13px; font-weight:700; }
+.enq-board-frame-title { text-anchor:start; fill:var(--enq-board-bg); font-size:13px; font-weight:700; }
 .enq-board-frame-resize { fill:var(--enq-frame); stroke:var(--enq-board-bg); stroke-width:2; cursor:nwse-resize; }
 .enq-board-frame:focus-visible .enq-board-frame-box,
 .enq-board-frame[aria-pressed=true] .enq-board-frame-box { stroke-width:4; stroke-dasharray:none; }

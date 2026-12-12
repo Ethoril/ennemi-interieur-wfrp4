@@ -127,7 +127,7 @@ export function createEnqueteBoard({
     client, readFiles, resolvePortrait = () => null, portraitCache, initialsOf = () => '?',
     layout = 'desktop', d3Api, onOpenObject = () => {}, onStatus = () => {}, onError = () => {},
     dispositionOptions: initialDispositionOptions = null, disposition: initialDisposition = null,
-    onSelectDisposition = null, onQuickNote = null, onLinkCards = null,
+    onSelectDisposition = null, onAddToBoard = null, onLinkCards = null,
 }) {
     const id = 'enq-board-' + ++boardSequence;
     const win = d.defaultView;
@@ -164,6 +164,10 @@ export function createEnqueteBoard({
     actions.setAttribute('aria-label', 'Actions rapides du tableau');
     tools.append(filters, selector, views, actions);
     const banner = dom('p', 'enq-board-banner', 'Vos notes personnelles restent visibles uniquement pour vous et ne sont pas enregistrées sur le tableau du groupe.');
+    // R-6 : sur la vue commune, dire que tout le monde voit le même tableau ; sur mobile, l'aide du geste.
+    const groupBanner = dom('p', 'enq-board-group-banner', 'Tableau du groupe : tout le monde voit le même');
+    const help = dom('p', 'enq-board-help', 'Touche une carte pour l’ouvrir. Appui long pour la déplacer.');
+    help.hidden = layout !== 'mobile';
     const statusRow = dom('div', 'enq-board-status');
     const dirtyIndicator = dom('p', 'enq-board-dirty', 'Modifications non enregistrées');
     dirtyIndicator.setAttribute('role', 'status');
@@ -198,7 +202,7 @@ export function createEnqueteBoard({
     summary.append(previewTitle, previewText);
     const open = button('Ouvrir la fiche', () => { if (selectedNode) onOpenObject(selectedNode); });
     preview.append(summary, open);
-    board.append(tools, banner, statusRow, svg, preview);
+    board.append(tools, groupBanner, banner, help, statusRow, svg, preview);
     container.replaceChildren(board);
 
     const nodeViews = new Map(), edgeViews = new Map(), incidentEdges = new Map(), frameViews = new Map();
@@ -233,6 +237,7 @@ export function createEnqueteBoard({
     const viewCenterWorld = () => ({ x: (size.width / 2 - view.x) / view.k, y: (size.height / 2 - view.y) / view.k });
     const updateDirty = () => { dirtyIndicator.hidden = !dirty; };
     const updateBanner = () => {
+        groupBanner.hidden = activeZone() !== 'commun';
         banner.hidden = !(activeZone() === 'commun' && (model?.nodes || []).some(n => n.type === 'notes' && isNodeVisible(n)));
     };
 
@@ -395,7 +400,8 @@ export function createEnqueteBoard({
     }), fullButton, saveButton);
 
     // ------------------------------------------------------- actions rapides (T-03 §3/§4)
-    const postItButton = button('＋ Note', () => onQuickNote?.({ position: viewCenterWorld() }));
+    const postItButton = button('＋ Ajouter au tableau', () => onAddToBoard?.({ position: viewCenterWorld() }));
+    postItButton.className = 'enq-button enq-button--primary';
     const linkButton = button('Relier deux cartes', () => setLinkMode(!linkMode));
     linkButton.setAttribute('aria-pressed', 'false');
     actions.append(postItButton, linkButton);

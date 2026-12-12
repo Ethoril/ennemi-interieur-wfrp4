@@ -461,7 +461,8 @@ export function createEnqueteWorkspaceView({container,id=null,initialAction=null
       };
     }else if(dossierTab==='timeline')panel.append(renderTimeline(r));
     else panel.append(renderItems(r,seen,viewToken));
-    const add=node('div','','enq-add-bar');add.append(button('＋ Ajouter à cette enquête',()=>openAddSheet(r),'primary'));detail.append(add);
+    // R-6 : sur l'onglet Tableau, le bouton du tableau est le seul bouton principal.
+    if(dossierTab!=='graph'){const add=node('div','','enq-add-bar');add.append(button('＋ Ajouter à cette enquête',()=>openAddSheet(r),'primary'));detail.append(add);}
     const others=state.records.filter(v=>v.type==='enquetes'&&v.id!==r.id&&linkedIds(r.id).has(v.id));if(others.length){const box=node('div','Enquêtes liées : ');for(const other of others)box.append(button(recordTitle(other),()=>openObject(other),'quiet'));detail.append(box);}
   }
   function itemEyebrow(record,sorte,role){
@@ -505,12 +506,12 @@ export function createEnqueteWorkspaceView({container,id=null,initialAction=null
     return card;
   }
   // R-3 : « ＋ Ajouter » ouvre trois choix expliqués (maquette, écran 3).
-  function openAddSheet(target){
+  function openAddSheet(target,{position=null,visibilite=null,onPlaced}={}){
     if(!state.session||!client)return;
     const anchor=d.activeElement,dialog=node('dialog','','enq-add-sheet'),heading=node('h2',target?.type==='enquetes'?'Ajouter à l’enquête':'Ajouter');heading.id='enq-add-title';dialog.setAttribute('aria-labelledby',heading.id);
     dialog.append(heading);if(target)dialog.append(node('p',target.nom||recordTitle(target),'enq-add-context'));dialog.append(node('p','Que veux-tu ajouter ?','enq-add-question'));
     const choice=(label,help,action)=>{const b=button('',()=>{dialog.close();return action();});b.className='enq-add-choice';b.setAttribute('aria-label',label+' : '+help);b.append(node('strong',label),node('small',help));dialog.append(b);};
-    choice('Écrire une note','Une idée, un nom entendu, un soupçon.',()=>openNoteComposer({targets:quickTargets()}));
+    choice('Écrire une note','Une idée, un nom entendu, un soupçon.',()=>openNoteComposer(position?{enquete:target,position,visibilite,onPlaced}:{targets:quickTargets()}));
     choice('Ajouter une photo','Photographier un document reçu en séance.',()=>openEditor(null,'documents',target));
     choice('Relier deux éléments','Dire que deux choses vont ensemble.',()=>openLinkComposer(target));
     dialog.append(button('Annuler',()=>dialog.close(),'quiet'));
@@ -754,9 +755,9 @@ export function createEnqueteWorkspaceView({container,id=null,initialAction=null
         client:boardClient,readFiles,resolvePortrait:resolvePnjPortraitUrl,portraitCache,initialsOf:pnjInitials,layout,
         dispositionOptions:active.options,disposition:active.active?.key||undefined,
         onSelectDisposition:key=>{boardViews.set(r.id,key);},
-        onQuickNote:({position})=>{
+        onAddToBoard:({position})=>{
           const active=resolved().active;
-          openNoteComposer({enquete:r,position,visibilite:active?.zone==='commun'?'groupe':'moi',onPlaced:noteId=>graph?.setCardPosition?.(noteId,position)});
+          openAddSheet(r,{position,visibilite:active?.zone==='commun'?'groupe':'moi',onPlaced:noteId=>graph?.setCardPosition?.(noteId,position)});
         },
         onLinkCards:(a,b)=>openLinkComposer(a,b,{audience:mostRestrictiveZone([a?.zone,b?.zone])}),
         onOpenObject:objectId=>{

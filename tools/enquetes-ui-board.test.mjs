@@ -1369,10 +1369,19 @@ test('T-03 §3 mode « Relier deux cartes » : doc+doc → relation sémantique 
 test('T-03 §4 openNoteComposer : groupe → un seul save documents commun (origine contribution) ; perso → un seul save notes user:<uid>', async () => {
     const h = await mountWorkspace();
     await openBoard(h);
-    const postIt = () => visibleButton(boardScope(h), '＋ Note');
-    assert.ok(postIt(), 'bouton « ＋ Post-it » sur le tableau');
-    postIt().click();
-    await settle();
+    // R-6 : « ＋ Note » est devenu « ＋ Ajouter au tableau », qui ouvre d'abord la feuille de trois choix ;
+    // l'intention (écrire une note placée sur le tableau) est inchangée.
+    const postIt = () => visibleButton(boardScope(h), '＋ Ajouter au tableau');
+    const writeNote = async () => {
+        postIt().click();
+        await settle();
+        const sheet = openDialog(h.container, 'enq-add-sheet');
+        assert.ok(sheet, 'feuille d’ajout ouverte depuis le tableau');
+        descendants(sheet).find(e => e.className === 'enq-add-choice').click();
+        await settle();
+    };
+    assert.ok(postIt(), 'bouton « ＋ Ajouter au tableau » sur le tableau');
+    await writeNote();
     let dlg = openDialog(h.container, 'enq-note-composer');
     assert.ok(dlg, 'composeur de note rapide ouvert depuis le tableau');
     descendants(dlg).find(e => tagOf(e) === 'textarea').value = 'Piste du port';
@@ -1390,8 +1399,7 @@ test('T-03 §4 openNoteComposer : groupe → un seul save documents commun (orig
     globalThis.confirm = () => true;
     try { exactButton(boardScope(h), 'Ma vue perso').click(); } finally { globalThis.confirm = previousConfirm; }
     await settle();
-    postIt().click();
-    await settle();
+    await writeNote();
     dlg = openDialog(h.container, 'enq-note-composer');
     assert.ok(dlg);
     descendants(dlg).find(e => tagOf(e) === 'textarea').value = 'Note perso';
