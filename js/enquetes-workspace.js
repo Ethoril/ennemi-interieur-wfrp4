@@ -304,7 +304,7 @@ export function createEnqueteWorkspaceView({container,id=null,initialAction=null
     const results=node('ul','','enq-results');const panel=node('div');panel.id=section==='enquetes'?'enq-state-panel':'enq-space-panel';panel.setAttribute('role','tabpanel');if(section==='enquetes')panel.setAttribute('aria-labelledby','enq-state-tab-'+(filter==='finies'?'finies':''));panel.append(results);list.append(controls,panel);renderResults();
     if(section==='enquetes'){
       const mine=node('div','','enq-card enq-card--perso'),count=state.records.filter(r=>r.type==='notes').length;
-      mine.append(button('Mes notes',()=>switchSpace('notes')),node('p','Toi seul les vois.'),node('small',count+(count>1?' notes':' note')));
+      mine.append(button('Mes notes',()=>switchSpace('notes'),'primary'),node('p','Toi seul les vois.'),node('small',count+(count>1?' notes':' note')));
       list.append(mine,node('p','Touche une enquête pour voir tout ce que le groupe a trouvé.','enq-list-hint'));
     }
     const footer=node('footer','','enq-rail-footer');

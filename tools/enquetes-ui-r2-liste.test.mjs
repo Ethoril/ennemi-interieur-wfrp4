@@ -66,6 +66,8 @@ for (const layout of ['mobile', 'desktop']) {
         const mine = f.container.querySelector('.enq-card--perso');
         assert.ok(mine, 'carte Mes notes');
         assert.match(allText(mine), /Mes notes/u); assert.match(allText(mine), /Toi seul les vois/u); assert.match(allText(mine), /2 notes/u);
+        // Demande de David (12/12/2026) : l'entrée « Mes notes » est un bouton plein.
+        assert.ok(/(^| )enq-button--primary( |$)/u.test(mine.querySelectorAll('button')[0].className), '« Mes notes » est un bouton plein');
         mine.querySelectorAll('button')[0].click(); await flush();
         assert.ok(f.button(QA_LABELS.hypothese), 'mes notes affichées');
         assert.ok(f.button('‹ Enquêtes'), 'retour aux enquêtes'); f.button('‹ Enquêtes').click(); await flush();
