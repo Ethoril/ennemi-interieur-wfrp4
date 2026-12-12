@@ -1,3 +1,15 @@
+## [2.48.0] - 2026-12-12
+
+### Enquêtes (côté joueur)
+- **Vocabulaire simple** : les mêmes mots partout (« enquête », « document », « personne », « note »), un seul bouton principal par écran.
+- **« Mes enquêtes »** : la liste montre pour chaque enquête ce qu'elle contient et ce qui est nouveau depuis ta dernière visite ; « Mes notes » rassemble ce que toi seul vois.
+- **Une enquête** : tout ce que le groupe a trouvé sur une seule liste, triable (Tout, Documents, Notes, Personnes), avec « ＋ Ajouter à cette enquête » qui propose « Écrire une note », « Ajouter une photo » ou « Relier deux éléments ».
+- **« Écrire une note »** : on choisit « Tout le groupe » ou « Moi seul » et de quoi elle parle. Depuis « Mes notes » ou une vue perso, elle reste privée par défaut. Le brouillon reste sur l'appareil, même sans réseau.
+- **« Relier »** : une seule boîte en trois étapes (Ceci, Avec, Comment ?) : « Va avec », « Confirme » ou « Contredit ». Deux cartes qui ne peuvent pas être reliées sont refusées sans rien créer.
+- **Tableau** : bandeau « Tableau du groupe : tout le monde voit le même », bouton « ＋ Ajouter au tableau » et aide « Touche une carte pour l'ouvrir. Appui long pour la déplacer. ».
+- Corrections : focus clavier rendu correctement après fermeture d'une boîte, titres des cartes lisibles en thème sombre.
+- Cache de l'application actualisé.
+
 ## [2.47.0] - 2026-12-12
 
 ### Enquêtes
