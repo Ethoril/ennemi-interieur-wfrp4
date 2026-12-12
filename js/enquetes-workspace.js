@@ -110,7 +110,7 @@ export function createEnqueteWorkspaceView({container,id=null,initialAction=null
   function restoreFocus(anchor){
     if(anchor&&(anchor.isConnected||root.contains(anchor)||d.contains?.(anchor)))anchor.focus();
     // L'écran a pu être redessiné entre-temps : on revient sur le bouton qui porte le même libellé.
-    else if(anchor?.textContent&&root.querySelectorAll('button').find(b=>b.textContent===anchor.textContent))root.querySelectorAll('button').find(b=>b.textContent===anchor.textContent).focus();
+    else if(anchor?.textContent&&Array.from(root.querySelectorAll('button')).find(b=>b.textContent===anchor.textContent))Array.from(root.querySelectorAll('button')).find(b=>b.textContent===anchor.textContent).focus();
     else{const heading=detail.querySelector('h2');heading?.setAttribute('tabindex','-1');heading?.focus();}
   }
   function revealDetail(){
@@ -215,7 +215,8 @@ export function createEnqueteWorkspaceView({container,id=null,initialAction=null
     const allowed=new Set(all().filter(v=>['enquetes','documents','pnjs'].includes(v.type)).map(v=>v.id));
     const resumed=client.listDrafts(uid).find(v=>v.quick&&v.quickContext===contextKey);
     let id=resumed?.id||client.newId(),revision=resumed?.baseRevision||0,operationId=resumed?.operationId||client.newId(),pending=resumed?.pending||null;
-    const canShare=state.session.role!=='ancien';let audience=canShare?(resumed?.audience||(visibilite==='moi'?'moi':'groupe')):'moi';
+    const canShare=state.session.role!=='ancien';// Un contexte privé (« Mes notes », vue perso) l'emporte sur le brouillon ; un ancien brouillon sans audience suit sa zone.
+    let audience=!canShare||visibilite==='moi'?'moi':(resumed?.audience||(resumed?.zone?.startsWith('user:')?'moi':'groupe'));
     const chosen=new Set((resumed?.links||targets||(enquete?[enquete.id]:quickTargets())).filter(v=>allowed.has(v)));
     const dialog=node('dialog','','enq-note-composer'),form=node('form','','enq-note-composer-form'),heading=node('h2','Nouvelle note');heading.id='enq-note-composer-title';dialog.setAttribute('aria-labelledby',heading.id);
     const top=node('div','','enq-sheet-top');top.append(button('Annuler',()=>dialog.close(),'quiet'),heading);
@@ -294,7 +295,7 @@ export function createEnqueteWorkspaceView({container,id=null,initialAction=null
       const choices=section==='documents'?[['piece','Donnés par le MJ'],['contribution','Ajoutés par les joueurs'],['personnel','Moi seul'],...isGm()?[['mj','Secret MJ']]:[]]:[['','Toutes'],['non-classees','Non classées']];
       for(const [value,label]of choices){const b=button(label,()=>{filter=filter===value?'':value;renderList();},'quiet');b.setAttribute('aria-pressed',String(value===filter));chips.append(b);}
       controls.append(chips);
-      const add=section==='notes'?button('Écrire une note',()=>openNoteComposer({targets:[]}),layout==='mobile'?'primary':'quiet'):button('Ajouter un document',()=>openEditor(null,'documents'),layout==='mobile'?'primary':'quiet');controls.append(add);
+      const add=section==='notes'?button('Écrire une note',()=>openNoteComposer({targets:[],visibilite:'moi'}),layout==='mobile'?'primary':'quiet'):button('Ajouter un document',()=>openEditor(null,'documents'),layout==='mobile'?'primary':'quiet');controls.append(add);
     }
     const results=node('ul','','enq-results');const panel=node('div');panel.id=section==='enquetes'?'enq-state-panel':'enq-space-panel';panel.setAttribute('role','tabpanel');if(section==='enquetes')panel.setAttribute('aria-labelledby','enq-state-tab-'+(filter==='finies'?'finies':''));panel.append(results);list.append(controls,panel);renderResults();
     if(section==='enquetes'){

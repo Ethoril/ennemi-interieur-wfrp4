@@ -128,3 +128,19 @@ test('mobile list scrolls back to the top when the space changes',async()=>{
     const f=await fixture({layout:'mobile',id:null});f.container.scrollTop=300;f.emit();await flush();assert.equal(f.container.scrollTop,300);
     f.container.querySelectorAll('button').find(b=>b.textContent==='Mes notes').click();await flush();assert.equal(f.container.scrollTop,0);f.view.unmount();
 });
+
+// Relecture R-1→R-4 : depuis « Mes notes » (« Toi seul les vois »), la note est privée par défaut,
+// et ce choix du contexte l'emporte sur un brouillon resté en « Tout le groupe ».
+test('R-4 : depuis « Mes notes », la note est pour moi seul, même après un brouillon de groupe', async () => {
+    const f = await fixture({ layout: 'mobile', id: null }); f.emit(); await flush();
+    f.container.querySelectorAll('button').find(b => b.textContent === 'Mes notes')?.click(); // l'espace mobile peut être déjà retenu await flush();
+    const open = async () => { f.container.querySelectorAll('button').find(b => b.textContent === 'Écrire une note').click(); await flush(); return composer(f); };
+    const checked = d => d.querySelectorAll('.enq-audience-choice').find(b => b.getAttribute('aria-checked') === 'true').getAttribute('aria-label');
+    let dialog = await open();
+    assert.equal(checked(dialog), 'Moi seul');
+    choose(dialog, 'Tout le groupe'); write(dialog, 'Brouillon à garder'); dialog.close(); await flush();
+    dialog = await open();
+    assert.equal(dialog.querySelector('textarea').value, 'Brouillon à garder', 'le texte du brouillon revient');
+    assert.equal(checked(dialog), 'Moi seul', 'le contexte privé l’emporte sur le brouillon');
+    f.view.unmount();
+});

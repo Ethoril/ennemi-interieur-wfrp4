@@ -25,10 +25,10 @@ async function fixture({role='joueur',id=null}={}){
 }
 test('player entry points keep enquiries read-only and notes private',async()=>{
   const f=await fixture();assert.equal(f.button('Nouvelle enquête'),undefined);
-  // R-4 : une note s'écrit par un seul compositeur ; « Tout le groupe » par défaut, « Moi seul » au choix.
+  // R-4 : une note s'écrit par un seul compositeur. Depuis « Mes notes », elle reste privée par défaut (intention d'avant R-4), « Tout le groupe » au choix.
   f.button('Mes notes').dispatch('click');await flush();f.button('Écrire une note').dispatch('click');await flush();
   const dialog=f.container.querySelectorAll('dialog').find(d=>d.open&&d.className.includes('enq-note-composer'));
-  assert.deepEqual(dialog.querySelectorAll('.enq-audience-choice').map(b=>[b.getAttribute('aria-label'),b.getAttribute('aria-checked')]),[['Tout le groupe','true'],['Moi seul','false']]);f.view.unmount();
+  assert.deepEqual(dialog.querySelectorAll('.enq-audience-choice').map(b=>[b.getAttribute('aria-label'),b.getAttribute('aria-checked')]),[['Tout le groupe','false'],['Moi seul','true']]);f.view.unmount();
 });
 test('le tableau suit la disposition choisie : « Tableau du groupe » par défaut, « Ma vue perso » sur choix',async t=>{
   const f=await fixture({id:'e'});t.after(()=>f.view.unmount());
