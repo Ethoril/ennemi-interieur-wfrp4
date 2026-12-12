@@ -698,6 +698,8 @@ export function createEnqueteWorkspaceView({container,id=null,initialAction=null
       for(const [radio,key]of howButtons)radio.setAttribute('aria-checked',String(how===key));
       summary.textContent=b?'« '+title(a)+' » '+LINK_HOW.find(v=>v[0]===how)[2]+' « '+title(b)+' »':'Choisis avec quoi relier « '+title(a)+' ».';
       submit.disabled=!b||busyLink;
+      // Le bouton cliqué a pu être redessiné : le focus clavier revient sur la suite logique.
+      if(dialog.open&&!dialog.contains(d.activeElement))(changing?stepA.querySelector('.enq-link-choice'):b&&!submit.disabled?submit:input)?.focus();
     }
     refresh();form.append(top,stepA,stepB,stepHow,notice,summary,submit);dialog.append(form);
     const save=async()=>{

@@ -133,7 +133,7 @@ test('mobile list scrolls back to the top when the space changes',async()=>{
 // et ce choix du contexte l'emporte sur un brouillon resté en « Tout le groupe ».
 test('R-4 : depuis « Mes notes », la note est pour moi seul, même après un brouillon de groupe', async () => {
     const f = await fixture({ layout: 'mobile', id: null }); f.emit(); await flush();
-    f.container.querySelectorAll('button').find(b => b.textContent === 'Mes notes')?.click(); // l'espace mobile peut être déjà retenu await flush();
+    f.container.querySelectorAll('button').find(b => b.textContent === 'Mes notes')?.click(); await flush(); // l'espace mobile peut être déjà retenu
     const open = async () => { f.container.querySelectorAll('button').find(b => b.textContent === 'Écrire une note').click(); await flush(); return composer(f); };
     const checked = d => d.querySelectorAll('.enq-audience-choice').find(b => b.getAttribute('aria-checked') === 'true').getAttribute('aria-label');
     let dialog = await open();

@@ -143,3 +143,14 @@ test('R-5 : Annuler ferme la boîte sans rien créer et rend le focus au bouton 
     assert.ok(f.d.activeElement, 'focus rendu');
     f.view.unmount();
 });
+
+// Relecture R-5 : choisir B ou « Changer » redessine les étapes ; le focus clavier ne doit pas se perdre.
+test('R-5 : après un choix, le focus va sur la suite logique et non sur le fond de la page', async () => {
+    const { f, dlg } = await open('joueur', 'affaire');
+    const doc = f.container.ownerDocument || globalThis.document;
+    const first = dlg.querySelectorAll('.enq-link-choice')[0]; first.focus(); first.click(); await flush();
+    assert.equal(doc.activeElement, submitBtn(dlg), 'B choisi : le bouton « Relier ces deux éléments » a le focus');
+    const change = dlg.querySelectorAll('button').find(b => b.textContent === 'Changer'); change.focus(); change.click(); await flush();
+    assert.ok(dlg.contains(doc.activeElement), 'après « Changer », le focus reste dans la boîte');
+    f.view.unmount();
+});
