@@ -18,6 +18,6 @@ test('mobile piece contains the sheet, annotation and note actions',async()=>{
     const f=await fixture({layout:'mobile',id:'lettre'});await flush();assert.equal(f.container.querySelector('.enq-list'),null);assert.ok(f.container.querySelector('.enq-piece-sheet'));assert.ok(f.button('Écrire une note'));assert.ok(f.button('Annoter'));f.view.unmount();
 });
 test('mobile returns to the same list space and toggled filter',async()=>{
-    const f=await fixture({layout:'mobile',id:null});f.button('Mes notes 2').click();f.button('Non classées').click();f.view.unmount();
+    const f=await fixture({layout:'mobile',id:null});f.button('Mes notes').click();f.button('Non classées').click();f.view.unmount();
     const g=await fixture({layout:'mobile',id:null});assert.equal(g.button('Non classées').getAttribute('aria-pressed'),'true');assert.ok(!g.container.querySelectorAll('button').some(b=>b.textContent==='Le sceau'));g.view.unmount();
 });

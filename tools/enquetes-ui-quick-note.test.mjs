@@ -40,5 +40,5 @@ test('mobile notebook picks up the draft left in the quick sheet',async()=>{
 });
 test('mobile list scrolls back to the top when the space changes',async()=>{
     const f=await fixture({layout:'mobile',id:null});f.container.scrollTop=300;f.emit();await flush();assert.equal(f.container.scrollTop,300);
-    f.container.querySelectorAll('button').find(b=>b.textContent.startsWith('Documents')).click();await flush();assert.equal(f.container.scrollTop,0);f.view.unmount();
+    f.container.querySelectorAll('button').find(b=>b.textContent==='Mes notes').click();await flush();assert.equal(f.container.scrollTop,0);f.view.unmount();
 });

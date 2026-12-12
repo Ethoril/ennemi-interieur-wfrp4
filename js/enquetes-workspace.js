@@ -1,5 +1,5 @@
 import { createActionMenu } from './enquetes-menu.js';
-import { buildLinksIndex, countSpaces, countStates, dossierSummary, dossierPieces, dossierPnjs, dossierTimeline, pieceContext, linkedNotes, isUnclassified } from './enquetes-view-model.js';
+import { buildLinksIndex, countStates, resumeEnquete, countNouveautes, dossierPieces, dossierPnjs, dossierTimeline, pieceContext, linkedNotes, isUnclassified } from './enquetes-view-model.js';
 import { selectEnqueteExport } from './data/enquetes-export.js';
 import { recordTitle, buildSearch, fold } from './data/enquetes-domain.js';
 import { resolveBoardDisposition, sanitizeBoardPositions, mostRestrictiveZone } from './enquetes-board-model.js';
@@ -61,7 +61,7 @@ export function createEnqueteWorkspaceView({container,id=null,initialAction=null
   }
   const button=(label,action,variant='')=>{const b=node('button',label,'enq-button'+(variant?' enq-button--'+variant:''));b.type='button';b.addEventListener('click',()=>Promise.resolve(action()).catch(showError));return b;};
   let root,toolbar,list,detail,status,searchInput,notebook,panes,fab;
-  let mobileSearchOpen=false;
+  let mobileSearchOpen=false,listMenu=null;
   let dossierTab='dossier',menus=[],contextDossier=layout==='mobile'?mobileContexts.get(id)||null:null,activeFileId=null,annotationMode=false,notebookOpen=false;
   let annotationRows=new Map(),annotationMarkers=new Map();
   let renderedMobileId,notebookKey=null,notebookNotes;
@@ -115,7 +115,7 @@ export function createEnqueteWorkspaceView({container,id=null,initialAction=null
     const heading=detail.querySelector('h2');heading?.setAttribute('tabindex','-1');heading?.focus({preventScroll:true});
     if(layout!=='mobile'&&globalThis.matchMedia?.('(max-width:850px)')?.matches)detail.scrollIntoView?.({behavior:'smooth',block:'start'});
   }
-  const searchShortcut=event=>{if(event.key==='/'&&!d.activeElement?.isContentEditable&&!['input','textarea','select'].includes(d.activeElement?.tagName?.toLowerCase())){event.preventDefault();searchInput?.focus();}};
+  const searchShortcut=event=>{if(event.key==='/'&&!d.activeElement?.isContentEditable&&!['input','textarea','select'].includes(d.activeElement?.tagName?.toLowerCase())){event.preventDefault();if(!mobileSearchOpen){mobileSearchOpen=true;renderList();}searchInput?.focus();}};
   function build(){
     root=node('section','','enq-workspace enq-workspace--'+layout);toolbar=node('div','','enq-toolbar');status=node('p','','enq-status');status.setAttribute('role','status');
     root.append(toolbar,status);
@@ -177,7 +177,7 @@ export function createEnqueteWorkspaceView({container,id=null,initialAction=null
     section=value;filter='';category='';scope='';selected=null;contextDossier=null;if(layout==='mobile')mobileContexts.clear();detailSignature='';closeEditor();
   }
   function tabs(choices,value,change,label){
-    const bar=node('div','','enq-tabs'),key=label==='Espace de recherche'?'space':label==='Vue de l’enquête'?'dossier':'content';bar.setAttribute('role','tablist');bar.setAttribute('aria-label',label);
+    const bar=node('div','','enq-tabs'),key=label==='État des enquêtes'?'state':label==='Espace de recherche'?'space':label==='Vue de l’enquête'?'dossier':'content';bar.setAttribute('role','tablist');bar.setAttribute('aria-label',label);
     const activate=i=>{change(choices[i][0]);const fresh=Array.from(root.querySelectorAll('.enq-tabs')).find(v=>v.getAttribute('aria-label')===label);fresh?.querySelectorAll('button')[i]?.focus();};
     const buttons=choices.map(([valueKey,text],i)=>{const buttonRef=button(text,()=>activate(i),'quiet');buttonRef.id='enq-'+key+'-tab-'+valueKey;buttonRef.setAttribute('role','tab');buttonRef.setAttribute('aria-controls','enq-'+key+'-panel');buttonRef.setAttribute('aria-selected',String(valueKey===value));buttonRef.setAttribute('aria-current',String(valueKey===value));buttonRef.tabIndex=valueKey===value?0:-1;return buttonRef;});
     buttons.forEach((buttonRef,i)=>buttonRef.addEventListener('keydown',event=>{if(['ArrowLeft','ArrowRight','Home','End'].includes(event.key)){event.preventDefault();activate(event.key==='Home'?0:event.key==='End'?buttons.length-1:(i+(event.key==='ArrowRight'?1:-1)+buttons.length)%buttons.length);}}));bar.append(...buttons);return bar;
@@ -255,41 +255,59 @@ export function createEnqueteWorkspaceView({container,id=null,initialAction=null
     for(const target of all().filter(r=>['enquetes','documents','pnjs'].includes(r.type))){const option=node('option',target.nom||recordTitle(target));option.value=target.id;select.append(option);}
     dialog.append(select,button('Relier',()=>{const target=all().find(r=>r.id===select.value);if(target)onSelect(target);dialog.close();},'primary'),button('Annuler',()=>dialog.close()));dialog.addEventListener('close',()=>{dialog.remove();restoreFocus(anchor);},{once:true});root.append(dialog);dialog.showModal();
   }
+  const seenKey=id=>'wfrp-enq-vu:'+state.session?.uid+':'+id;
+  function readSeen(id){try{const v=globalThis.localStorage?.getItem(seenKey(id));return v==null?null:Number(v);}catch{return null;}}
+  function markSeen(id){try{globalThis.localStorage?.setItem(seenKey(id),String(Date.now()));}catch{/* stockage local indisponible */}}
   function renderList(){
     rememberMobile();
-    if(layout==='mobile'&&search)mobileSearchOpen=true;
+    if(search)mobileSearchOpen=true;
     const focused=searchInput&&d.activeElement===searchInput,selection=focused?[searchInput.selectionStart,searchInput.selectionEnd]:null;
     list.replaceChildren();
-    const counts=countSpaces(state.records);
-    list.append(tabs([['enquetes','Enquêtes '+counts.enquetes],['documents','Documents '+counts.documents],['notes','Mes notes '+counts.notes]],section,switchSpace,'Espace de recherche'));
-    if(section==='trash'){list.append(button('Retour aux enquêtes',()=>switchSpace('enquetes'),'quiet'));renderTrash();return;}
-    const heading=node('div','','enq-list-heading');heading.append(node('h2',section==='notes'?'Mes notes':section==='documents'?'Documents':'Enquêtes'));
-    if(section!=='enquetes'||isGm())heading.append(button(section==='notes'?'Nouvelle note':section==='documents'?'Nouveau document':'Nouvelle enquête',()=>openEditor(null,section),current()?'quiet':'primary'));
-    if(layout==='mobile'){const toggle=button(mobileSearchOpen?'×':'⌕',()=>{mobileSearchOpen=!mobileSearchOpen;if(!mobileSearchOpen)search='';renderList();if(mobileSearchOpen)searchInput.focus();});toggle.className='enq-icon-button';toggle.setAttribute('aria-label',mobileSearchOpen?'Fermer la recherche':'Ouvrir la recherche');heading.append(toggle);}
-    list.append(heading);
+    // R-2 : une seule barre de titre ; tout le reste (chercher, documents, corbeille, export) dans un seul ⋯.
+    const heading=node('div','','enq-list-heading');
+    if(section!=='enquetes'&&state.session.role!=='ancien')heading.append(button('‹ Enquêtes',()=>switchSpace('enquetes'),'quiet'));
+    heading.append(node('h2',{notes:'Mes notes',documents:'Tous les documents',trash:'Corbeille'}[section]||'Enquêtes'));
+    listMenu?.close(false);listMenu=createActionMenu({documentRef:d,label:'Plus d’actions',items:[
+      {label:mobileSearchOpen?'Fermer la recherche':'Chercher',action:()=>{mobileSearchOpen=!mobileSearchOpen;if(!mobileSearchOpen)search='';renderList();if(mobileSearchOpen)searchInput?.focus();}},
+      {label:'Tous les documents',hidden:section==='documents',action:()=>switchSpace('documents')},
+      {label:'Nouvelle enquête',hidden:!isGm(),action:()=>openEditor(null,'enquetes')},
+      {label:'Corbeille',hidden:section==='trash',action:()=>switchSpace('trash')},
+      {label:'Exporter',action:()=>exportSpace().catch(showError)},
+      {label:'Se déconnecter',action:()=>client.signOut()}]});
+    heading.append(listMenu.element);list.append(heading);
+    if(section==='trash'){renderTrash();return;}
+    if(section==='enquetes')list.append(node('p','Ce que le groupe a découvert','enq-list-intro'));
     const controls=node('div','','enq-filters');
-    const searchLabel=node('label','Rechercher dans cet espace','visually-hidden');searchLabel.htmlFor='enq-search';controls.append(searchLabel);
-    searchInput=node('input');searchInput.id='enq-search';searchInput.type='search';searchInput.placeholder='Document, personne, note…';searchInput.value=search;searchInput.setAttribute('aria-label','Rechercher dans cet espace');
-    searchInput.addEventListener('input',e=>{search=e.target.value;rememberMobile();renderResults();});if(layout==='mobile')searchInput.hidden=!mobileSearchOpen;const searchBox=node('div','','enq-search-box');searchBox.append(icon('search'),searchInput);controls.append(searchBox);
-    const states=countStates(state.records),chips=node('div','','enq-chips');
-    const choices=section==='documents'?[['piece','Donnés par le MJ'],['contribution','Ajoutés par les joueurs'],['personnel','Personnel'],...isGm()?[['mj','Secret MJ']]:[]]:section==='enquetes'?[['Ouverte','Ouvertes '+states.Ouverte],['En pause','En pause '+states['En pause']],['Résolue','Résolues '+states.Résolue],['archive','Archivées '+states.archive]]:[['','Toutes'],['non-classees','Non classées']];
-    for(const [value,label]of choices){const b=button(label,()=>{filter=filter===value?'':value;renderList();},'quiet');b.setAttribute('aria-pressed',String(value===filter));if(section==='enquetes'&&value!=='archive')b.append(node('span','','enq-state-dot enq-state-dot--'+({'Ouverte':'open','En pause':'paused','Résolue':'solved'}[value])));chips.append(b);}
-    controls.append(chips);
-    if(section==='documents'){const categories=node('select');categories.setAttribute('aria-label','Catégorie');for(const value of ['','Lettre','Témoignage','Carte','Illustration','Rapport','Autre']){const option=node('option',value||'Toutes les catégories');option.value=value;categories.append(option);}categories.value=category;categories.addEventListener('change',()=>{category=categories.value;renderResults();});controls.append(categories);}
-    const scopeSelect=node('select');scopeSelect.setAttribute('aria-label',section==='notes'?'Limiter à une enquête, un document ou une personne':'Limiter à une enquête');scopeSelect.append(node('option',section==='notes'?'Tous les objets liés':'Toutes les enquêtes'));scopeSelect.firstChild.value='';
-    for(const r of all().filter(r=>section==='notes'?['enquetes','documents','pnjs'].includes(r.type):r.type==='enquetes')){const o=node('option',r.nom||r.titre);o.value=r.id;scopeSelect.append(o);}scopeSelect.value=scope;scopeSelect.addEventListener('change',()=>{scope=scopeSelect.value;rememberMobile();renderResults();});
-    controls.append(scopeSelect);const results=node('ul','','enq-results');const panel=node('div');panel.id='enq-space-panel';panel.setAttribute('role','tabpanel');panel.setAttribute('aria-labelledby','enq-space-tab-'+section);panel.append(results);list.append(controls,panel);renderResults();
+    const searchLabel=node('label','Rechercher','visually-hidden');searchLabel.htmlFor='enq-search';controls.append(searchLabel);
+    searchInput=node('input');searchInput.id='enq-search';searchInput.type='search';searchInput.placeholder='Document, personne, note…';searchInput.value=search;searchInput.setAttribute('aria-label','Rechercher');
+    searchInput.addEventListener('input',e=>{search=e.target.value;rememberMobile();renderResults();});const searchBox=node('div','','enq-search-box');searchBox.append(icon('search'),searchInput);searchBox.hidden=!mobileSearchOpen;controls.append(searchBox);
+    if(section==='enquetes'){
+      const states=countStates(state.records),done=states.Résolue+states.archive,running=states.Ouverte+states['En pause'];
+      controls.append(tabs([['','En cours · '+running],['finies','Terminées · '+done]],filter==='finies'?'finies':'',value=>{filter=value;rememberMobile();renderList();},'État des enquêtes'));
+    }else{
+      const chips=node('div','','enq-chips');
+      const choices=section==='documents'?[['piece','Donnés par le MJ'],['contribution','Ajoutés par les joueurs'],['personnel','Moi seul'],...isGm()?[['mj','Secret MJ']]:[]]:[['','Toutes'],['non-classees','Non classées']];
+      for(const [value,label]of choices){const b=button(label,()=>{filter=filter===value?'':value;renderList();},'quiet');b.setAttribute('aria-pressed',String(value===filter));chips.append(b);}
+      controls.append(chips);
+      const add=section==='notes'?button('Écrire une note',()=>openEditor(null,'notes'),'primary'):button('Ajouter un document',()=>openEditor(null,'documents'),'primary');controls.append(add);
+    }
+    const results=node('ul','','enq-results');const panel=node('div');panel.id=section==='enquetes'?'enq-state-panel':'enq-space-panel';panel.setAttribute('role','tabpanel');if(section==='enquetes')panel.setAttribute('aria-labelledby','enq-state-tab-'+(filter==='finies'?'finies':''));panel.append(results);list.append(controls,panel);renderResults();
+    if(section==='enquetes'){
+      const mine=node('div','','enq-card enq-card--perso'),count=state.records.filter(r=>r.type==='notes').length;
+      mine.append(button('Mes notes',()=>switchSpace('notes')),node('p','Toi seul les vois.'),node('small',count+(count>1?' notes':' note')));
+      list.append(mine,node('p','Touche une enquête pour voir tout ce que le groupe a trouvé.','enq-list-hint'));
+    }
     const footer=node('footer','','enq-rail-footer');
     const drafts=client?.listDrafts?.(state.session.uid)||[];
     for(const draft of drafts.filter(v=>v.type===section))footer.append(button('Reprendre le brouillon : '+(draft.body?.titre||'Sans titre'),()=>openEditor(state.records.find(r=>r.id===draft.id)||null,draft.type,null,{},draft.id),'quiet'));
-    footer.append(button('Corbeille',()=>switchSpace('trash'),'quiet'),button('Exporter cet espace',()=>exportSpace(),'quiet'),button('Déconnexion',()=>client.signOut(),'quiet'));list.append(footer);
+    if(footer.children.length)list.append(footer);
     if(focused&&searchInput){searchInput.focus();if(selection&&selection[0]!==null)searchInput.setSelectionRange(...selection);}
   }
   function renderResults(){
     const results=list.querySelector('.enq-results');if(!results)return;results.replaceChildren();
     let source=state.records.filter(r=>r.type===section);
-    if(section==='enquetes')source=source.filter(r=>filter==='archive'?r.archive:!r.archive);
-    if(filter&&filter!=='archive'){
+    if(section==='enquetes')source=source.filter(r=>filter==='finies'?r.archive||r.etat==='Résolue':!r.archive&&r.etat!=='Résolue');
+    if(filter&&section!=='enquetes'){
       if(filter==='personnel')source=source.filter(r=>r.zone.startsWith('user:'));
       else if(filter==='mj')source=source.filter(r=>r.zone==='mj');
       else if(filter==='non-classees')source=source.filter(r=>!state.records.some(l=>l.type==='liens'&&(l.a===r.id||l.b===r.id)));
@@ -307,10 +325,9 @@ export function createEnqueteWorkspaceView({container,id=null,initialAction=null
     if(!matched.length)results.append(node('p','Aucun résultat. Ajoute un document, une note ou change les filtres.'));
     for(const r of matched){
       const card=node('li','','enq-card');const open=button(recordTitle(r),()=>{if(editor&&!globalThis.confirm('Conserver le brouillon et quitter l’éditeur ?'))return;openObject(r,true);});open.setAttribute('aria-current',String(selected===r.id));
-      card.append(open,node('small',r.type==='documents'?(r.origine==='piece'?'Document':'Ajouté par un joueur')+' · '+r.categorie:r.type==='enquetes'?r.etat:'Note privée'));
-      if(r.type==='enquetes'){const summary=dossierSummary(r,state.records,state.pnjs,linksIndex);card.append(node('small',summary.pieces+' documents · '+summary.pnjs+' personnes'+(summary.lastSession?' · màj session '+summary.lastSession:'')));open.append(node('span','','enq-state-dot enq-state-dot--'+({'Ouverte':'open','En pause':'paused','Résolue':'solved'}[r.etat]||'open')));}
-      if(r.zone==='mj')card.append(node('span','Secret MJ','enq-badge'));else if(r.zone.startsWith('user:')&&r.type!=='notes')card.append(node('span','Personnel','enq-badge'));
-      if(layout==='mobile'&&r.type==='enquetes'){if(r.question)card.append(node('p','« '+r.question+' »','enq-card-question'));const pile=node('span','','enq-mini-slips');pile.setAttribute('aria-hidden','true');for(let i=0;i<3;i++)pile.append(node('span'));card.append(pile,node('small',dossierSummary(r,state.records,state.pnjs,linksIndex).notes+' note(s)'));}
+      if(r.type==='enquetes'){const summary=resumeEnquete(r,state.records,state.pnjs,linksIndex),plural=(n,w)=>n+' '+w+(n>1?'s':''),fresh=countNouveautes(r,state.records,linksIndex,readSeen(r.id));card.append(open);if(fresh)card.append(node('span',plural(fresh,'nouveauté'),'enq-badge enq-badge--new'));if(r.question)card.append(node('p','« '+r.question+' »','enq-card-question'));card.append(node('small',[plural(summary.documents,'document'),plural(summary.notes,'note'),summary.personnes+(summary.personnes>1?' personnes':' personne')].join(' · ')));open.append(node('span','','enq-state-dot enq-state-dot--'+({'Ouverte':'open','En pause':'paused','Résolue':'solved'}[r.etat]||'open')));}
+      else card.append(open,node('small',r.type==='documents'?(r.origine==='piece'?'Donné par le MJ':'Ajouté par un joueur')+' · '+r.categorie:'Moi seul'));
+      if(r.zone==='mj')card.append(node('span','Secret MJ','enq-badge'));else if(r.zone.startsWith('user:')&&r.type!=='notes')card.append(node('span','Moi seul','enq-badge'));
       if(search)card.append(node('p',(r.texte||r.description||'').slice(0,180)));
       results.append(card);
     }
@@ -413,6 +430,7 @@ export function createEnqueteWorkspaceView({container,id=null,initialAction=null
     if(r.question)title.append(node('p','« '+r.question+' »','enq-question'));if(r.description)title.append(node('p',r.description));const tags=node('div');for(const tag of r.etiquettes||[])tags.append(node('span','#'+tag,'enq-badge'));title.append(tags);header.append(seal,title);return header;
   }
   function renderDossier(r,viewToken){
+    markSeen(r.id);
     let header=dossierHeader(r);detail.append(header);
     if(layout==='mobile'){renderMobileDossier(r,viewToken);return;}
     let menu=actionMenu('Actions de l’enquête',objectActions(r,viewToken));
@@ -708,7 +726,7 @@ export function createEnqueteWorkspaceView({container,id=null,initialAction=null
     busy=true;status.textContent='Opération en cours…';try{await client.action(r,action,zone);busy=false;if(action==='trash')selected=null;render();}catch(error){busy=false;showError(error);}
   }
   async function renderTrash(){
-    const targetToken=token;list.append(node('h2','Corbeille'));
+    const targetToken=token;
     try{const result=await client.read('trash');if(!mounted||section!=='trash'||targetToken!==token)return;
       for(const r of result.items){const row=node('article',r.titre);row.append(button('Restaurer sans montrer au groupe',async()=>{await client.action(r,'restore');render();}));if(isGm()||r.zone===`user:${state.session.uid}`)row.append(button('Purger définitivement',async()=>{if(globalThis.confirm('Supprimer définitivement ce contenu ?')){await client.action(r,'purge',r.zone);render();}},'danger'));list.append(row);}if(!result.items.length)list.append(node('p','Corbeille vide.'));
     }catch(error){showError(error);}

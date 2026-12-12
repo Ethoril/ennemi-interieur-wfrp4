@@ -65,3 +65,22 @@ export function pieceContext(documentId, enquete, records, index = buildLinksInd
     return i < 0 ? null : { numero: i + 1, total: pieces.length,
         precedent: pieces[i - 1]?.record.id || null, suivant: pieces[i + 1]?.record.id || null };
 }
+// Refonte joueur (R-2) : trois sortes de choses seulement. Une note montrée au groupe est enregistrée
+// comme document « contribution » sans fichier : pour le joueur, c'est une note.
+export function sorteDe(r) {
+    if (r?.type === 'pnjs') return 'personne';
+    if (r?.type === 'notes') return 'note';
+    if (r?.type === 'documents') return r.origine === 'contribution' && !(r.files?.length) ? 'note' : 'document';
+    return null;
+}
+export function resumeEnquete(enquete, records, pnjs, index = buildLinksIndex(records)) {
+    const ids = index.get(enquete.id) || new Set(), counts = { documents: 0, notes: 0, personnes: dossierPnjs(enquete, records, pnjs).length };
+    for (const r of records) if (ids.has(r.id)) { const sorte = sorteDe(r); if (sorte === 'document') counts.documents++; else if (sorte === 'note') counts.notes++; }
+    return counts;
+}
+// Éléments liés à l'enquête modifiés depuis la dernière visite (millisecondes) ; aucune à la première visite.
+export function countNouveautes(enquete, records, index = buildLinksIndex(records), lastSeen = null) {
+    if (lastSeen == null) return 0;
+    const ids = index.get(enquete.id) || new Set();
+    return records.filter(r => ids.has(r.id) && sorteDe(r) && (r.updatedAt?.seconds || 0) * 1000 > lastSeen).length;
+}

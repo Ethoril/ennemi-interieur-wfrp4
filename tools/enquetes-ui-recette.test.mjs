@@ -73,6 +73,6 @@ test('history has a visible labelled heading and Escape closure restores its tri
 });
 
 test('restored mobile search remains visibly editable',async()=>{
-    const f=await fixture({layout:'mobile',id:null});f.container.querySelectorAll('button').find(e=>e.getAttribute('aria-label')==='Ouvrir la recherche').click();const search=f.container.querySelectorAll('input').find(e=>e.getAttribute('aria-label')==='Rechercher dans cet espace');search.value='Marchand';search.dispatch('input');f.view.unmount();
-    const g=await fixture({layout:'mobile',id:null}),restored=g.container.querySelectorAll('input').find(e=>e.getAttribute('aria-label')==='Rechercher dans cet espace');assert.equal(restored.value,'Marchand');assert.equal(restored.hidden,false);g.view.unmount();
+    const f=await fixture({layout:'mobile',id:null});f.container.querySelectorAll('button').find(e=>e.getAttribute('aria-label')==='Plus d’actions').click();f.container.querySelectorAll('button').find(e=>e.getAttribute('role')==='menuitem'&&e.textContent==='Chercher').click();const search=f.container.querySelectorAll('input').find(e=>e.getAttribute('aria-label')==='Rechercher');search.value='Marchand';search.dispatch('input');f.view.unmount();
+    const g=await fixture({layout:'mobile',id:null}),restored=g.container.querySelectorAll('input').find(e=>e.getAttribute('aria-label')==='Rechercher');assert.equal(restored.value,'Marchand');assert.equal(restored.parentNode.hidden,false);g.view.unmount();
 });
