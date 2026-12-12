@@ -19,9 +19,15 @@ Mise à jour : 12/12/2026, vers 15 h (Paris). Rien n'est poussé ni fusionné da
 - Deux documents ne se relient que par une relation (Appuie, Contredit, Complète, Renvoie à) : le serveur refuse le lien simple `documents:documents`. Le § 3 du brief T-03 parle encore de « lien simple » : à corriger dans le brief.
 - Cadres : titre borné à 80 caractères, 30 cadres au plus (bornes du serveur).
 
+## Fait le 12/12 après-midi (commits `05cf9bc`, `6b39217`)
+- Les 4 mineurs sont corrigés (tests revue 10 à 13, rouges avant correction) : confirmation avant de changer de vue avec des modifications non enregistrées ; second conflit = le dialogue se rouvre ; post-it arrivé après coup réappliqué ; fusion > 30 cadres refusée avec un message, modifications gardées. Le test « T-03 §4 openNoteComposer » accepte désormais la confirmation (son post-it n'est pas enregistré quand il change de vue).
+- Recette navigateur faite (navigateur intégré, fixture) : joueur et MJ, sombre et parchemin, bureau et mobile 375 px. Cadre créé, renommé, recoloré, déplacé avec ses cartes, redimensionné ; post-it ; liaison de deux pièces (« Complète ») ; bascule de vue ; zoom, Recentrer ; aucun débordement, console vierge. Défaut trouvé et corrigé : options de couleur du cadre sans libellé (test revue 14).
+- Non vérifié : le plein écran. Dans le navigateur intégré, la demande de plein écran ne répond jamais (ni accord ni refus), donc le repli ne s'active pas. À essayer dans Chrome. Si Chrome a le même souci, ajouter un délai de repli dans `boardFullscreen`.
+- Remarque : un post-it de groupe devient une pièce « Sans titre » (conforme au brief : même enregistrement que « Partager une copie » ; la refonte joueur reprendra l'affichage).
+- `npm run check`, `npm run lint`, `npm run test:enquetes` verts.
+- Relecture par un sous-agent Sonnet : CONFORME (5 tests revue 10-14 rouges sur l'ancien code). Deux résidus mineurs antérieurs, non traités : `update()` change de vue sans confirmation si la vue imposée par le workspace change en temps réel (ex. changement de rôle) ; un post-it en attente dont la carte arrive après un enregistrement réussi ne rallume pas « Modifications non enregistrées ».
+
 ## Reste à faire
-1. Recette navigateur de T-02b et T-03 (listes « Recette » des briefs), sur la fixture `tools/fixtures/enquetes-qa.html`.
-2. Mineurs non traités, relevés en relecture : changer de vue avec des modifications non enregistrées les perd sans avertissement ; après un second conflit, seul un message d'erreur s'affiche ; un post-it dont la carte arrive après coup n'entre pas dans les déplacements à réappliquer ; la fusion après conflit peut dépasser 30 cadres.
 3. T-06 clôture du lot, puis fusion dans `master` et push : feu vert de David requis.
 4. En attente de David (hors lot) : noms du scénario restants (maquettes 01-06, `pnjs.html`, `fiche-catalog.json`, `tools/l4-02-mobile-pnj.test.mjs`) ; clé d'unicité non recréée à la restauration d'une disposition (T-01).
 
