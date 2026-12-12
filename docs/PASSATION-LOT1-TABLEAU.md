@@ -25,7 +25,7 @@ Mise à jour : 12/12/2026, vers 15 h (Paris). Rien n'est poussé ni fusionné da
 - Non vérifié : le plein écran. Dans le navigateur intégré, la demande de plein écran ne répond jamais (ni accord ni refus), donc le repli ne s'active pas. À essayer dans Chrome. Si Chrome a le même souci, ajouter un délai de repli dans `boardFullscreen`.
 - Remarque : un post-it de groupe devient une pièce « Sans titre » (conforme au brief : même enregistrement que « Partager une copie » ; la refonte joueur reprendra l'affichage).
 - `npm run check`, `npm run lint`, `npm run test:enquetes` verts.
-- Relecture par un sous-agent Sonnet : CONFORME (5 tests revue 10-14 rouges sur l'ancien code). Deux résidus mineurs antérieurs, non traités : `update()` change de vue sans confirmation si la vue imposée par le workspace change en temps réel (ex. changement de rôle) ; un post-it en attente dont la carte arrive après un enregistrement réussi ne rallume pas « Modifications non enregistrées ».
+- Relecture par un sous-agent Sonnet : CONFORME (5 tests revue 10-14 rouges sur l'ancien code). Un résidu mineur antérieur, non traité : un post-it en attente dont la carte arrive après un enregistrement réussi ne rallume pas « Modifications non enregistrées ».
 
 ## Reste à faire
 3. T-06 clôture du lot, puis fusion dans `master` et push : feu vert de David requis.
