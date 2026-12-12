@@ -1,3 +1,11 @@
+## [2.48.2] - 2026-12-12
+
+### Enquêtes (photos)
+- « Ajouter une photo » propose enfin un champ pour choisir la photo, envoyée dès la création du document.
+- Une photo de téléphone de plus de 10 Mo n'est plus refusée : la limite porte sur la version réduite (original jusqu'à 50 Mo).
+- Le téléphone propose l'appareil photo dans les champs de fichier.
+- Cache de l'application actualisé.
+
 ## [2.48.1] - 2026-12-12
 
 ### Enquêtes (téléphone)
