@@ -7,6 +7,7 @@ import { resolveBoardDisposition, sanitizeBoardPositions, mostRestrictiveZone } 
 let mobileSpace={uid:null,section:'enquetes',filter:'',category:'',search:'',scope:''};
 // Onglet « Enquêtes » de la barre du bas : le prochain affichage repart de l’accueil (pas du dernier sous-écran).
 export function resetMobileEnquetesHome(){mobileSpace={...mobileSpace,section:'enquetes',filter:'',category:'',search:'',scope:''};}
+const SESSION_NOTICES=['Réorganisation des accès en cours. Tes notes personnelles restent accessibles.','Accès au groupe retiré. Tes notes personnelles restent consultables et exportables.','Hors connexion : textes en cache et brouillons locaux.'];
 const FILE_ACCEPT='image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp,.pdf,.txt,.md';
 const mobileTabs=new Map(),mobileContexts=new Map();
 const pnjInitials=value=>String(value||'').trim().split(/\s+/u).filter(Boolean).slice(0,2).map(word=>word[0]).join('').toUpperCase()||'?';
@@ -159,7 +160,7 @@ export function createEnqueteWorkspaceView({container,id=null,initialAction=null
     if(state.session.maintenance){status.textContent='Réorganisation des accès en cours. Tes notes personnelles restent accessibles.';}
     else if(state.session.role==='ancien'){status.textContent='Accès au groupe retiré. Tes notes personnelles restent consultables et exportables.';section='notes';}
     else if(state.session.offline){status.textContent='Hors connexion : textes en cache et brouillons locaux.';}
-    else if(!editor&&!busy)status.textContent='';
+    else if((!editor&&!busy)||SESSION_NOTICES.includes(status.textContent))status.textContent='';
     const focused=d.activeElement,keepQuickFocus=notebook.contains(focused)&&focused?.tagName?.toLowerCase()==='textarea',selection=keepQuickFocus?[focused.selectionStart,focused.selectionEnd]:null;
     renderList();renderNotebook();
     const r=current(),dossier=r?.type==='enquetes'?r:null;
@@ -642,7 +643,7 @@ export function createEnqueteWorkspaceView({container,id=null,initialAction=null
         if(type==='documents'&&!record&&newFiles.length){
           // Photo choisie dans l’éditeur : envoyée une fois la fiche créée, avant toute publication au groupe.
           const ids=[...(next.files||[])];for(const file of newFiles){message.textContent='Envoi de '+file.name;const uploaded=await client.upload(recordId,file,{onProgress:p=>{message.textContent='Envoi : '+Math.round(p*100)+' %';}});ids.push(uploaded.id);}
-          next.files=ids;revision=(await client.save({type,id:recordId,zone,body:next,baseRevision:revision,operationId:client.newId()})).revision;newFiles=[];
+          next.files=ids;body.files=ids;revision=(await client.save({type,id:recordId,zone,body:next,baseRevision:revision,operationId:client.newId()})).revision;newFiles=[];
         }
         captured.revision=revision;captured.operationId=client.newId();captured.pending=null;persist();
         if(publish)await client.action({id:recordId,type,revision},'visibility','commun');

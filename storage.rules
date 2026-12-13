@@ -64,12 +64,14 @@ service firebase.storage {
         && (version == 'thumb' || version == string(descriptor.version));
     }
     match /staging/{uid}/{uploadId} {
+      // Pas de contrôle du jeton de téléchargement ici : en production, Firebase l'ajoute
+      // lui-même à tout envoi Web, ce qui refusait tous les envois. Le fichier de staging
+      // est temporaire ; la fonction retire le jeton de la copie définitive.
       allow read, delete: if request.auth != null && request.auth.uid == uid && request.auth.token.email_verified == true;
       allow create, update: if request.auth != null && request.auth.uid == uid && request.auth.token.email_verified == true
         && firestore.exists(/databases/(default)/documents/enq_accounts/$(uid))
         && request.resource.size > 0 && request.resource.size <= 10 * 1024 * 1024
-        && request.resource.contentType in ['image/jpeg','image/png','image/webp','application/pdf','text/plain','text/markdown']
-        && !request.resource.metadata.keys().hasAny(['firebaseStorageDownloadTokens']);
+        && request.resource.contentType in ['image/jpeg','image/png','image/webp','application/pdf','text/plain','text/markdown'];
     }
     match /documents/{docId}/{fileId}/{version} {
       allow read: if enqFileReadable(docId,fileId,version);

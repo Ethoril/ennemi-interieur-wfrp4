@@ -31,5 +31,18 @@ for (const role of ['joueur', 'mj']) test(`Photo (${role}) : l’éditeur propos
     const last = f.records.find(r => r.id === docId);
     assert.ok(last, 'document créé');
     assert.deepEqual(last.files, ['up1'], 'la photo est rattachée au document');
+    assert.equal(f.container.querySelectorAll('form').filter(x => x.className.includes('enq-editor')).length, 0, 'l’éditeur se ferme après l’enregistrement');
+    assert.ok(!f.drafts.has(docId), 'aucun brouillon restant');
+    f.view.unmount();
+});
+
+test('le message « Réorganisation des accès » disparaît à la fin, même éditeur ouvert', async () => {
+    const { f } = await openPhoto('joueur');
+    const notice = 'Réorganisation des accès en cours. Tes notes personnelles restent accessibles.';
+    const shown = () => f.container.querySelectorAll('p').some(n => n.className.includes('enq-status') && n.textContent === notice);
+    f.session.maintenance = true; f.emit(); await flush();
+    assert.ok(shown(), 'message affiché pendant la réorganisation');
+    f.session.maintenance = false; f.emit(); await flush();
+    assert.ok(!shown(), 'message retiré une fois la réorganisation finie');
     f.view.unmount();
 });

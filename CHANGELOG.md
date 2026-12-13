@@ -1,3 +1,11 @@
+## [2.48.3] - 2026-12-13
+
+### Enquêtes (photos)
+- Les envois de photos et de fichiers ne sont plus refusés par le stockage (règle corrigée).
+- Après l’ajout d’une photo, l’éditeur se ferme bien et ouvre le document créé (il restait ouvert et un second « Enregistrer » tombait en conflit).
+- Le message « Réorganisation des accès en cours » disparaît à la fin du partage, même éditeur ouvert.
+- Cache de l’application actualisé.
+
 ## [2.48.2] - 2026-12-12
 
 ### Enquêtes (photos)
