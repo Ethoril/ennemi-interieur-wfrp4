@@ -14,7 +14,7 @@ L’entrée Enquêtes ouvre un espace commun au bureau et au mobile :
 
 Les documents acceptent JPEG, PNG, WebP, PDF et texte UTF-8. Limites : 10 Mo par fichier, dix fichiers par document, 100 000 caractères de texte. Les images importées par le navigateur sont réduites à 2 560 pixels et accompagnées d’une miniature. Les annotations portent sur une version précise d’image ; les PDF restent consultables sans annotation.
 
-Les enquêtes appartiennent au MJ. Un joueur peut proposer un document commun, gérer sa contribution et prendre des notes privées. La publication d’une annotation personnelle passe par une copie explicitement partagée. Les objets personnels n’acquièrent pas l’audience d’une affaire simplement parce qu’ils y sont liés.
+Les enquêtes appartiennent au MJ. Un joueur peut proposer un document commun, gérer sa contribution et prendre des notes privées. La publication d’une annotation personnelle passe par une copie explicitement partagée. Une note personnelle ne change jamais d’audience : « Partager une copie au groupe » (dans son éditeur ou son menu ⋯) crée un document commun d’origine contribution, rattaché à l’enquête commune choisie (ou à aucune), et la note reste privée. Les objets personnels n’acquièrent pas l’audience d’une affaire simplement parce qu’ils y sont liés.
 
 L’export ZIP contient les objets accessibles, un manifeste de relations, la chronologie et les fichiers courants. L’ajout de contenu privé au paquet est un choix explicite de l’utilisateur.
 

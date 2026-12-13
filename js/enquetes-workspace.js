@@ -261,6 +261,30 @@ export function createEnqueteWorkspaceView({container,id=null,initialAction=null
     form.addEventListener('submit',event=>{event.preventDefault();save();});text.addEventListener('keydown',event=>{if(event.key==='Enter'&&(event.ctrlKey||event.metaKey)){event.preventDefault();save();}});
     dialog.addEventListener('close',()=>{dialog.remove();restoreFocus(anchor);},{once:true});root.append(dialog);dialog.showModal();text.focus();
   }
+  // Copie d'une note vers le groupe : document commun (origine contribution) rattaché à l'enquête choisie ; la note reste privée.
+  function openShareNote(note,body=note){
+    if(!state.session||!client)return;
+    const label='Partager une copie au groupe',anchor=d.activeElement,dialog=node('dialog'),select=node('select'),message=node('p','','enq-save-status');
+    dialog.setAttribute('aria-label',label);select.setAttribute('aria-label','Enquête de rattachement');message.setAttribute('role','status');
+    const enquetes=all().filter(r=>r.type==='enquetes'&&r.zone==='commun');
+    const none=node('option','Aucune enquête');none.value='';select.append(none);
+    for(const enquete of enquetes){const option=node('option',recordTitle(enquete));option.value=enquete.id;select.append(option);}
+    const linked=enquetes.find(e=>state.records.some(l=>l.type==='liens'&&(l.a===note.id&&l.b===e.id||l.b===note.id&&l.a===e.id)));
+    select.value=linked?.id||(current()?.type==='enquetes'&&current().zone==='commun'?current().id:'');
+    let busy=false;
+    const share=async()=>{
+      if(busy)return;busy=true;message.textContent='Partage…';
+      try{
+        const id=client.newId(),enquete=enquetes.find(e=>e.id===select.value);
+        await client.save({type:'documents',id,zone:'commun',baseRevision:0,operationId:client.newId(),body:{titre:body.titre||'',description:'',texte:body.texte||'',etiquettes:[...(body.etiquettes||[])],categorie:'Autre',origine:'contribution',files:[]}});
+        if(enquete)await addLink(id,enquete.id,'commun');
+        dialog.close();if(mounted)status.textContent='Copie montrée au groupe'+(enquete?' dans « '+recordTitle(enquete)+' ».':'.');
+      }catch(error){busy=false;message.textContent='Échec : '+error.message;}
+    };
+    const field=node('label','Rattacher la copie à l’enquête');field.append(select);
+    dialog.append(node('h2',label),node('p','Le groupe verra une copie de cette note ; ta note reste privée.'),field,message,button('Partager',share,'primary'),button('Annuler',()=>dialog.close()));
+    dialog.addEventListener('close',()=>{dialog.remove();restoreFocus(anchor);},{once:true});root.append(dialog);dialog.showModal();select.focus();
+  }
   function selectLinkedTarget(onSelect){
     const anchor=d.activeElement,dialog=node('dialog'),select=node('select');dialog.setAttribute('aria-label','Élément à relier');select.setAttribute('aria-label','Élément à relier');
     for(const target of all().filter(r=>['enquetes','documents','pnjs'].includes(r.type))){const option=node('option',target.nom||recordTitle(target));option.value=target.id;select.append(option);}
@@ -431,7 +455,7 @@ export function createEnqueteWorkspaceView({container,id=null,initialAction=null
       items.unshift({label:'Chronologie',action:()=>{dossierTab='timeline';renderDetail();}});
       if(isGm())items.push({label:'Ordonner les documents',action:()=>orderDocuments(r)},{label:r.zone==='commun'?'Rendre secret':'Montrer au groupe',action:()=>performAction(r,'visibility',r.zone==='commun'?'mj':'commun')});
     }
-    if(r.type==='notes')items.push({label:'Partager une copie',action:()=>openEditor(null,'documents',r,{titre:recordTitle(r),texte:r.texte,origine:'contribution',shareNote:r,zone:'commun'})});return items;
+    if(r.type==='notes'&&state.session.role!=='ancien')items.push({label:'Partager une copie au groupe',action:()=>openShareNote(r)});return items;
   }
   function dossierHeader(r){
     const header=node('header','','enq-dossier-header'),seal=node('div','','enq-seal enq-seal--'+({'En pause':'paused','Résolue':'solved'}[r.etat]||'open'));
@@ -589,7 +613,7 @@ export function createEnqueteWorkspaceView({container,id=null,initialAction=null
     ++token;release();detail.replaceChildren();
     const uid=state.session.uid,recordId=record?.id||draftId||client.newId();let baseRevision=record?.revision||0,resumed=null;
     const body={...(['notes','documents','enquetes','evenements'].includes(type)?{titre:'',etiquettes:[]}:{}),...(['notes','documents','relations','evenements','annotations'].includes(type)?{texte:''}:{}),...(record?editableBody(record):{}),...preset};
-    let linkedContext=context&&!preset.shareNote?context:null;
+    let linkedContext=context;
     const draft=client.readDraft(uid,recordId);
     if(draft&&globalThis.confirm('Reprendre le brouillon local ?')){Object.assign(body,draft.body);baseRevision=draft.baseRevision;resumed=draft;if(!linkedContext&&draft.context)linkedContext=all().find(r=>r.id===draft.context.id)||null;}
     const form=node('form','','enq-editor');form.append(node('h2',record?'Modifier '+recordTitle(record):'Créer '+({notes:'une note',documents:'un document',enquetes:'une enquête',relations:'une relation',evenements:'un événement',annotations:'une annotation'}[type]||'un lien')));
@@ -619,10 +643,10 @@ export function createEnqueteWorkspaceView({container,id=null,initialAction=null
       for(const [key,label,typeName]of [['documents','Documents liés','documents'],['pnjs','Personnes concernées','pnjs']]){const control=add(key,label,'select',all().filter(r=>r.type===typeName).map(r=>[r.id,r.nom||recordTitle(r)]));control.multiple=true;for(const option of control.options)option.selected=body[key].includes(option.value);}
     }
     if(type==='annotations'){for(const key of ['x','y','width','height']){const c=add(key,{x:'Position horizontale',y:'Position verticale',width:'Largeur de zone',height:'Hauteur de zone'}[key]+' entre 0 et 1','number');c.min='0';c.max='1';}}
-    const audience=add('zone','Audience','select',[[`user:${uid}`,'Personnel'],...state.session.role!=='ancien'?[['commun','Groupe']]:[],...isGm()?[['mj','Secret MJ']]:[]]);
-    audience.value=record?.zone||resumed?.zone||preset.zone||(type==='enquetes'?'mj':`user:${uid}`);
-    if(record)audience.disabled=true;
-    if(type==='notes'){audience.value=`user:${uid}`;audience.disabled=true;}
+    // Une note reste privée : pas de sélecteur figé, mais « Partager une copie au groupe » (document commun rattaché à une enquête).
+    const audience=type==='notes'?{value:`user:${uid}`}:add('zone','Audience','select',[[`user:${uid}`,'Personnel'],...state.session.role!=='ancien'?[['commun','Groupe']]:[],...isGm()?[['mj','Secret MJ']]:[]]);
+    if(type!=='notes'){audience.value=record?.zone||resumed?.zone||preset.zone||(type==='enquetes'?'mj':`user:${uid}`);if(record)audience.disabled=true;}
+    if(type==='notes'&&record&&state.session.role!=='ancien')form.append(button('Partager une copie au groupe',()=>openShareNote(record,collect())));
     const message=node('p','','enq-save-status');message.setAttribute('role','status');form.append(message);
     const collect=()=>{const next={...body};delete next.zone;delete next.shareNote;for(const [key,c]of Object.entries(controls)){if(key==='zone')continue;next[key]=c.multiple?[...c.selectedOptions].map(o=>o.value):key==='etiquettes'?c.value.split(',').map(v=>v.trim()).filter(Boolean):c.type==='checkbox'?c.checked:c.type==='number'?Number(c.value):c.value;}return next;};
     editor={id:recordId,type,baseRevision,operationId:resumed?.operationId||client.newId(),pending:resumed?.pending||null,body:collect(),zone:audience.value,form,uid,revision:baseRevision,context:linkedContext};
@@ -649,7 +673,6 @@ export function createEnqueteWorkspaceView({container,id=null,initialAction=null
         if(publish)await client.action({id:recordId,type,revision},'visibility','commun');
         if(linkedContext&&!captured.linked){await addLink(recordId,linkedContext.id,type==='notes'?`user:${uid}`:publish?'commun':zone);captured.linked=true;}
         if(type==='notes')for(const target of resumed?.links||[])if(all().some(r=>r.id===target))await addLink(recordId,target,'user:'+uid);
-        if(preset.shareNote&&!record&&publish){for(const l of state.records.filter(l=>l.type==='liens'&&(l.a===preset.shareNote.id||l.b===preset.shareNote.id))){const other=l.a===preset.shareNote.id?l.b:l.a;if(all().some(r=>r.id===other&&r.zone==='commun'))await addLink(recordId,other,'commun');}}
         const changed=editor===captured&&JSON.stringify(collect())!==JSON.stringify(next);
         if(changed)persist();else client.removeDraft(uid,recordId);if(mounted&&editor===captured)message.textContent=changed?'Brouillon plus récent — synchronisation à suivre':'Sauvegardée';
         busy=false;
