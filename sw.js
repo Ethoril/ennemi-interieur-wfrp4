@@ -1,6 +1,6 @@
 // sw.js, en tête. Doit rester identique à APP_VERSION de js/layout.js :
 // la CI le vérifie (.github/workflows/validate.yml).
-const APP_VERSION = 'v2.48.3';
+const APP_VERSION = 'v2.48.4';
 const CACHE_NAME  = 'wfrp-cache-' + APP_VERSION;
 
 const ASSETS_LOCAUX = [
@@ -260,7 +260,9 @@ self.addEventListener('install', event => {
   event.waitUntil((async () => {
     const cache = await caches.open(CACHE_NAME);
     // Ressources locales : l'échec doit faire échouer l'installation.
-    await cache.addAll(ASSETS_LOCAUX);
+    // cache: 'reload' contourne le cache HTTP (10 min sur GitHub Pages) : sans lui, une
+    // version publiée juste après une visite précachait les anciens fichiers.
+    await cache.addAll(ASSETS_LOCAUX.map(url => new Request(url, { cache: 'reload' })));
     // CDN : une panne ne doit pas empêcher l'installation du worker.
     await Promise.allSettled(ASSETS_CDN.map(u => cache.add(u)));
   })());
