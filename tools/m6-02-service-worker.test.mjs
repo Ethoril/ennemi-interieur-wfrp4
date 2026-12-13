@@ -28,6 +28,7 @@ function createWorkerHarness() {
     const puts = [];
     const deleted = [];
     const deletedCacheNames = [];
+    const installRequests = [];
     const fetchResponses = new Map();
     let putError = null;
     let putDelay = null;
@@ -43,11 +44,14 @@ function createWorkerHarness() {
         clone() { return this; }
     }
     class RequestFake {
-        constructor(request) { Object.assign(this, request); }
+        constructor(request, init = {}) { if (typeof request === 'string') this.url = request; else Object.assign(this, request); Object.assign(this, init); }
     }
     const cache = {
         async addAll(paths) {
-            for (const relative of paths) entries.set(new URL(relative, `${origin}/`).href, { response: new ResponseFake('asset') });
+            for (const item of paths) {
+                installRequests.push(item);
+                entries.set(new URL(typeof item === 'string' ? item : item.url, `${origin}/`).href, { response: new ResponseFake('asset') });
+            }
         },
         async add() { throw new Error('CDN indisponible'); },
         async keys() { return [...entries.keys()].map(url => ({ url })); },
@@ -96,7 +100,7 @@ function createWorkerHarness() {
         await Promise.all(waits);
         return responsePromise ? responsePromise : null;
     };
-    return { cache, entries, puts, deleted, deletedCacheNames, dispatch, origin, fetchResponses,
+    return { cache, entries, installRequests, puts, deleted, deletedCacheNames, dispatch, origin, fetchResponses,
         setPutError: error => { putError = error; },
         setPutDelay: promise => { putDelay = promise; },
         get waitUntilCalls() { return waitUntilCalls; } };
@@ -813,4 +817,16 @@ test('le retour au premier plan relance une vérification silencieuse, limitée 
     documentRef.dispatch('visibilitychange');
     await flush();
     assert.equal(updates, 1, 'listener retiré par stop');
+});
+
+test('l installation télécharge les fichiers sans le cache HTTP du navigateur', async () => {
+    // Sinon une mise à jour publiée moins de 10 min après une visite précache
+    // les anciens fichiers sous le nouveau nom de cache, et l'appli reste bloquée.
+    const harness = createWorkerHarness();
+    await harness.dispatch('install', {});
+    assert.ok(harness.installRequests.length > 0, 'des fichiers sont précachés');
+    for (const request of harness.installRequests) {
+        assert.equal(typeof request, 'object', 'requête explicite pour ' + request);
+        assert.equal(request.cache, 'reload', 'cache reload pour ' + request.url);
+    }
 });
