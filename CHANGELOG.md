@@ -1,3 +1,9 @@
+## [2.48.5] - 2026-12-13
+
+### Enquêtes (notes)
+- Le sélecteur « Audience », grisé et inutile dans l’éditeur d’une note, est remplacé par le bouton « Partager une copie au groupe » (aussi dans le menu ⋯ de la note) : on choisit l’enquête à laquelle rattacher la copie, qui devient un document du groupe ; la note reste privée.
+- Cache de l’application actualisé.
+
 ## [2.48.4] - 2026-12-13
 
 ### Application (mises à jour)
