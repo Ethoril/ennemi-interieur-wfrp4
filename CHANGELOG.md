@@ -1,3 +1,9 @@
+## [2.48.4] - 2026-12-13
+
+### Application (mises à jour)
+- Une mise à jour publiée juste après une visite ne reste plus bloquée sur l’ancienne version : le worker télécharge ses fichiers sans passer par le cache du navigateur.
+- Cache de l’application actualisé.
+
 ## [2.48.3] - 2026-12-13
 
 ### Enquêtes (photos)
