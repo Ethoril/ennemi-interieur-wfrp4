@@ -1,3 +1,10 @@
+## [2.48.6] - 2026-12-18
+
+### Fiches (sorts)
+- 49 sorts de Reikland Miscellanea (Haies, Sorcellerie, huit Vents) ajoutés au catalogue, proposés selon le Talent de Domaine du personnage.
+- Les 8 sorts Slann portent « Domaine de Haute Magie », comme les autres sorts de Haute Magie : leur coût en XP se compte avec eux.
+- Cache de l’application actualisé.
+
 ## [2.48.5] - 2026-12-13
 
 ### Enquêtes (notes)
