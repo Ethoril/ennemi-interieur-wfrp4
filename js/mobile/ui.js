@@ -21,6 +21,18 @@ function serverDate(value) {
     }
 }
 
+/**
+ * Prévient la garde de stockage (stockage-secours.js) de l'état des données. Seuls les PNJ font foi :
+ * la phase globale passe un instant par « syncing » au démarrage, avant toute donnée réelle.
+ */
+export function signalerStockage(state, garde) {
+    const phase = state?.connection?.phase;
+    if (!garde || !phase || phase === 'idle') return;
+    const muet = ['loading', 'syncing'].includes(phase) && state.resources?.pnjs?.status === 'loading';
+    if (muet) garde.donneesAttendues?.();
+    else garde.donneesRecues();
+}
+
 export function publicStatusKind(state) {
     const errors = resourceErrorKinds(state);
     if (state?.error || errors.length || state?.connection?.phase === 'error') return 'error';

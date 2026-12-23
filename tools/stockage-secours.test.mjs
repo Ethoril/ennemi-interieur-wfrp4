@@ -2,6 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
+import { createPublicStore } from '../js/mobile/store.js';
+import { createPublicRelationsRepository } from '../js/data/relations-repository.js';
+import * as ui from '../js/mobile/ui.js';
 import { setImmediate } from 'node:timers';
 import { URL } from 'node:url';
 
@@ -163,6 +166,54 @@ test('secours dû aux données : une sonde saine ne prouve rien, le drapeau rest
     assert.match(n.noeuds['#m-stockage-texte'].textContent, /données de ce site/u);
 });
 
+// Vrai store et vrai dépôt des relations : au démarrage, la phase passe un instant par « syncing »
+// alors qu'aucun PNJ n'est arrivé. Ce passage ne doit pas désarmer la garde.
+async function appReelle({ pnjs, enLigne = true, clientEnPanne = false }) {
+    const n = navigateur();
+    const sdk = { collection: (_, nom) => ({ nom }), query: (...q) => q, where: (...w) => w, onSnapshot: () => () => {} };
+    const client = { db: {} };
+    let envoyer = null;
+    const store = createPublicStore({
+        clientFactory: async () => { if (clientEnPanne) throw new Error('panne'); return client; },
+        repositoryFactories: () => ({
+            pnjs: { subscribeVisible(next) { envoyer = next; pnjs?.(next); return () => {}; } },
+            relations: createPublicRelationsRepository({ sdk, client }),
+            indices: { subscribeDiscovered(next) { next([], { fromCache: false, hasPendingWrites: false }); return () => {}; } },
+        }),
+        storage: null, navigatorRef: { onLine: enLigne },
+    });
+    const phases = [];
+    store.subscribe(state => { phases.push(state.connection.phase); ui.signalerStockage(state, n.contexte.wfrpStockage); });
+    await store.start();
+    return { n, phases, envoyer: (...a) => envoyer(...a) };
+}
+
+test('vrai store, PNJ jamais reçus : bascule automatique malgré le passage par syncing', async () => {
+    const { n, phases } = await appReelle({});
+    assert.ok(phases.includes('syncing'), 'la séquence piège est bien reproduite');
+    await n.secondes(15);
+    assert.equal(n.etat.recharges, 1);
+});
+
+test('vrai store : données du cache, hors ligne ou erreur franche ne basculent jamais', async () => {
+    const cas = [
+        { pnjs: next => next([], { fromCache: true }) },
+        { pnjs: next => next([], { fromCache: false }) },
+        { enLigne: false },
+        { clientEnPanne: true },
+    ];
+    for (const options of cas) {
+        const { n } = await appReelle(options);
+        await n.secondes(60);
+        assert.equal(n.etat.recharges, 0, JSON.stringify(Object.keys(options)));
+    }
+    const tardif = await appReelle({});
+    await tardif.n.secondes(11);
+    tardif.envoyer([], { fromCache: true });
+    await tardif.n.secondes(60);
+    assert.equal(tardif.n.etat.recharges, 0, 'réseau coupé : réponse du cache après 10 s');
+});
+
 test('données reçues tardivement : la proposition disparaît', async () => {
     const n = navigateur();
     await n.secondes(60);
@@ -176,6 +227,5 @@ test('la garde est chargée avant tout module et précachée', () => {
     assert.ok(garde > 0 && garde < html.indexOf('type="module"'));
     assert.match(read('sw.js'), /'\.\/js\/mobile\/stockage-secours\.js'/u);
     const app = read('js/mobile/app.js');
-    assert.match(app, /phase === 'loading'\) windowRef\.wfrpStockage\?\.donneesAttendues\?\.\(\)/u);
-    assert.match(app, /phase !== 'idle'\) windowRef\.wfrpStockage\?\.donneesRecues\(\)/u);
+    assert.match(app, /signalerStockage\(state, windowRef\.wfrpStockage\)/u);
 });

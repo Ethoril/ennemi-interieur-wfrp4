@@ -56,3 +56,10 @@ Tests : `node --test tools/stockage-secours.test.mjs` ; `npm run check` au vert 
 - En mode de secours sur son téléphone : connexion Google et app fonctionnent. Panne du stockage local confirmée ; son origine reste inconnue.
 - Le stockage n'est pas réparé. Proposé : récupérer d'abord les modifications de fiche en attente (mode de secours), puis, avec l'accord de David, vider les données du site dans Brave.
 - À savoir : bandeau vu, « Mode de secours » seul (sonde muette) ou « anormalement long » + bouton (sonde saine, bases de l'app bloquées). Dans le second cas, rendre la bascule automatique.
+
+## Mise à jour 18 h — téléphone réparé, bascule automatique prête
+- David a vidé les données du site dans Brave, tout fermé et rouvert : plus de bandeau, connexion normale.
+- Il avait dû appuyer sur le bouton : la sonde répondait, les bases de Firebase non. Désormais, sans PNJ reçus 15 s après le démarrage de l'app, la bascule est automatique (`signalerStockage` dans `js/mobile/ui.js`).
+- La relecture a trouvé un défaut critique dans la première version (passage par « syncing » qui désarmait la garde) : corrigé, avec un test sur le vrai store.
+- Limites acceptées : une fausse alerte garde le secours jusqu'à la fermeture de l'app ; une saisie en cours non enregistrée pendant ces 15 s serait perdue.
+- Reste : feu vert de David, puis version v2.48.10 et publication.

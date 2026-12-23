@@ -4,7 +4,7 @@ import { createAppLifecycle } from './lifecycle.js';
 import { createRouter, documentTitleForRoute, parseRoute, ROUTE_NAMES } from './router.js';
 import { createDefaultPublicSession } from './public-runtime.js';
 import { createDefaultMjSession } from './mj-runtime.js';
-import { announce, createDialogController, publicStatusKind, publicStatusMessage, renderState } from './ui.js';
+import { announce, createDialogController, publicStatusKind, publicStatusMessage, renderState, signalerStockage } from './ui.js';
 import { createPnjsListView, forgetOpenedPnjCard } from './views/pnjs-list.js';
 import { createMjPnjsView } from './mj-pnjs-view.js';
 import { createPnjDetailView } from './views/pnj-detail.js';
@@ -606,9 +606,7 @@ function boot(documentRef = globalThis.document, windowRef = globalThis.window) 
     const unsubscribeSession = session.subscribe(state => {
         announce(status, publicStatusMessage(state));
         if (status) status.dataset.kind = publicStatusKind(state);
-        // Premières données (ou réponse d'erreur, hors ligne…) : l'app n'est pas figée.
-        if (state.connection.phase === 'loading') windowRef.wfrpStockage?.donneesAttendues?.();
-        else if (state.connection.phase !== 'idle') windowRef.wfrpStockage?.donneesRecues();
+        signalerStockage(state, windowRef.wfrpStockage);
         applyTheme(documentRef, state.preferences.theme, themeToggle);
         if (cacheNote) cacheNote.textContent = cacheMessage(state);
     });
