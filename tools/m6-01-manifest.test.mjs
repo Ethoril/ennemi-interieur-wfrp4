@@ -73,6 +73,7 @@ test('le manifeste conserve l’identité historique et lance l interface mobile
     assert.equal(manifest.id, './index.html');
     assert.equal(manifest.start_url, './app/index.html');
     assert.equal(manifest.display, 'standalone');
+    assert.equal(manifest.short_name, 'JDR', 'nom sous l’icône demandé par David le 23/12/2026');
     assert.equal(manifest.orientation, undefined, 'aucune orientation forcée sans preuve d’usage');
     assert.equal(manifest.icons.length, 3);
     const appHtml = read('app/index.html');
