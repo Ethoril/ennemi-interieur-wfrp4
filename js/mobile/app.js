@@ -606,6 +606,8 @@ function boot(documentRef = globalThis.document, windowRef = globalThis.window) 
     const unsubscribeSession = session.subscribe(state => {
         announce(status, publicStatusMessage(state));
         if (status) status.dataset.kind = publicStatusKind(state);
+        // Premières données (ou réponse d'erreur, hors ligne…) : l'app n'est pas figée.
+        if (!['idle', 'loading'].includes(state.connection.phase)) windowRef.wfrpStockage?.donneesRecues();
         applyTheme(documentRef, state.preferences.theme, themeToggle);
         if (cacheNote) cacheNote.textContent = cacheMessage(state);
     });

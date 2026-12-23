@@ -226,6 +226,7 @@ const ASSETS_LOCAUX = [
   './js/mobile/public-runtime.js',
   './js/mobile/router.js',
   './js/mobile/session.js',
+  './js/mobile/stockage-secours.js',
   './js/mobile/store.js',
   './js/mobile/ui.js',
   './js/mobile/pwa.js',
