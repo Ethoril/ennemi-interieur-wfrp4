@@ -1,3 +1,8 @@
+## [2.48.10] - 2026-12-23
+
+### Corrigé
+- Application : le mode de secours se lance aussi tout seul quand les données n'arrivent pas dans les 15 secondes parce que le stockage du navigateur est bloqué. Il n'y a plus de bouton à presser dans ce cas.
+
 ## [2.48.9] - 2026-12-23
 
 ### Corrigé
