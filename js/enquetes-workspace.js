@@ -425,7 +425,7 @@ export function createEnqueteWorkspaceView({container,id=null,initialAction=null
     if(r.type==='documents'){// Restore the reading position once the synchronous sheet exists, before file loading.
       const loading=renderPiece(r,viewToken);restoreScroll();await loading;return;}
     detail.append(node('h2',recordTitle(r)),textView(r.texte||''));
-    if(canMoveToGroup(r))detail.append(button('Montrer au groupe',()=>moveNote(r,true),'quiet'));
+    if(canMoveToGroup(r))detail.append(button('Montrer au groupe',()=>moveNote(r,true)));
     renderLinks(r);detail.append(button('＋ Ajouter',()=>openAddSheet(r),'primary'));if(layout==='desktop')detail.append(actionMenu('Actions de la note',objectActions(r,viewToken)).element);
     }finally{restoreScroll();}
   }
@@ -440,7 +440,7 @@ export function createEnqueteWorkspaceView({container,id=null,initialAction=null
     if(r.description)sheet.append(node('p',r.description,'enq-piece-description'));if(r.provenance)sheet.append(node('p','Provenance : '+r.provenance,'enq-piece-description'));if(r.texte)sheet.append(textView(r.texte));
     const annotations=node('section','','enq-annotations');annotations.append(node('h3','Annotations'));sheet.append(annotations);
     const linked=node('section','','enq-piece-links');linked.append(node('h3','Liée à'));sheet.append(linked);renderPieceLinks(r,linked,context);
-    if(canKeepForMe(r))sheet.append(button('Garder pour moi seul',()=>moveNote(r,false),'quiet'));
+    if(canKeepForMe(r))sheet.append(button('Garder pour moi seul',()=>moveNote(r,false)));
     const actions=node('div','','enq-piece-actions');actions.append(button('＋ Ajouter',()=>openAddSheet(r),'primary'));if(layout!=='mobile')actions.append(actionMenu('Actions du document',objectActions(r,viewToken)).element);sheet.append(actions);
     try{
       const response=await readFiles(r);if(!mounted||viewToken!==token||editor)return;
