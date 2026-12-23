@@ -28,7 +28,7 @@ Il ne faut pas la « corriger » pendant la bascule de `start_url`.
 ## Icônes et balises
 
 Les PNG sont générés mécaniquement par `tools/m6-01-generate-icons.mjs` depuis
-`icons/icon-source.svg`, qui reprend l’identité sombre et or de `favicon.svg` sans service d’image
+`icons/icon-source.png` (marteau fourni par David le 23/12/2026, mention d’outil retirée ; tailles produites par recadrage)
 ni donnée externe. Les fichiers livrés sont `192 × 192` et `512 × 512` en `purpose: any`, un
 `512 × 512` maskable avec fond opaque et zone sûre centrale, ainsi qu’une icône Apple Touch
 `180 × 180`. Le favicon SVG existant est conservé.
