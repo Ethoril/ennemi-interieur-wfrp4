@@ -8,7 +8,8 @@
     const CLE = 'wfrp-stockage-secours';
     const SONDE_S = 8;
     const DONNEES_S = 20;
-    const usine = window.indexedDB;
+    let usine = null;
+    try { usine = window.indexedDB; } catch { /* accès refusé : Firebase gère ce cas */ }
     let secours = false;
     try { secours = window.sessionStorage.getItem(CLE) === '1'; } catch { /* stockage de session refusé */ }
 

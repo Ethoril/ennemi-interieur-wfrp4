@@ -69,8 +69,10 @@ test('stockage sain : rien ne change, même après une longue attente', async ()
 
 for (const idb of ['muet', 'muet-ecriture']) test(`stockage ${idb} : un seul rechargement en mode de secours`, async () => {
     const n = navigateur({ idb });
-    await n.secondes(5);
+    await n.secondes(7);
     assert.equal(n.etat.recharges, 0, 'pas de bascule trop hâtive');
+    await n.secondes(1);
+    assert.equal(n.etat.recharges, 1, 'bascule à la huitième seconde');
     await n.secondes(60);
     assert.equal(n.etat.recharges, 1);
     assert.equal(n.session.get(CLE), '1');
@@ -86,6 +88,7 @@ test('le temps passé en arrière-plan ne compte pas', async () => {
 test('mode de secours : IndexedDB est masqué, un message conseille de redémarrer, sans boucle', async () => {
     const n = navigateur({ idb: 'muet', drapeau: '1' });
     assert.equal(n.contexte.indexedDB, undefined);
+    n.contexte.wfrpStockage.donneesRecues();
     await n.secondes(60);
     assert.equal(n.etat.recharges, 0);
     assert.equal(n.noeuds['#m-stockage'].hidden, false);
@@ -116,7 +119,9 @@ test('un refus franc est laissé aux replis existants de Firebase', async () => 
 
 test('données jamais reçues malgré un stockage sain : le secours est proposé, pas imposé', async () => {
     const n = navigateur();
-    await n.secondes(60);
+    await n.secondes(19);
+    assert.equal(n.noeuds['#m-stockage'].hidden, true, 'pas de proposition trop hâtive');
+    await n.secondes(1);
     assert.equal(n.etat.recharges, 0);
     assert.equal(n.noeuds['#m-stockage-secours'].hidden, false);
     n.noeuds['#m-stockage-secours'].clic();

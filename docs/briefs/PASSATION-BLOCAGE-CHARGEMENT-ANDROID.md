@@ -43,3 +43,10 @@ Tests : `node --test tools/stockage-secours.test.mjs` ; `npm run check` au vert 
 1. Traiter la relecture indépendante (lancée).
 2. Connexion Google en mode de secours : jamais essayée.
 3. Version (v2.48.9), push et publication : feu vert de David requis.
+
+## Mise à jour 17 h 40
+- Redémarrage du téléphone et 4G : sans effet. Bouton Google inerte, écran « Vérification de la session… » : reproduit à l'identique avec IndexedDB muet (bouton désactivé). Avec la protection, la fenêtre Google s'ouvre.
+- Réseau coupé ou muet (Firestore, Google, fonctions) : écrans différents de ceux de David. Piste écartée en simulation.
+- Journaux : les appels de 16 h 12-16 h 13 UTC viennent d'un Android (pas d'un PC), sans preuve que ce soit celui de David. Aucun appel relevé ensuite (vu vers 16 h 32 UTC).
+- Relecture indépendante faite : seuils désormais couverts par les tests (vus rouges par mutation), accès à `indexedDB` protégé. Reste mineur : une fausse alerte est possible sur un téléphone très lent (il faut alors se reconnecter).
+- Attendu de David : essai en navigation privée, et feu vert pour publier la v2.48.9.
