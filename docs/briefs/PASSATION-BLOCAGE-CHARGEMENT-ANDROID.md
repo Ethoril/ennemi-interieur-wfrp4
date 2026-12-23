@@ -50,3 +50,9 @@ Tests : `node --test tools/stockage-secours.test.mjs` ; `npm run check` au vert 
 - Journaux : les appels de 16 h 12-16 h 13 UTC viennent d'un Android (pas d'un PC), sans preuve que ce soit celui de David. Aucun appel relevé ensuite (vu vers 16 h 32 UTC).
 - Relecture indépendante faite : seuils désormais couverts par les tests (vus rouges par mutation), accès à `indexedDB` protégé. Reste mineur : une fausse alerte est possible sur un téléphone très lent (il faut alors se reconnecter).
 - Attendu de David : essai en navigation privée, et feu vert pour publier la v2.48.9.
+
+## Mise à jour 17 h 50 — débloqué par le mode de secours
+- v2.48.9 en ligne (7fd6acf). Navigateur de David : **Brave** sur Android. Navigation privée : tout marche.
+- En mode de secours sur son téléphone : connexion Google et app fonctionnent. Panne du stockage local confirmée ; son origine reste inconnue.
+- Le stockage n'est pas réparé. Proposé : récupérer d'abord les modifications de fiche en attente (mode de secours), puis, avec l'accord de David, vider les données du site dans Brave.
+- À savoir : bandeau vu, « Mode de secours » seul (sonde muette) ou « anormalement long » + bouton (sonde saine, bases de l'app bloquées). Dans le second cas, rendre la bascule automatique.
