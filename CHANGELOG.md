@@ -1,3 +1,8 @@
+## [2.48.9] - 2026-12-23
+
+### Corrigé
+- Application : elle ne reste plus figée sur « Chargement… » ou « Vérification de la session… » quand le stockage du navigateur ne répond plus. Après 8 secondes, elle se recharge une fois en mode de secours et l'explique dans un bandeau. Rien n'est effacé ; une reconnexion peut être demandée.
+
 ## [2.48.8] - 2026-12-23
 
 ### Application
