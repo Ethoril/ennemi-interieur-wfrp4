@@ -126,7 +126,41 @@ test('données jamais reçues malgré un stockage sain : le secours est proposé
     assert.equal(n.noeuds['#m-stockage-secours'].hidden, false);
     n.noeuds['#m-stockage-secours'].clic();
     assert.equal(n.etat.recharges, 1);
-    assert.equal(n.session.get(CLE), '1');
+    assert.equal(n.session.get(CLE), 'donnees');
+});
+
+test('app démarrée mais données muettes malgré une sonde saine : bascule automatique, une seule fois', async () => {
+    const n = navigateur();
+    n.contexte.wfrpStockage.donneesAttendues();
+    await n.secondes(10);
+    n.contexte.wfrpStockage.donneesAttendues();
+    await n.secondes(4);
+    assert.equal(n.etat.recharges, 0, 'Firestore a 10 s pour se déclarer hors ligne');
+    await n.secondes(1);
+    assert.equal(n.etat.recharges, 1);
+    assert.equal(n.session.get(CLE), 'donnees');
+    await n.secondes(60);
+    assert.equal(n.etat.recharges, 1);
+});
+
+test('app démarrée et données reçues à temps : aucune bascule, même si un rechargement des données suit', async () => {
+    const n = navigateur();
+    n.contexte.wfrpStockage.donneesAttendues();
+    await n.secondes(14);
+    n.contexte.wfrpStockage.donneesRecues();
+    n.contexte.wfrpStockage.donneesAttendues();
+    await n.secondes(60);
+    assert.equal(n.etat.recharges, 0);
+});
+
+test('secours dû aux données : une sonde saine ne prouve rien, le drapeau reste et rien ne recharge', async () => {
+    const n = navigateur({ drapeau: 'donnees' });
+    assert.equal(n.contexte.indexedDB, undefined);
+    n.contexte.wfrpStockage.donneesAttendues();
+    await n.secondes(60);
+    assert.equal(n.session.get(CLE), 'donnees');
+    assert.equal(n.etat.recharges, 0);
+    assert.match(n.noeuds['#m-stockage-texte'].textContent, /données de ce site/u);
 });
 
 test('données reçues tardivement : la proposition disparaît', async () => {
@@ -141,5 +175,7 @@ test('la garde est chargée avant tout module et précachée', () => {
     const garde = html.indexOf('<script src="../js/mobile/stockage-secours.js"></script>');
     assert.ok(garde > 0 && garde < html.indexOf('type="module"'));
     assert.match(read('sw.js'), /'\.\/js\/mobile\/stockage-secours\.js'/u);
-    assert.match(read('js/mobile/app.js'), /wfrpStockage\?\.donneesRecues\(\)/u);
+    const app = read('js/mobile/app.js');
+    assert.match(app, /phase === 'loading'\) windowRef\.wfrpStockage\?\.donneesAttendues\?\.\(\)/u);
+    assert.match(app, /phase !== 'idle'\) windowRef\.wfrpStockage\?\.donneesRecues\(\)/u);
 });

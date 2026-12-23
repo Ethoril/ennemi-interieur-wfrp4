@@ -607,7 +607,8 @@ function boot(documentRef = globalThis.document, windowRef = globalThis.window) 
         announce(status, publicStatusMessage(state));
         if (status) status.dataset.kind = publicStatusKind(state);
         // Premières données (ou réponse d'erreur, hors ligne…) : l'app n'est pas figée.
-        if (!['idle', 'loading'].includes(state.connection.phase)) windowRef.wfrpStockage?.donneesRecues();
+        if (state.connection.phase === 'loading') windowRef.wfrpStockage?.donneesAttendues?.();
+        else if (state.connection.phase !== 'idle') windowRef.wfrpStockage?.donneesRecues();
         applyTheme(documentRef, state.preferences.theme, themeToggle);
         if (cacheNote) cacheNote.textContent = cacheMessage(state);
     });
