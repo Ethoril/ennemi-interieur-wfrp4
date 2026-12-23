@@ -21,3 +21,25 @@ Dernier recours, seulement avec son accord : vider les données du site (perd le
 
 ## Piste de correctif (non commencée)
 Si le stockage local est confirmé : délai maximal sur le premier instantané Firestore ; au-delà, repasser en cache mémoire (`memoryLocalCache`, déjà importé dans `js/mobile/public-runtime.js`) et afficher un message « Réessayer ». Test d'acceptation d'abord (faux SDK dont l'écouteur ne répond jamais).
+
+---
+# Suite — 23/12/2026, branche `claude/project-thread-7e2saa` (locale, rien poussé)
+
+## Cause la plus probable
+Tout IndexedDB est muet pour le site, pas seulement le cache Firestore. Reproduit dans Chrome sur PC en rendant les ouvertures muettes :
+- tout IndexedDB muet : mêmes deux messages figés que la capture de David ;
+- cache Firestore seul muet : l'onglet Fiches répond (« Connectez-vous… »), donc ce n'est pas son cas ;
+- base de connexion seule muette : les PNJ se chargent, donc ce n'est pas son cas non plus.
+Non vérifié sur le téléphone. Les appels serveur de 16 h 12-16 h 13 UTC ne prouvent pas qu'ils venaient du téléphone ; aucun appel relevé entre 16 h 14 et 16 h 22.
+
+## Demandé à David (en attente)
+Redémarrer le téléphone, puis ouvrir seulement l'app. Ne pas vider les données du site (brouillons de fiche dans localStorage).
+
+## Correctif (commit 397a487)
+`js/mobile/stockage-secours.js`, chargé avant tout module : sonde IndexedDB ; muette 8 s visibles → un rechargement avec IndexedDB masqué (repli Firebase). Données absentes après 20 s → bouton proposé.
+Tests : `node --test tools/stockage-secours.test.mjs` ; `npm run check` au vert ; essais Chrome réels au vert, sans compte connecté.
+
+## Reste
+1. Traiter la relecture indépendante (lancée).
+2. Connexion Google en mode de secours : jamais essayée.
+3. Version (v2.48.9), push et publication : feu vert de David requis.
