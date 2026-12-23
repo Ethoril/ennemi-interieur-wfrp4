@@ -16,12 +16,12 @@ test('M6-03 aligne version, cache, méta et rapport honnête', () => {
     const report = read('docs/mobile/M6-03-validation-pwa-cloture.md');
     const layoutVersion = layout.match(/APP_VERSION\s*=\s*['"]([^'"]+)['"]/u)?.[1];
     const swVersion = sw.match(/APP_VERSION\s*=\s*['"]([^'"]+)['"]/u)?.[1];
-    assert.equal(layoutVersion, 'v2.48.6');
+    assert.equal(layoutVersion, 'v2.48.7');
     assert.equal(swVersion, layoutVersion);
     assert.match(sw, /CACHE_NAME\s*=\s*['"]wfrp-cache-['"]\s*\+\s*APP_VERSION/u);
-    assert.match(app, /app-version"\s+content="v2.48.6"/u);
+    assert.match(app, /app-version"\s+content="v2.48.7"/u);
     assert.match(app, /script-src[^;]*https:\/\/apis\.google\.com/u);
-    assert.match(changelog, /^## \[2.48.6\] - 2026-12-18\r?\n/u);
+    assert.match(changelog, /^## \[2.48.7\] - 2026-12-23\r?\n/u);
     assert.match(report, /Android physique n’est donc pas déclaré validé/u);
     assert.match(report, /v2\.21\.7/u);
     assert.match(report, /v2\.21\.8/u);

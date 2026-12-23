@@ -1,3 +1,14 @@
+## [2.48.7] - 2026-12-23
+
+### Application
+- Le nom affiché sous l’icône de l’application installée devient « JDR ».
+
+### Enquêtes
+- Sur l’accueil, « Mes notes » est un bouton plein.
+- Dans une de tes notes, un bouton la fait passer de « moi seul » à « tout le groupe » (« Montrer au groupe ») et inversement (« Garder pour moi seul »), avec ses liens ; l’ancienne version part à la corbeille.
+- Une note pour le groupe écrite depuis un document est enfin acceptée : elle est reliée au document par une relation.
+- Cache de l’application actualisé.
+
 ## [2.48.6] - 2026-12-18
 
 ### Fiches (sorts)
