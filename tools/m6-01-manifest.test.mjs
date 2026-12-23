@@ -111,36 +111,34 @@ test('les icônes PNG ont de vraies dimensions, un canal alpha et une zone maska
     assert.equal(entries.get('icons/icon-192.png')?.purpose, 'any');
     assert.equal(entries.get('icons/icon-512.png')?.purpose, 'any');
     assert.equal(entries.get('icons/icon-maskable-512.png')?.purpose, 'maskable');
+    // Icône « marteau » fournie par David le 23/12/2026 (source : icons/icon-source.png, mention d'outil retirée).
+    // Le motif = pixels nettement plus clairs que le fond sombre ; il doit tenir entier dans l'icône
+    // et, pour la version maskable, dans le cercle sûr de 40 % du rayon (icônes rondes d'Android).
+    const isMotif = (px, i) => px[i + 3] > 0 && px[i] + px[i + 1] + px[i + 2] > 360;
     const any = parsePng('icons/icon-192.png');
     const alpha = [];
     for (let i = 3; i < any.pixels.length; i += 4) alpha.push(any.pixels[i]);
     assert.ok(alpha.some(value => value === 0), 'les icônes any gardent des coins transparents');
-    const upperCutoff = Math.floor(any.height * 9 / 32);
-    let hasUpperGold = false;
-    for (let y = 0; y < upperCutoff; y += 1) {
-        for (let x = 0; x < any.width; x += 1) {
-            const index = (y * any.width + x) * 4;
-            if (any.pixels[index] === 201 && any.pixels[index + 1] === 168
-                && any.pixels[index + 2] === 76 && any.pixels[index + 3] > 0) hasUpperGold = true;
-        }
+    let top = any.height, bottom = -1, motif = 0;
+    for (let y = 0; y < any.height; y += 1) for (let x = 0; x < any.width; x += 1) {
+        if (isMotif(any.pixels, (y * any.width + x) * 4)) { motif += 1; top = Math.min(top, y); bottom = Math.max(bottom, y); }
     }
-    assert.ok(hasUpperGold, 'le sommet doré du symbole ne doit pas être tronqué');
+    assert.ok(motif > any.width * any.height * 0.08, 'le marteau occupe une vraie part de l’icône');
+    assert.ok(top > 4 && bottom < any.height - 5, 'le marteau n’est pas tronqué en haut ni en bas');
     const maskable = parsePng('icons/icon-maskable-512.png');
     const center = maskable.width / 2;
     const safeRadius = maskable.width * 0.40 + 2;
     for (let y = 0; y < maskable.height; y += 1) {
         for (let x = 0; x < maskable.width; x += 1) {
-            const index = (y * maskable.width + x) * 4;
-            const isGold = maskable.pixels[index] === 201 && maskable.pixels[index + 1] === 168
-                && maskable.pixels[index + 2] === 76 && maskable.pixels[index + 3] > 0;
-            if (isGold) assert.ok(Math.hypot(x - center, y - center) <= safeRadius,
+            if (isMotif(maskable.pixels, (y * maskable.width + x) * 4)) assert.ok(Math.hypot(x - center, y - center) <= safeRadius,
                 `motif maskable hors zone sûre : ${x},${y}`);
         }
     }
-    for (let y = 64; y < 448; y += 32) {
-        for (let x = 64; x < 448; x += 32) assert.equal(maskable.pixels[(y * 512 + x) * 4 + 3], 255);
+    for (let y = 0; y < 512; y += 32) {
+        for (let x = 0; x < 512; x += 32) assert.equal(maskable.pixels[(y * 512 + x) * 4 + 3], 255);
     }
     const apple = parsePng('icons/apple-touch-icon.png');
     assert.deepEqual([apple.width, apple.height], [180, 180]);
-    assert.ok(fs.existsSync(path.join(root, 'icons/icon-source.svg')));
+    for (let i = 3; i < apple.pixels.length; i += 4) assert.equal(apple.pixels[i], 255, 'icône Apple opaque (iOS arrondit lui-même)');
+    assert.ok(fs.existsSync(path.join(root, 'icons/icon-source.png')));
 });

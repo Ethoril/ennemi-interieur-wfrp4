@@ -1,3 +1,9 @@
+## [2.48.8] - 2026-12-23
+
+### Application
+- Nouvelle icône : un marteau doré frappé d’un éclair.
+- Cache de l’application actualisé.
+
 ## [2.48.7] - 2026-12-23
 
 ### Application
