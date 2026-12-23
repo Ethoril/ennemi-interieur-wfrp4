@@ -1,6 +1,6 @@
 {
-  "catalogVersion": "sha256:279927b15d13da03555ede75d39d0a879f3d36c2f69d55bd00fe3043e729a681",
-  "fetchedAt": "2026-11-05",
+  "catalogVersion": "sha256:840f36a9baac8dae642e34350b0dcee06ad5f241083b81af9819c2b935bf7116",
+  "fetchedAt": "2026-12-18",
   "sources": {
     "spells": "https://docs.google.com/spreadsheets/d/1SCnAJCthdto7ROjovuyDYmz4y9GJBBLfThuYNmYR_Cs/gviz/tq?tqx=out:csv&sheet=Magie",
     "miracles": "https://docs.google.com/spreadsheets/d/1SCnAJCthdto7ROjovuyDYmz4y9GJBBLfThuYNmYR_Cs/gviz/tq?tqx=out:csv&sheet=Miracles"
@@ -226,6 +226,33 @@
       "desc": "Vous invoquez un puissant tourbillon de braises et de flammes. \n - Chaque cible dans la zone subit 8 + DR Dégâts chaque round. \n - Test d’Athlétisme Intermédiaire (+0 DR) requis pour éviter la Condition À Terre. \n - Objets et terrains inflammables ont 25% de chance de s’enflammer chaque round. \n - Seul un couvert solide protège de ses effets."
     },
     {
+      "nom": "Confort",
+      "type": "Aqshy - Rouge - Domaine du Feu",
+      "cn": 3,
+      "portee": "Force Mentale mètres",
+      "cible": "ZdE Bonus de Force Mentale mètres",
+      "duree": "Bonus de Force Mentale heures",
+      "desc": "Une zone de chaleur douce annule les effets de l’Exposition au froid (WFRP p. 181) et dévie vents forts et intempéries. Les Tests de Survie en extérieur pour établir un camp ne sont jamais pires que +2 DR."
+    },
+    {
+      "nom": "Cuisson éclair",
+      "type": "Aqshy - Rouge - Domaine du Feu",
+      "cn": 2,
+      "portee": "Contact",
+      "cible": "1",
+      "duree": "Instantané",
+      "desc": "Un plat ou une portion de nourriture est instantanément cuit à point (sans assaisonnement : un Test de Commerce (Cuisinier) reste nécessaire pour un vrai repas). Sur une créature vivante : projectile magique de +3 Dégâts qui inflige 1 État Sonné si elle ressent la douleur ; si la touche est au bras, Test d’Endurance Intermédiaire (+0 DR) ou elle lâche ce qu’elle tenait."
+    },
+    {
+      "nom": "Flamme éternelle",
+      "type": "Aqshy - Rouge - Domaine du Feu",
+      "cn": 2,
+      "portee": "Contact",
+      "cible": "1",
+      "duree": "Bonus de Force Mentale heures",
+      "desc": "Une flamme de la taille d’une bougie jaillit d’un objet inflammable et brûle sans consommer de combustible. Rien ne peut l’éteindre, pas même l’immersion. Elle peut allumer d’autres objets : ces feux sont naturels et s’éteignent normalement."
+    },
+    {
       "nom": "Arc de T’Essla",
       "type": "Azyr - Bleu - Domaine des Cieux",
       "cn": 7,
@@ -440,6 +467,33 @@
       "cible": "2 × Bonus d’Initiative ou Bonus d’Initiative",
       "duree": "Instantané",
       "desc": "Votre corps devient un paratonnerre d’énergie arcanique. \n • Une lumière surnaturelle jaillit de vos yeux et de votre bouche tandis que votre corps se raidit dans une pose cruciforme. \n • Des éclairs, en nombre égal à 2 × votre Bonus d’Initiative, surgissent des fissures de votre chair. \n • Chaque éclair est un Projectile magique avec Dégâts +6, que vous pouvez diriger vers des cibles distinctes en face de vous. \n • Vous gagnez immédiatement l’État Sonné. \n • Quiconque ne possède pas le Talent Magie des Arcanes (Cieux) et assiste au sort doit réussir un Test contre un effet de Peur (1). \n • Ce sort ne nécessite pas un ciel dégagé, car il provient directement de l’Aethyr. \n Une variante plus sûre (mais moins destructrice) de ce sort : \n • Fait tomber un nombre d’éclairs égal à votre Bonus d’Initiative dans une zone ciblée de 2 × votre Bonus de Force Mentale mètres. \n • Vous ne gagnez pas l’État Sonné et le sort ne provoque pas de Peur."
+    },
+    {
+      "nom": "Langue des oiseaux",
+      "type": "Azyr - Bleu - Domaine des Cieux",
+      "cn": 4,
+      "portee": "Vous",
+      "cible": "Vous",
+      "duree": "Bonus de Force Mentale minutes",
+      "desc": "Vous comprenez les oiseaux ordinaires et leur parlez ; vous ne pouvez plus parler qu’en gazouillis incompréhensible pour les autres. Un Test de Commérage Intermédiaire (+0 DR) tire d’une volée une rumeur. Certains oiseaux portent un petit objet, en général contre un service."
+    },
+    {
+      "nom": "Girouette",
+      "type": "Azyr - Bleu - Domaine des Cieux",
+      "cn": 2,
+      "portee": "Vous",
+      "cible": "Vous",
+      "duree": "Instantané",
+      "desc": "Vous connaissez la météo exacte du lieu pour le reste de la journée et le lendemain, y compris les événements notables (tempête, neige hors saison). Surpuissance : +2 DR prévoient la semaine suivante, +4 DR le mois, +6 DR la saison."
+    },
+    {
+      "nom": "Bourrasque",
+      "type": "Azyr - Bleu - Domaine des Cieux",
+      "cn": 5,
+      "portee": "Force Mentale mètres",
+      "cible": "ZdE Bonus de Force Mentale mètres",
+      "duree": "Spécial (Bonus de Force Mentale Rounds/heures)",
+      "desc": "Vents de tempête pendant Bonus de Force Mentale Rounds : torches et feux s’éteignent, une cible Enflammée perd 1 État Enflammé au début de chaque Round dans la zone, les petits objets non tenus s’envolent ; Test d’Endurance Intermédiaire (+0 DR) ou la cible est projetée de 1d10 mètres en arrière et gagne À terre. Variante : un vent doux dans la direction voulue pendant Bonus de Force Mentale heures, sans danger, qui dégage fumée, brouillard ou gaz et pousse un navire à sa vitesse maximale."
     },
     {
       "nom": "Écaille d’acier",
@@ -667,6 +721,33 @@
       "desc": "Vous désignez une compétence pour vous-même ou un allié. Son prochain Test de cette compétence reçoit +2 DR. Avec +2 DR de surpuissance, il bénéficie aussi d’une unique relance de ce Test, sans Test supplémentaire."
     },
     {
+      "nom": "Récit du métal",
+      "type": "Chamon - Jaune - Domaine du Métal",
+      "cn": 3,
+      "portee": "Contact",
+      "cible": "1",
+      "duree": "Instantané",
+      "desc": "Un objet métallique vous conte son histoire : où et quand il a été forgé, brisé, refondu ou modifié, et l’usage qui en a été fait dans la dernière journée, du point de vue de l’objet."
+    },
+    {
+      "nom": "Rigueur de l’acier",
+      "type": "Chamon - Jaune - Domaine du Métal",
+      "cn": 3,
+      "portee": "Contact",
+      "cible": "1",
+      "duree": "Bonus de Force Mentale minutes",
+      "desc": "Un objet qui n’est pas en métal en acquiert les propriétés (aspect inchangé) : une épée de bois coupe comme l’acier, un tissu protège comme la maille, un cuir ou un bois comme la plate. Il gagne les Qualités et Défauts d’un objet métallique de ce type ; vous choisissez le métal. À la fin : 1d10 — 2-3, objet dégradé (détruit s’il est de nouveau ciblé) ; 1, il tombe en pièces ; 4-10, aucun effet. Sans effet sur un objet déjà enchanté."
+    },
+    {
+      "nom": "Sens du métal",
+      "type": "Chamon - Jaune - Domaine du Métal",
+      "cn": 1,
+      "portee": "Force Mentale mètres",
+      "cible": "Vous",
+      "duree": "Bonus de Force Mentale Rounds",
+      "desc": "Vous percevez tout métal en quantité notable à portée : nature, forme grossière et position, à travers la pierre et le bois mais pas à travers un métal massif. Aucun Test pour détecter ; Test de Perception Intermédiaire (+0 DR) pour les détails (alliage exact, nombre de pièces d’une bourse)."
+    },
+    {
       "nom": "Apothéose",
       "type": "Domaine de Haute Magie",
       "cn": 4,
@@ -812,6 +893,987 @@
       "cible": "ZdE (Bonus de Force Mentale mètres)",
       "duree": "1 round",
       "desc": "Vous ouvrez les chemins entre les mondes à vos alliés. Les cibles amies gagnent le Trait de Créature Éthérée, et leur Mouvement est doublé.\nSurpuissance :\n• +5 DR : La durée du sort passe à un nombre de minutes égal à votre Bonus d’Intelligence si vous réussissez un Test de Force Mentale Difficile (−2 DR).\n• +8 DR : Les cibles présentes sur un nexus géomantique approprié peuvent emprunter les Chemins des Anciens pour rejoindre instantanément un autre nexus. Vous décidez du nexus de destination, sans limitation de distance."
+    },
+    {
+      "nom": "Apothéose (Slann)",
+      "type": "Domaine de Haute Magie",
+      "cn": 4,
+      "portee": "Moitié de la Force Mentale mètres",
+      "cible": "1",
+      "duree": "1 Round",
+      "desc": "Variante réservée aux Slann du sort Apothéose : vous insufflez à la cible une magie pure qui exalte sa présence terrifiante et referme ses blessures.\nSurpuissance :\n• Chaque +2 DR : Ajoute 1 au rang du Trait Peur de la cible.\n• +3 DR : La cible récupère un nombre de Blessures égal à votre Bonus de Force Mentale.\n• +6 DR : Vous soignez une Blessure Critique."
+    },
+    {
+      "nom": "Chemin entre les Mondes (Slann)",
+      "type": "Domaine de Haute Magie",
+      "cn": 7,
+      "portee": "Force Mentale mètres",
+      "cible": "ZdE Bonus de Force Mentale mètres",
+      "duree": "1 Round",
+      "desc": "Variante réservée aux Slann du sort Chemin entre les Mondes : vous ouvrez les Voies des Anciens à travers le réseau géomantique.\nSurpuissance :\n• +4 DR : Si les cibles se trouvent sur un nexus géomantique, elles peuvent emprunter les Voies des Anciens vers un autre nexus que vous choisissez, sans limite de distance."
+    },
+    {
+      "nom": "Destruction des Arcanes (Slann)",
+      "type": "Domaine de Haute Magie",
+      "cn": 9,
+      "portee": "Force Mentale mètres",
+      "cible": "1",
+      "duree": "Instantané",
+      "desc": "Variante réservée aux Slann du sort Destruction des Arcanes : vous libérez des forces d’annihilation pour disloquer les artefacts adverses.\nSurpuissance :\n• Chaque +5 DR : Vous tentez une destruction supplémentaire contre un objet magique tiré au hasard."
+    },
+    {
+      "nom": "Drain de Magie (Slann)",
+      "type": "Domaine de Haute Magie",
+      "cn": 6,
+      "portee": "Moitié de la Force Mentale mètres",
+      "cible": "ZdE Bonus de Force Mentale mètres",
+      "duree": "Instantané",
+      "desc": "Variante réservée aux Slann du sort Drain de Magie : vous purgez l’éther ambiant dans la zone d’effet.\nSurpuissance :\n• Chaque +4 DR : Vous drainez la magie environnementale dans la zone, ce qui désature un nexus de ligne de force ou réduit la saturation environnementale d’un niveau par palier."
+    },
+    {
+      "nom": "Déflagration mentale",
+      "type": "Domaine de Haute Magie",
+      "cn": 7,
+      "portee": "Ligne de vue",
+      "cible": "ZdE Bonus de Force Mentale mètres",
+      "duree": "Instantané",
+      "desc": "Réservé aux Slann. Vous projetez une violente onde d’énergie psychique contre vos adversaires. Tous les ennemis situés dans la zone d’effet subissent des Dégâts égaux à votre Bonus d’Intelligence + 6 (portés à +6 Dégâts supplémentaires contre les créatures Démoniaques et les Morts-vivants). Cette attaque ignore les Points d’Armure mais soustrait normalement le Bonus d’Endurance de la cible.\nDe plus, chaque ennemi touché doit réussir un Test d’Intelligence Accessible (+2 DR) sous peine de recevoir l’État Sonné."
+    },
+    {
+      "nom": "Déracinement des montagnes",
+      "type": "Domaine de Haute Magie",
+      "cn": 8,
+      "portee": "Ligne de vue",
+      "cible": "1",
+      "duree": "1 Round",
+      "desc": "Vous faites trembler la structure d’une colline ou d’une montagne ciblée. Quiconque s’y trouve doit réussir un Test d’Athlétisme Très difficile (−3 DR) au début de son Round sous peine de tomber À Terre et de ne pouvoir ni agir ni se déplacer durant ce Round.\nSurpuissance :\n• Chaque Round de durée supplémentaire : La colline peut être déplacée de Bonus de Force Mentale mètres. Toute créature située sur sa trajectoire doit réussir un Test d’Athlétisme Accessible (+2 DR) sous peine de subir 10 Dégâts à une localisation corporelle tirée au hasard."
+    },
+    {
+      "nom": "Ligne de terre",
+      "type": "Domaine de Haute Magie",
+      "cn": 10,
+      "portee": "Ligne de vue",
+      "cible": "Spécial",
+      "duree": "Instantané",
+      "desc": "Réservé aux Slann. Vous faites déferler les énergies telluriques le long d’une ligne de force géomantique dans la direction choisie jusqu’au nexus suivant. Quiconque se trouve sur la ligne doit réussir un Test d’Endurance Difficile (−2 DR) sous peine de subir 15 Dégâts au corps (le Bonus d’Endurance s’applique, mais les Points d’Armure sont ignorés)."
+    },
+    {
+      "nom": "Ruine des cités",
+      "type": "Domaine de Haute Magie",
+      "cn": 12,
+      "portee": "Ligne de vue",
+      "cible": "1 bâtiment",
+      "duree": "Instantané",
+      "desc": "Réservé aux Slann. Vous provoquez l’effondrement brutal d’un bâtiment, d’un mur ou d’un pont non fortifié, le réduisant en un champ de gravats considéré comme du terrain Difficile. Quiconque s’y trouve doit réussir un Test d’Esquive Difficile (−2 DR) sous peine de subir 20 Dégâts au corps et de se retrouver enseveli (subissant les règles de Suffocation).\nSurpuissance :\n• Cibles supplémentaires : Affecte les structures les plus proches de la première. Le sol situé entre elles s’ouvre en une crevasse de 2 mètres de large sur 4 mètres de profondeur ; les créatures doivent réussir un Test d’Esquive Intermédiaire (+0 DR) pour éviter de tomber (subissant des dégâts de chute), un échec marginal permettant de s’accrocher au bord."
+    },
+    {
+      "nom": "Destruction de Démon Mineur",
+      "type": "Domaine de la Démonologie",
+      "cn": 6,
+      "portee": "Bonus de Force Mentale mètres",
+      "cible": "1 Démon de taille Moyenne ou inférieure",
+      "duree": "Bonus de Force Mentale Rounds",
+      "desc": "Vous défaites le Dhar maintenant la cohésion d’un Démon de taille Petite ou Moyenne. Vous effectuez un Test d’incantation opposé à un Test d’Endurance Accessible (+4 DR) de la cible (l’égalité favorise le lanceur).\nEn cas de victoire, le démon est détruit et vous gagnez +10 à une caractéristique de votre choix pendant votre Bonus de Force Mentale Rounds."
+    },
+    {
+      "nom": "Détection de démon",
+      "type": "Domaine de la Démonologie",
+      "cn": 4,
+      "portee": "Force Mentale mètres",
+      "cible": "Spécial",
+      "duree": "Instantané",
+      "desc": "Vous sondez l’éther pour déceler la présence démoniaque. Vous apprenez automatiquement si un démon est manifesté à portée (qu’il soit invoqué, lié à un artefact, possédant un autre être ou équivalent), sans en connaître la localisation précise."
+    },
+    {
+      "nom": "Manifestation de Démon Mineur",
+      "type": "Domaine de la Démonologie",
+      "cn": 8,
+      "portee": "Bonus de Force Mentale mètres",
+      "cible": "Spécial",
+      "duree": "Bonus de Force Mentale Rounds",
+      "desc": "Vous déchirez le voile de la réalité pour faire surgir un Démon mineur (Sanguinaire de Khorne ou Démonette de Slaanesh). Vous opposez votre Test de Focalisation (Dhar) au Test de Calme du démon :\n• Victoire : Le démon exécute un seul ordre, pris au pied de la lettre, puis disparaît une fois cet ordre accompli. Si l’ordre n’est pas accompli à la fin de la durée du sort, le démon reste et devient hostile.\n• Échec : Le démon vous attaque immédiatement."
+    },
+    {
+      "nom": "Octogramme",
+      "type": "Domaine de la Démonologie",
+      "cn": 10,
+      "portee": "Contact",
+      "cible": "ZdE Bonus d’Intelligence mètres",
+      "duree": "Force Mentale minutes",
+      "desc": "Vous tracez au sol un octogramme marqué de symboles impies d’un diamètre maximal égal à votre Bonus d’Intelligence mètres. Une barrière infranchissable se dresse contre toute influence démoniaque : aucune créature Démoniaque ne peut y entrer ni en sortir. Les démons déjà présents dans la zone y restent prisonniers pendant toute la durée du sort."
+    },
+    {
+      "nom": "Bouillie de sang",
+      "type": "Domaine de la Grande Gueule",
+      "cn": 5,
+      "portee": "Vous",
+      "cible": "Vous",
+      "duree": "Instantané",
+      "desc": "Vous sucez le sang et la moelle d’un membre détaché pour revigorer votre organisme. Vous effectuez un Test d’Endurance Accessible (+4 DR) :\n• Réussite : Vous soignez 1 Blessure, plus 1 Blessure supplémentaire par DR obtenu.\n• Échec : Vous contractez le Flux sanglant."
+    },
+    {
+      "nom": "Brasse-bile",
+      "type": "Domaine de la Grande Gueule",
+      "cn": 6,
+      "portee": "Vous",
+      "cible": "ZdE Bonus de Force Mentale mètres",
+      "duree": "Bonus de Force Mentale Rounds",
+      "desc": "Vous avalez un mélange âcre de rate et de bile. Vous ainsi que tous les Ogres alliés situés dans la zone d’effet développez la Psychologie Haine envers une cible ou un groupe de cibles de votre choix pendant toute la durée du sort."
+    },
+    {
+      "nom": "Brise-dents",
+      "type": "Domaine de la Grande Gueule",
+      "cn": 8,
+      "portee": "Vous",
+      "cible": "ZdE Force Mentale mètres",
+      "duree": "Bonus de Force Mentale Rounds",
+      "desc": "Vous broyez un morceau de roc entre vos mâchoires et effectuez un Test d’Endurance Intermédiaire (+0 DR), perdant une dent par DR négatif. Si le sort réussit, vous ainsi que tous les Ogres alliés de la zone bénéficiez de :\n• +2 DR à tous les Tests d’Endurance et de Calme.\n• +1 Point d’Armure (PA) sur toutes les localisations."
+    },
+    {
+      "nom": "Brise-os",
+      "type": "Domaine de la Grande Gueule",
+      "cn": 5,
+      "portee": "Force Mentale mètres",
+      "cible": "1",
+      "duree": "Instantané",
+      "desc": "Vous broyez bruyamment des os en maudissant un adversaire. Il s’agit d’un Projectile magique à Dégâts +4 qui ignore les Points d’Armure (le Bonus d’Endurance s’applique normalement). Sur une Blessure Critique, ajoutez +20 au jet sur la table de Blessures Critiques correspondante."
+    },
+    {
+      "nom": "Dévore-cervelle",
+      "type": "Domaine de la Grande Gueule",
+      "cn": 5,
+      "portee": "Vous",
+      "cible": "Vous",
+      "duree": "Bonus de Force Mentale Rounds",
+      "desc": "Vous dévorez une tête entière pour exhaler une vague d’horreur cauchemardesque. Vous gagnez le Trait Peur (2). Si le défunt était proche d’une créature affectée par votre Peur, celle-ci subit un malus de −2 DR à ses Tests de Calme pour y résister."
+    },
+    {
+      "nom": "Du cœur au ventre",
+      "type": "Domaine de la Grande Gueule",
+      "cn": 6,
+      "portee": "Vous",
+      "cible": "ZdE Bonus de Force Mentale mètres",
+      "duree": "Bonus de Force Mentale Rounds",
+      "desc": "Vous consommez le gros intestin d’un Mournfang mâle pour insuffler une bravoure farouche. Vous et tous les Ogres alliés situés dans la zone d’effet ignorez totalement les États Brisé pendant toute la durée du sort."
+    },
+    {
+      "nom": "Festin des tombés",
+      "type": "Domaine de la Grande Gueule",
+      "cn": 9,
+      "portee": "Vous",
+      "cible": "Spécial",
+      "duree": "Bonus de Force Mentale Rounds",
+      "desc": "Vous baignez votre lame dans le sang d’un ennemi tombé pour éveiller une soif sanguinaire. Les créatures de votre choix dans la zone gagnent le Trait Vampirisme pendant la durée du sort en blessant un adversaire au corps à corps. Une cible peut tenter de résister volontairement par un Test d’Endurance Difficile (−2 DR).\nÀ la fin du sort, tout non-Ogre ayant blessé un adversaire au corps à corps doit réussir un Test de Calme Intermédiaire (+0 DR) sous peine de recevoir l’État Sonné. Si l’adversaire blessé était Infecté ou Malade, ce test subit un malus de −3 DR."
+    },
+    {
+      "nom": "Gloutonneur",
+      "type": "Domaine de la Grande Gueule",
+      "cn": 5,
+      "portee": "Bonus de Force Mentale mètres",
+      "cible": "1",
+      "duree": "Bonus de Force Mentale Rounds",
+      "desc": "Vous dévorez le cœur d’une bête puissante pour insuffler sa vigueur à une créature proche. La cible gagne +20 en Force (soit +2 à son Bonus de Force pour ses dégâts et ses tests de Force). Pour refuser ce don, elle doit réussir un Test de Calme Difficile (−2 DR).\nÀ la fin du sort, la cible doit consommer un repas copieux sous peine de recevoir 1 État Exténué."
+    },
+    {
+      "nom": "La Gueule",
+      "type": "Domaine de la Grande Gueule",
+      "cn": 11,
+      "portee": "Force Mentale mètres",
+      "cible": "ZdE Bonus de Force Mentale mètres",
+      "duree": "Bonus de Force Mentale Rounds",
+      "desc": "Vous faites surgir du sol une manifestation béante de la Grande Gueule aux mille crocs. Chaque occupant de la zone effectue un Test d’Esquive Intermédiaire (+0 DR) contre une attaque touchant une localisation aléatoire :\n• Réussite : La cible subit Dégâts +8, réduits de 1 par DR obtenu.\n• Échec : La cible subit Dégâts +10 et reçoit 3 États Enchevêtré. Pour se dégager, elle doit opposer sa Force à celle de la Gueule (Force 60). Tant qu’une victime y reste prise, elle subit à la fin de chacun de ses tours une nouvelle frappe à Dégâts +10.\nÀ la fin du sort, la Gueule disparaît : toute victime encore prisonnière subit une Blessure Critique à une localisation tirée au hasard."
+    },
+    {
+      "nom": "Saveur de la mort",
+      "type": "Domaine de la Grande Gueule",
+      "cn": 2,
+      "portee": "Vous",
+      "cible": "Vous",
+      "duree": "Instantané",
+      "desc": "En consommant une part de cadavre, vous apprenez de façon générale quand et comment la créature est morte (arme, poison, magie ou mort naturelle), sans révéler l’identité de l’auteur ni les caractéristiques détaillées de l’arme. Si la mort est saine (exempte de poison et de maladie), il est possible de consommer le reste du corps sans danger."
+    },
+    {
+      "nom": "Tripes de troll",
+      "type": "Domaine de la Grande Gueule",
+      "cn": 6,
+      "portee": "Bonus d’Endurance mètres",
+      "cible": "1",
+      "duree": "Bonus d’Endurance Rounds",
+      "desc": "Vous avalez de la bile de troll et conférez le Trait Régénération à la cible pour toute la durée du sort (les Blessures et Blessures Critiques causées par le feu ne peuvent être régénérées). Les Ogres n’en subissent aucun effet secondaire.\nTout non-Ogre qui récupère des Blessures par ce sort doit réussir un Test d’Endurance Accessible (+2 DR) sous peine de voir sa chair prendre une teinte verdâtre ou bleutée que les témoins assimilent à une mutation."
+    },
+    {
+      "nom": "Allons-y !",
+      "type": "Domaine de la Grande Waaagh",
+      "cn": 7,
+      "portee": "Vous",
+      "cible": "ZdE Bonus de Force Mentale mètres (Orques)",
+      "duree": "Bonus de Force Mentale Rounds",
+      "desc": "Vous poussez des clameurs agressives pour enflammer vos compagnons. Tous les Orques alliés de la zone (ou les Hobgobelins alliés si vous êtes vous-même un Hobgobelin) gagnent l’Élan pour leurs Tests de corps à corps pendant toute la durée du sort."
+    },
+    {
+      "nom": "Coup de boule",
+      "type": "Domaine de la Grande Waaagh",
+      "cn": 6,
+      "portee": "Bonus de Force Mentale mètres",
+      "cible": "1",
+      "duree": "Instantané",
+      "desc": "Vous projetez votre tête en avant, libérant une force verte maligne qui frappe toujours la tête de la cible. Il s’agit d’un Projectile magique à Dégâts +1, portés à Dégâts +6 si la cible possède le Talent Attirance aethyrique ou Seconde vue."
+    },
+    {
+      "nom": "Dur comme le roc",
+      "type": "Domaine de la Grande Waaagh",
+      "cn": 3,
+      "portee": "Bonus de Force Mentale mètres",
+      "cible": "1",
+      "duree": "Bonus de Force Mentale Rounds",
+      "desc": "Vous imprégnez la cible de Waaagh : elle devient belliqueuse et résistante, acquiert la Psychologie Haine envers tous ses ennemis, ignore les effets négatifs de ses États et maladies, et bénéficie de +2 DR à tous les Tests fondés sur l’Endurance."
+    },
+    {
+      "nom": "Éclate-cervelle",
+      "type": "Domaine de la Grande Waaagh",
+      "cn": 5,
+      "portee": "Bonus de Force Mentale mètres",
+      "cible": "1",
+      "duree": "Instantané",
+      "desc": "Vous fusillez la cible du regard pour lui asséner une décharge mentale violente. Elle tombe À Terre et reçoit l’État Sonné, plus 1 État Sonné supplémentaire par DR obtenu sur votre Test d’incantation.\nSi la cible accumule plus d’États Sonné que son Bonus d’Endurance, elle doit réussir un Test de Calme Accessible (+2 DR) sous peine de subir une Blessure Critique à la tête."
+    },
+    {
+      "nom": "Frappez-les, les gars !",
+      "type": "Domaine de la Grande Waaagh",
+      "cn": 6,
+      "portee": "Bonus de Force Mentale mètres",
+      "cible": "Spécial",
+      "duree": "Instantané",
+      "desc": "Vos cris d’encouragement emplissent vos alliés de ferveur. Pour chaque DR obtenu sur votre Test d’incantation, vous pouvez accorder l’Élan à un Orque, Gobelin ou Hobgobelin allié situé à portée (les cibles bénéficiant déjà de l’Élan restent inchangées)."
+    },
+    {
+      "nom": "La Main de Gork",
+      "type": "Domaine de la Grande Waaagh",
+      "cn": 9,
+      "portee": "Force Mentale mètres",
+      "cible": "Spécial",
+      "duree": "Bonus de Force Mentale Rounds",
+      "desc": "Vous conjurez une énorme main verte éthérée qui saisit 1d10 cibles de votre choix pour les déposer à portée, distantes d’au moins votre Bonus de Force Mentale mètres les unes des autres. À l’atterrissage, elles gagnent immédiatement l’Élan si elles engagent aussitôt le combat au corps à corps."
+    },
+    {
+      "nom": "Le Soleil mauvais",
+      "type": "Domaine de la Grande Waaagh",
+      "cn": 12,
+      "portee": "Bonus de Force Mentale mètres",
+      "cible": "ZdE Force Mentale mètres",
+      "duree": "Bonus de Force Mentale Rounds",
+      "desc": "Chargé d’une immense puissance, vous faites naître dans les cieux un noyau ardent orné de défenses et d’un rictus grimaçant. Toutes les cibles présentes dans la zone d’effet subissent 8 + DR Dégâts à la fin de chaque Round et doivent réussir un Test d’Endurance Intermédiaire (+0 DR) sous peine de recevoir 1 État Enflammé supplémentaire."
+    },
+    {
+      "nom": "Mork nous protège !",
+      "type": "Domaine de la Grande Waaagh",
+      "cn": 8,
+      "portee": "Bonus de Force Mentale mètres",
+      "cible": "Spécial",
+      "duree": "Bonus de Force Mentale Rounds",
+      "desc": "Vous implorez Mork de protéger vos alliés. Pour chaque DR obtenu sur votre Test d’incantation, un Orque, Gobelin ou Hobgobelin allié situé à portée reçoit le Trait Protection (10+). Si une cible possède déjà une Protection, celle-ci s’améliore de 1 (sans jamais dépasser 7+)."
+    },
+    {
+      "nom": "Pied de Gork",
+      "type": "Domaine de la Grande Waaagh",
+      "cn": 10,
+      "portee": "Bonus de Force Mentale mètres",
+      "cible": "ZdE Bonus de Force Mentale mètres",
+      "duree": "Instantané",
+      "desc": "Vous hurlez au ciel en agitant les mains : le pied titanesque de Gork s’abat et écrase la zone. Toutes les cibles présentes tombent À Terre et subissent 8 Dégâts ignorant les Points d’Armure (à une localisation aléatoire). Un Test d’Esquive Difficile (−1 DR) réussi permet de réduire les dégâts à 4."
+    },
+    {
+      "nom": "Poings de Gork",
+      "type": "Domaine de la Grande Waaagh",
+      "cn": 2,
+      "portee": "Vous",
+      "cible": "Vous",
+      "duree": "Bonus de Force Mentale Rounds",
+      "desc": "Vos poings noueux grossissent démesurément et durcissent comme du fer. Vous devez lâcher tout ce que vous tenez et ne pouvez attaquer qu’à mains nues avec Corps à corps (Bagarre) fixé à 55 et Arme (Poings) +9 infligeant BF + 9 Dégâts magiques."
+    },
+    {
+      "nom": "Regard de Mork",
+      "type": "Domaine de la Grande Waaagh",
+      "cn": 5,
+      "portee": "Force Mentale mètres",
+      "cible": "Spécial",
+      "duree": "Instantané",
+      "desc": "Un rayon destructeur d’énergie fulgurante jaillit de vos yeux et frappe en ligne droite sur toute la portée. Toute créature vivante située sur sa trajectoire subit un Projectile magique à Dégâts +4. Les structures d’Endurance égale ou inférieure à 65 situées sur la ligne subissent également ces dégâts."
+    },
+    {
+      "nom": "WAAAGH !",
+      "type": "Domaine de la Grande Waaagh",
+      "cn": 12,
+      "portee": "Vous",
+      "cible": "ZdE Force Mentale mètres (tous les Orques, Gobelins et assimilés, alliés ou non)",
+      "duree": "Bonus de Force Mentale Rounds",
+      "desc": "Une vague irrépressible d’énergie magique émane de vous et galvanise tous les Peaux-Vertes des alentours. Tous les Orques, Gobelins et Hobgobelins présents dans la zone d’effet (alliés ou non) gagnent l’Élan, perdent tous leurs États Brisé et bénéficient d’un bonus de +2 DR à leurs Tests de Calme et d’Endurance."
+    },
+    {
+      "nom": "Bonne Volonté",
+      "type": "Domaine de la Magie naturelle",
+      "cn": 0,
+      "portee": "Vous",
+      "cible": "ZdE Bonus de Sociabilité mètres",
+      "duree": "Bonus de Force Mentale minutes",
+      "desc": "Vous installez une atmosphère de bienveillance et de concorde. Tous les Tests de Sociabilité effectués dans la zone d’effet gagnent +1 DR. De plus, les effets d’Animosité et de Haine sont totalement neutralisés dans la zone pendant toute la durée du sort."
+    },
+    {
+      "nom": "Borne sinistre",
+      "type": "Domaine de la Magie naturelle",
+      "cn": 9,
+      "portee": "Spécial",
+      "cible": "Spécial",
+      "duree": "1 mois",
+      "desc": "Vous gravez et plantez en terre un pieu de bois qui repousse pendant un mois un type de créature choisi lors de l’apprentissage de ce sort (le sort peut être appris plusieurs fois, pour un type distinct à chaque fois).\nToute créature du type choisi qui s’approche à moins de 100 mètres de la borne doit réussir un Test de Calme Intermédiaire (+0 DR) sous peine de recevoir l’État Brisé. Lorsqu’elle se libère de cet État Brisé, la créature effectue un Test d’Intuition Intermédiaire (+0 DR) : en cas de réussite, elle comprend que cette panique était d’origine magique."
+    },
+    {
+      "nom": "Charme protecteur",
+      "type": "Domaine de la Magie naturelle",
+      "cn": 0,
+      "portee": "Contact",
+      "cible": "Spécial",
+      "duree": "Bonus de Force Mentale jours",
+      "desc": "Vous enchantez un bijou ou une babiole d’un voile protecteur. Tant que la cible porte ce charme sur elle, elle bénéficie de +2 DR à tous ses Tests pour résister aux effets magiques et à la Corruption."
+    },
+    {
+      "nom": "Chevaucher l’Obscurité",
+      "type": "Domaine de la Magie naturelle",
+      "cn": 0,
+      "portee": "Vous",
+      "cible": "Vous",
+      "duree": "Bonus de Force Mentale minutes",
+      "desc": "Votre esprit quitte votre corps charnel et s’aventure dans la Haie. Pendant ce temps, votre corps physique reste immobile et insensible. Votre esprit devient invisible, silencieux, n’a aucune prise sur le monde matériel et acquiert le Trait Éthéré. Vous voyez et touchez les esprits, les démons et les créatures Éthérées (même invisibles), et eux-mêmes peuvent vous voir et interagir avec vous.\nTout dégât magique subi met immédiatement fin au sort. À l’échéance, votre esprit réintègre votre corps ; si votre corps est tué pendant ce voyage, votre esprit est condamné à errer pour l’éternité."
+    },
+    {
+      "nom": "Dague de l’Art",
+      "type": "Domaine de la Magie naturelle",
+      "cn": 4,
+      "portee": "Vous",
+      "cible": "Vous",
+      "duree": "Bonus de Force Mentale Rounds",
+      "desc": "Vous métamorphosez une brindille de moins de 20 centimètres en une dague Magique infligeant BF + 2 Dégâts. Contre une cible possédant le Trait Éthéré ou le Trait Corruption (quel qu’en soit le degré), elle inflige BF + 8 Dégâts.\nVous pouvez maintenir le sort au-delà de sa durée initiale en réussissant un Test de Focalisation Intermédiaire (+0 DR) à chaque Round supplémentaire."
+    },
+    {
+      "nom": "Joie de Halãtha",
+      "type": "Domaine de la Magie naturelle",
+      "cn": 0,
+      "portee": "Contact",
+      "cible": "1",
+      "duree": "Bonus de Sociabilité heures",
+      "desc": "Vous accordez la bénédiction d’une divinité de la fertilité. Pendant toute la durée du sort, la cible conçoit un enfant dès lors qu’une union fertile est biologiquement possible. Le sort prend fin dès la première conception."
+    },
+    {
+      "nom": "L’Expulsion",
+      "type": "Domaine de la Magie naturelle",
+      "cn": 8,
+      "portee": "Bonus de Force Mentale mètres",
+      "cible": "1",
+      "duree": "1d10 ans",
+      "desc": "Vous ordonnez le bannissement d’une créature Éthérée ou Démoniaque. La cible doit réussir un Test de Force Mentale Intermédiaire (+0 DR) sous peine de perdre un nombre de Blessures égal à votre Bonus de Force Mentale (ignorant l’Armure et le Bonus d’Endurance). Si cette perte réduit la cible à 0 Blessure ou moins, elle est bannie du monde matériel pendant 1d10 ans."
+    },
+    {
+      "nom": "Marée d’argent",
+      "type": "Domaine de la Magie naturelle",
+      "cn": 4,
+      "portee": "Vous",
+      "cible": "Vous",
+      "duree": "1d10 heures",
+      "desc": "Vous tissez un charme de prospérité qui attire les sous égarés. Au fil des 1d10 heures que dure le sort, vos pas vous mènent à découvrir de petites pièces perdues, vous rapportant au total 1d10 sous de cuivre à l’échéance."
+    },
+    {
+      "nom": "Nepenthés",
+      "type": "Domaine de la Magie naturelle",
+      "cn": 0,
+      "portee": "Contact",
+      "cible": "Spécial",
+      "duree": "Bonus de Force Mentale heures",
+      "desc": "Vous préparez un philtre argenté versé dans une coupe. Quiconque le boit pendant la durée du sort peut choisir d’oublier définitivement de sa mémoire un individu de son choix."
+    },
+    {
+      "nom": "Œil du berger",
+      "type": "Domaine de la Magie naturelle",
+      "cn": 0,
+      "portee": "Spécial",
+      "cible": "Spécial",
+      "duree": "Instantané",
+      "desc": "En plongeant un fragment de matière organique d’une créature dans un récipient d’eau, vous scrutez les reflets pendant une durée de 10 moins votre Bonus d’Initiative minutes. Vous apprenez alors le lieu exact où elle se trouve, à moins qu’elle ne soit protégée contre la détection ou hors du monde."
+    },
+    {
+      "nom": "Panacée",
+      "type": "Domaine de la Magie naturelle",
+      "cn": 0,
+      "portee": "Contact",
+      "cible": "Spécial",
+      "duree": "Bonus de Dextérité heures",
+      "desc": "Vous préparez un breuvage curatif. Quiconque boit cette potion pendant la durée du sort récupère un nombre de Blessures égal à votre Bonus de Dextérité et guérit d’une maladie de votre choix.\nSurpuissance :\n• Chaque +2 DR : Guérit 1 maladie supplémentaire."
+    },
+    {
+      "nom": "Pas imperceptible",
+      "type": "Domaine de la Magie naturelle",
+      "cn": 7,
+      "portee": "Vous",
+      "cible": "Vous",
+      "duree": "Bonus de Force Mentale minutes",
+      "desc": "Vous voilez totalement votre nature magique aux yeux de ceux qui ressentent les Vents. Vous devenez invisible aux Talents Seconde vue et Sens de la magie, et gagnez +2 DR à vos Tests de Discrétion face aux démons, esprits et créatures Éthérées.\nTant que le sort est actif, vous ne pouvez ni lancer, ni canaliser (Focalisation), ni dissiper la magie. Vous pouvez dissiper vous-même ce sort à votre Tour."
+    },
+    {
+      "nom": "Philtre d’amour",
+      "type": "Domaine de la Magie naturelle",
+      "cn": 10,
+      "portee": "Contact",
+      "cible": "Spécial",
+      "duree": "Jusqu’à minuit",
+      "desc": "Vous enchantez du miel dans une coupe pour distiller un amour irrépressible. Quiconque boit ce philtre s’éprend passionnément, jusqu’à minuit, de la première personne rencontrée qu’il est susceptible de trouver attirante."
+    },
+    {
+      "nom": "Protection contre le wyrd",
+      "type": "Domaine de la Magie naturelle",
+      "cn": 4,
+      "portee": "Contact",
+      "cible": "1",
+      "duree": "Bonus de Force Mentale heures",
+      "desc": "Vous opposez votre Test de Force Mentale à celui de la cible. Si vous remportez l’opposition, la cible subit un malus de −2 DR à tous ses Tests de Langue (Magick) et de Focalisation destinés à lancer ou canaliser des sorts des Domaines de la Sorcellerie, de la Nécromancie, de la Démonologie ou du Chaos."
+    },
+    {
+      "nom": "Revigorer",
+      "type": "Domaine de la Magie naturelle",
+      "cn": 2,
+      "portee": "Contact",
+      "cible": "1",
+      "duree": "Bonus de Force Mentale Rounds",
+      "desc": "Vous touchez la cible pour dissiper son épuisement. Le sort retire définitivement 1 État Exténué de la cible."
+    },
+    {
+      "nom": "Sachet de protection",
+      "type": "Domaine de la Magie naturelle",
+      "cn": 5,
+      "portee": "Contact",
+      "cible": "Spécial",
+      "duree": "1 semaine + 1 semaine par DR",
+      "desc": "Vous confectionnez un sachet d’herbes protectrices à porter autour du cou. Tant qu’il est porté, son possesseur bénéficie d’un bonus de +1 DR à ses Tests de Calme contre les effets surnaturels (y compris la Peur et la Terreur causées par les Morts-vivants et les démons) ainsi que de +1 DR à ses Tests de Résistance contre les maladies et les poisons. Ce charme dure 1 semaine, plus 1 semaine supplémentaire par DR obtenu sur votre Test d’incantation."
+    },
+    {
+      "nom": "Séparer les branches",
+      "type": "Domaine de la Magie naturelle",
+      "cn": 0,
+      "portee": "Vous",
+      "cible": "Vous",
+      "duree": "Initiative minutes",
+      "desc": "Vos pupilles se dilatent de façon surnaturelle, ouvrant votre regard sur le royaume des esprits. Pendant toute la durée du sort, vous percevez distinctement toutes les créatures invisibles ainsi que les entités éthérées."
+    },
+    {
+      "nom": "Mauvaise Volonté",
+      "type": "Domaine de la Magie naturelle",
+      "cn": 0,
+      "portee": "Vous",
+      "cible": "ZdE Bonus de Sociabilité mètres",
+      "duree": "Bonus de Force Mentale Rounds",
+      "desc": "Vous installez une atmosphère de méfiance, d’agressivité et de haine : tous les Tests de Sociabilité dans la zone subissent −1 DR et tout Préjugé devient Haine. Vous pouvez vous exclure de l’effet. Une bagarre est probable et des esprits malveillants alentour peuvent être attirés."
+    },
+    {
+      "nom": "Rebouteux",
+      "type": "Domaine de la Magie naturelle",
+      "cn": 0,
+      "portee": "Contact",
+      "cible": "1",
+      "duree": "Instantané",
+      "desc": "En remettant l’os en place, vous raccourcissez de 1d10 jours la guérison d’un Os brisé (WFRP p. 179), plus 1d10 jours par +DR de surpuissance, jusqu’à un minimum d’un jour. Un même os n’en profite qu’une fois, et le soin doit avoir lieu dans la semaine suivant la blessure."
+    },
+    {
+      "nom": "Table rase",
+      "type": "Domaine de la Magie naturelle",
+      "cn": 0,
+      "portee": "Contact",
+      "cible": "1",
+      "duree": "Instantané",
+      "desc": "La cible doit être immergée dans de l’eau courante ou aspergée d’eau de source. Le sort se résout comme une Dissipation (WFRP p. 237) obtenant en un seul Round tous les DR requis. Il ne retire pas les effets d’un objet porté ou possédé, ni les États négatifs d’origine magique mais non magiques en eux-mêmes (Enflammé, par exemple). Pour une malédiction puissante, il révèle les épreuves nécessaires pour la lever."
+    },
+    {
+      "nom": "Fertilisation",
+      "type": "Domaine de la Magie naturelle",
+      "cn": 0,
+      "portee": "Contact",
+      "cible": "1",
+      "duree": "Instantané",
+      "desc": "Vous garantissez à un champ une récolte au moins moyenne la saison suivante, quels que soient le temps, les nuisibles ou la terre. Le paiement traditionnel est un vingtième du rendement."
+    },
+    {
+      "nom": "Quête de l’attache",
+      "type": "Domaine de la Magie naturelle",
+      "cn": 0,
+      "portee": "Contact",
+      "cible": "1",
+      "duree": "Bonus de Force Mentale heures",
+      "desc": "Un instrument de radiesthésie (baguettes, pendule) est attuné à l’essence d’un esprit que vous pouvez nommer. Quiconque l’utilise suit la trace de ce qui attache l’esprit au monde (son fetter) par un Test de Navigation étendu à −1 DR, une heure par Test, entre 5 et 15 DR cumulés selon l’éloignement et la dissimulation. Un fantôme qui défend son attache reçoit le Trait Regenerate (décision du MJ)."
+    },
+    {
+      "nom": "Fléau des esprits",
+      "type": "Domaine de la Magie naturelle",
+      "cn": 0,
+      "portee": "Contact",
+      "cible": "1",
+      "duree": "Bonus de Force Mentale heures",
+      "desc": "Une huile aux herbes devient repoussante pour les esprits : sur l’entrée d’un logis, tout esprit doit réussir un Test de Force Mentale à −2 DR pour entrer. Sur une arme, elle compte comme magique contre les esprits, fantômes et morts-vivants qui ne souffrent que de cela ; si l’arme était déjà magique ou la cible vulnérable, elle gagne la Qualité Damaging. Le sort prend fin si l’arme blesse une créature vivante."
+    },
+    {
+      "nom": "Feu de bivouac",
+      "type": "Domaine de la Magie naturelle",
+      "cn": 0,
+      "portee": "Contact",
+      "cible": "1",
+      "duree": "Bonus de Force Mentale heures",
+      "desc": "Vous allumez, avec du petit bois, un feu que les moyens normaux ne peuvent éteindre tant qu’il a du combustible. Il donne +2 DR aux Tests d’Endurance contre le froid ; la nourriture cuite dessus ne brûle jamais et même un aliment rance ou empoisonné devient sain, sans devenir appétissant."
+    },
+    {
+      "nom": "Onirion",
+      "type": "Domaine de la Magie naturelle",
+      "cn": 0,
+      "portee": "Contact",
+      "cible": "1",
+      "duree": "Bonus de Force Mentale minutes",
+      "desc": "Une poudre d’herbes et de fiente de chouette, jetée dans une boisson, influence le prochain sommeil de qui la boit avant la fin du sort : rêves agréables, cauchemar ou message précis. Chaque +DR permet de traiter une boisson de plus. Un cauchemar peut valoir 1 État Exténué le lendemain ; un seul rêve est infligé, au premier sommeil suivant."
+    },
+    {
+      "nom": "Cœur vaillant",
+      "type": "Domaine de la Magie naturelle",
+      "cn": 0,
+      "portee": "Contact",
+      "cible": "1",
+      "duree": "Bonus de Force Mentale heures",
+      "desc": "Lancé sur une bouteille d’alcool fort (10 gorgées au plus) : chaque buveur réussit automatiquement le premier Test de Peur qu’il doit faire pendant la durée. Une fois l’effet utilisé, il ne peut plus en profiter avant l’aube suivante."
+    },
+    {
+      "nom": "Bouillon de veille",
+      "type": "Domaine de la Magie naturelle",
+      "cn": 0,
+      "portee": "Contact",
+      "cible": "1",
+      "duree": "Bonus de Force Mentale heures",
+      "desc": "Un bol de bouillon chaud, bu aussitôt en entier, chasse le sommeil : le buveur ignore tous les États Exténué dus à l’effort ou à l’exposition (pas ceux d’origine magique) pendant la durée. À la fin du sort, ils reviennent et restent jusqu’à un vrai repos."
+    },
+    {
+      "nom": "Bijou de malheur",
+      "type": "Domaine de la Magie naturelle",
+      "cn": 0,
+      "portee": "Contact",
+      "cible": "1 bijou",
+      "duree": "Bonus de Force Mentale jours",
+      "desc": "Un bijou imprégné de malveillance porte malheur à qui le porte de plein gré : −1 DR aux Tests de Jeu, −1 DR aux Tests pour résister à toute magie nuisible, et +20 aux jets de gravité de tous ses Coups Critiques. La Seconde Vue ne révèle rien sauf quand l’effet joue ; Détecter un artefact le repère."
+    },
+    {
+      "nom": "Pacte des dieux",
+      "type": "Domaine de la Magie naturelle",
+      "cn": 0,
+      "portee": "Vous",
+      "cible": "Vous",
+      "duree": "Instantané",
+      "desc": "Vous invoquez, en un lieu de résonance adéquat, un esprit de la Haie lié par d’anciens pactes, en lui désignant la tâche voulue. S’il accepte, il l’accomplit mais exige une contrepartie (chanson, libation, ou bien plus pour une grande tâche) fixée par le MJ. Le livre détaille Morock the Bonetaker, Brück Who Babbles et The Shrike of Unterdell (p. 124), sans profil de jeu."
+    },
+    {
+      "nom": "Crâne hurlant",
+      "type": "Domaine de la Nécromancie",
+      "cn": 8,
+      "portee": "Force Mentale mètres",
+      "cible": "Spécial",
+      "duree": "Instantané",
+      "desc": "Vous projetez un crâne noir cerclé de flammes verdâtres qui file en ligne droite sur toute la portée, à travers les obstacles et en suivant le relief. Il s’agit d’un Projectile magique à Dégâts +5 qui épargne totalement les Morts-vivants. Toute créature vivante qui perd au moins 1 Blessure suite à ce tir doit réussir un Test de Calme Intermédiaire (+0 DR) sous peine de recevoir l’État Brisé."
+    },
+    {
+      "nom": "L’appel de Vanhel",
+      "type": "Domaine de la Nécromancie",
+      "cn": 6,
+      "portee": "Force Mentale mètres",
+      "cible": "Spécial",
+      "duree": "Instantané",
+      "desc": "Vous inondez vos serviteurs Morts-vivants de torrents de Dhar. Chaque créature Morte-vivante ciblée à portée gagne immédiatement un Mouvement ou une Action gratuite."
+    },
+    {
+      "nom": "Réanimation",
+      "type": "Domaine de la Nécromancie",
+      "cn": 8,
+      "portee": "Force Mentale mètres",
+      "cible": "ZdE Bonus de Force Mentale mètres",
+      "duree": "Jusqu’au lever du soleil",
+      "desc": "Vous infusez du Dhar visqueux dans les cadavres de la zone. Un nombre de corps égal à votre Bonus de Force Mentale plus vos DR d’incantation se relèvent immédiatement sous forme de Zombies ou de Squelettes, À Terre, sous votre contrôle absolu jusqu’au lever du soleil.\nSurpuissance :\n• Chaque +2 DR : Relève 1 cadavre supplémentaire."
+    },
+    {
+      "nom": "Relever les morts",
+      "type": "Domaine de la Nécromancie",
+      "cn": 7,
+      "portee": "Force Mentale mètres",
+      "cible": "ZdE Bonus de Force Mentale mètres",
+      "duree": "Jusqu’au lever du soleil",
+      "desc": "Vous déversez un flot de Dhar sur le sol pour éveiller les défunts. À la fin du Round, 1 + DR Squelettes surgissent de terre, À Terre. Ils obéissent à vos ordres simples jusqu’au lever du soleil.\nSurpuissance :\n• Chaque +2 DR : Anime 1 Squelette supplémentaire."
+    },
+    {
+      "nom": "Chapardeur",
+      "type": "Domaine de la Petite Waaagh",
+      "cn": 3,
+      "portee": "Force Mentale mètres",
+      "cible": "1",
+      "duree": "Instantané",
+      "desc": "Vous faites surgir deux mains vertes spectrales qui tentent de faire les poches d’une cible à portée avec une Compétence d’Escamotage fixée à 55. La cible peut remarquer les mains et son butin si elle réussit un Test de Perception Intermédiaire (+0 DR)."
+    },
+    {
+      "nom": "Coups en traître",
+      "type": "Domaine de la Petite Waaagh",
+      "cn": 8,
+      "portee": "Vous",
+      "cible": "ZdE Bonus de Force Mentale mètres (Orques et Gobelins)",
+      "duree": "Bonus de Force Mentale Rounds",
+      "desc": "Vous enchantez les attaques de vos compagnons d’une malice perfide pour exploiter les failles de l’adversaire. Tous les Orques et Gobelins alliés situés dans la zone d’effet voient leurs coups gagner les Qualités Empaleuse et Perforante pendant toute la durée du sort."
+    },
+    {
+      "nom": "Démangeaison",
+      "type": "Domaine de la Petite Waaagh",
+      "cn": 4,
+      "portee": "Bonus de Force Mentale mètres",
+      "cible": "1",
+      "duree": "Bonus de Force Mentale Rounds",
+      "desc": "En vous grattant frénétiquement et en vociférant des jurons d’hygiène douteuse, vous accablez votre adversaire de vermine fongique. La cible subit un malus de −1 DR à tous ses Tests, porté à −2 DR si elle porte une armure de métal."
+    },
+    {
+      "nom": "Don du Dieu-Araignée",
+      "type": "Domaine de la Petite Waaagh",
+      "cn": 3,
+      "portee": "Vous",
+      "cible": "ZdE Bonus de Force Mentale mètres (Gobelins des forêts)",
+      "duree": "Bonus de Force Mentale Rounds",
+      "desc": "Vous sifflez une mélopée stridente en hommage au Festin d’au-delà. Tous les Gobelins des forêts alliés situés dans la zone d’effet gagnent le Trait Venin (Intermédiaire). Si une cible possède déjà le Trait Venin, sa virulence passe à la difficulté Difficile (−1 DR)."
+    },
+    {
+      "nom": "Du calme !",
+      "type": "Domaine de la Petite Waaagh",
+      "cn": 2,
+      "portee": "Force Mentale mètres",
+      "cible": "1 (maximum)",
+      "duree": "Bonus de Force Mentale minutes",
+      "desc": "Vous adressez un grognement autoritaire à une bête à portée. Une créature ciblée parmi les Squigs, Loups géants, Araignées (de toute taille) ou Snotlings se soumet aussitôt et suit fidèlement vos ordres avec la docilité d’un animal dressé pendant toute la durée du sort."
+    },
+    {
+      "nom": "Gork va arranger ça",
+      "type": "Domaine de la Petite Waaagh",
+      "cn": 5,
+      "portee": "Force Mentale mètres",
+      "cible": "1",
+      "duree": "Bonus de Force Mentale Rounds",
+      "desc": "Vous pointez un doigt menaçant vers un ennemi en appelant le courroux de Gork. La cible reçoit 1 État Exténué qui persiste pendant toute la durée du sort."
+    },
+    {
+      "nom": "La Grande Rancune verte",
+      "type": "Domaine de la Petite Waaagh",
+      "cn": 20,
+      "portee": "Bonus de Force Mentale mètres",
+      "cible": "ZdE Bonus de Force Mentale mètres",
+      "duree": "Bonus de Force Mentale Rounds",
+      "desc": "Vous canalisez la haine et les rancœurs accumulées des Gobelins en une malédiction fielleuse. Pendant toute la durée du sort, toute attaque réussie portée par un Gobelin allié contre un ennemi situé dans la zone d’effet compte automatiquement comme un Coup Critique."
+    },
+    {
+      "nom": "Malédiction de la Mauvaise Lune",
+      "type": "Domaine de la Petite Waaagh",
+      "cn": 9,
+      "portee": "Bonus de Force Mentale mètres",
+      "cible": "ZdE Bonus de Force Mentale mètres",
+      "duree": "Bonus de Force Mentale Rounds",
+      "desc": "Vous hurlez au ciel et invoquez une lune blafarde au rictus gobelinoïde grimaçant. Tous les ennemis présents dans la zone d’effet reçoivent 1 État Exténué et sont frappés d’une lourde infortune, ne pouvant plus dépenser de Points de Chance pendant toute la durée du sort."
+    },
+    {
+      "nom": "Mork te veut !",
+      "type": "Domaine de la Petite Waaagh",
+      "cn": 9,
+      "portee": "Bonus de Force Mentale mètres",
+      "cible": "1",
+      "duree": "Instantané",
+      "desc": "Vous pincez les doigts d’un geste narquois : une gigantesque main verte descend du ciel pour empoigner la cible. Celle-ci doit réussir un Test opposé de Force face à la poigne de la main (dotée d’une Force de 80).\nEn cas d’échec, elle subit 10 Dégâts à la localisation Corps, puis est hissée et lâchée dans le vide, chutant de 2d10 mètres. Si elle remporte l’opposition, elle se dégage sans subir le moindre effet."
+    },
+    {
+      "nom": "Mots malins",
+      "type": "Domaine de la Petite Waaagh",
+      "cn": 0,
+      "portee": "Force Mentale mètres",
+      "cible": "1",
+      "duree": "Bonus de Force Mentale minutes",
+      "desc": "Vous invoquez la ruse de Mork pour travestir vos borborygmes. Votre auditeur entend un discours parfaitement civilisé et fluide, comme si vous parliez couramment sa propre langue maternelle. Ce sort facilite uniquement la compréhension mutuelle, sans octroyer de bonus social ni d’ascendant psychologique."
+    },
+    {
+      "nom": "Regard vengeur",
+      "type": "Domaine de la Petite Waaagh",
+      "cn": 7,
+      "portee": "Force Mentale mètres",
+      "cible": "ZdE Bonus de Force Mentale mètres",
+      "duree": "Instantané",
+      "desc": "Vous projetez de vos yeux des éclairs verts crépitants de rancune pure qui foudroient la zone ciblée. Il s’agit d’un Projectile magique à Dégâts +4 affectant tous les occupants de la zone. Quiconque perd au moins 1 Blessure suite à cette frappe doit réussir un Test de Calme Intermédiaire (+0 DR) sous peine de recevoir l’État Sonné."
+    },
+    {
+      "nom": "Voile de la nuit",
+      "type": "Domaine de la Petite Waaagh",
+      "cn": 5,
+      "portee": "Bonus de Force mètres",
+      "cible": "ZdE Bonus de Force Mentale mètres",
+      "duree": "Bonus de Force Mentale Rounds",
+      "desc": "Vous lancez un champignon noir vénéneux qui éclate en un épais nuage de ténèbres impénétrables. Quiconque s’y trouve plongé reçoit l’État Aveuglé (à moins de posséder Vision nocturne ou Vision dans le noir). Toute créature qui tente de s’y déplacer doit réussir un Test de Perception Intermédiaire (+0 DR) sous peine de trébucher et de tomber immédiatement À Terre."
+    },
+    {
+      "nom": "Bonne santé",
+      "type": "Domaine de la Sorcellerie",
+      "cn": 4,
+      "portee": "Contact",
+      "cible": "1",
+      "duree": "Instantané",
+      "desc": "Vos mains s’illuminent d’une clarté jaune apaisante. La cible récupère un nombre de Blessures égal à votre Bonus de Force Mentale et perd 1 État Exténué ainsi que 1 État Sonné.\nSurpuissance :\n• +3 DR : La portée devient Bonus de Force Mentale mètres."
+    },
+    {
+      "nom": "Dégradation",
+      "type": "Domaine de la Sorcellerie",
+      "cn": 14,
+      "portee": "Bonus de Force Mentale mètres",
+      "cible": "Spécial",
+      "duree": "Instantané",
+      "desc": "Vous frappez de flétrissure et de désolation une taverne, un puits, un champ ou un animal domestique. Les vivres rancissent et pourrissent, l’eau devient saumâtre et imbuvable, les cultures se gâtent sur pied, ou l’animal devient totalement stérile et improductif. Si vous ciblez un animal, il dépérit et meurt dans un délai de 24 moins vos DR d’incantation en jours."
+    },
+    {
+      "nom": "Glamour",
+      "type": "Domaine de la Sorcellerie",
+      "cn": 4,
+      "portee": "Contact",
+      "cible": "1 adulte",
+      "duree": "Bonus de Force Mentale heures",
+      "desc": "Vous altérez magiquement les traits de la cible afin qu’elle paraisse avoir l’âge que vous désirez, dans les limites naturelles de l’âge adulte pour son espèce. Sa condition physique et ses caractéristiques restent inchangées."
+    },
+    {
+      "nom": "Horreur hantante",
+      "type": "Domaine de la Sorcellerie",
+      "cn": 8,
+      "portee": "Contact",
+      "cible": "Spécial",
+      "duree": "Force Mentale jours",
+      "desc": "Vous maudissez un lieu clos ou une clairière en le saturant de visions cauchemardesques éveillées. Toute créature qui y pénètre (à l’exception des sorcières et de leurs familiers) reçoit immédiatement 1 État Exténué, puis doit tenter un Test de Calme Intermédiaire (+0 DR) : en cas d’échec, elle reçoit 1 État Exténué supplémentaire ainsi que l’État Brisé. Ces États persistent tant que la victime ne quitte pas les lieux."
+    },
+    {
+      "nom": "Malédiction de douleur paralysante",
+      "type": "Domaine de la Sorcellerie",
+      "cn": 10,
+      "portee": "Force Mentale mètres",
+      "cible": "1",
+      "duree": "Bonus de Force Mentale Rounds",
+      "desc": "Vous projetez des affres de souffrance magique sur une localisation précise de votre cible :\n• Corps : La cible reçoit +1 État Exténué et doit réussir un Test d’Endurance Difficile (−2 DR) sous peine de tomber À Terre.\n• Tête : La cible reçoit +1 État Sonné et doit réussir un Test d’Endurance Accessible (+2 DR) sous peine de recevoir 1 État Sonné supplémentaire par DR négatif.\n• Membre : Le membre ciblé devient complètement inerte et inutilisable, comme s’il avait été amputé.\nLes États Exténué et Sonné infligés par ce sort durent pour toute sa durée. Vous pouvez consacrer une Action et réussir un Test de Focalisation Accessible (+2 DR) pour frapper une nouvelle localisation encore indemne."
+    },
+    {
+      "nom": "Malédiction de malchance",
+      "type": "Domaine de la Sorcellerie",
+      "cn": 8,
+      "portee": "Force Mentale mètres",
+      "cible": "1",
+      "duree": "Bonus de Force Mentale minutes",
+      "desc": "Vous saturez la cible de présages néfastes : elle subit −1 DR à tous ses Tests et ne peut dépenser aucun Point de Chance. Si elle est dépourvue de Points de Chance (ou dans l’incapacité d’en utiliser), elle doit relancer systématiquement tous ses résultats de dés 01-05.\nSi vous détenez un objet personnel ou une mèche de cheveux de la cible, la portée passe à Bonus de Force Mentale miles sans nécessiter de ligne de vue, et la durée est portée à Bonus de Force Mentale jours."
+    },
+    {
+      "nom": "Mauvais œil",
+      "type": "Domaine de la Sorcellerie",
+      "cn": 6,
+      "portee": "10 mètres maximum",
+      "cible": "1 maximum",
+      "duree": "Instantané",
+      "desc": "Vous ancrez votre regard glacial dans celui de la cible et engagez un Test opposé d’Intimidation ou de Calme, auquel vous ajoutez les DR obtenus lors de votre Test d’incantation.\nSi vous l’emportez, la cible subit votre Trait Peur (1) pour toute la rencontre et reçoit 1 État Exténué, plus 1 État Exténué supplémentaire par tranche de +3 DR d’écart. Si votre écart atteint +6 DR ou plus, elle reçoit également l’État Brisé."
+    },
+    {
+      "nom": "Menace rampante",
+      "type": "Domaine de la Sorcellerie",
+      "cn": 6,
+      "portee": "Force Mentale mètres",
+      "cible": "1",
+      "duree": "Bonus de Force Mentale Rounds",
+      "desc": "Vous faites sourdre de terre un essaim de bêtes grouillantes (rats géants, araignées géantes ou vermines similaires) doté du Trait Nuée, qui vient immédiatement Engager la cible au corps à corps. Vous pouvez consacrer une Action et réussir un Test de Charme animal Intermédiaire (+0 DR) pour réorienter un ou plusieurs essaims vers une nouvelle cible. À la fin du sort, les créatures restantes s’évanouissent dans l’ombre."
+    },
+    {
+      "nom": "Bannissement de Böl",
+      "type": "Domaine de la Sorcellerie",
+      "cn": 8,
+      "portee": "Contact",
+      "cible": "1",
+      "duree": "Bonus de Force Mentale minutes",
+      "desc": "La cible, une entité Daemonic ou Undead, perd tout intérêt pour vous si sa Force Mentale est inférieure à la vôtre ; elle se tourne vers la cible qu’elle aurait attaquée en votre absence. Sinon, Test de Calme opposé : vous devez le gagner. Quand sa nouvelle cible est morte, elle revient vers vous ; relancez le sort pour la détourner. Avec un souvenir d’une personne (mèche de cheveux, fiole de sang), vous désignez la cible."
+    },
+    {
+      "nom": "Pierre brise-os",
+      "type": "Domaine de la Sorcellerie",
+      "cn": 6,
+      "portee": "Bonus de Force Mentale mètres",
+      "cible": "1",
+      "duree": "Bonus de Force Mentale Rounds",
+      "desc": "Une goutte de votre sang sur une pierre de ruine la fait briller de rouge. Elle se lance comme un Caillou ou sert d’arme improvisée ; si elle inflige au moins 1 Blessure, la cible réussit un Test d’Endurance à −1 DR ou subit un Os brisé (Mineur) à cette localisation (WFRP p. 179), sans Coup Critique. L’effet cesse après un os brisé ou à la fin du sort."
+    },
+    {
+      "nom": "Coagulation",
+      "type": "Domaine de la Sorcellerie",
+      "cn": 4,
+      "portee": "Contact",
+      "cible": "1",
+      "duree": "Bonus de Force Mentale minutes",
+      "desc": "Vous ralentissez le sang de la victime : elle perd 1 + DR États Hémorragique (ce sort ne peut pas en infliger). Pour chaque État retiré, vous pouvez infliger 1 État Exténué ; dans ce cas, la cible fait un Test d’Endurance Intermédiaire (+0 DR) ou gagne 1 État Inconscient."
+    },
+    {
+      "nom": "Malédiction de la langue perfide",
+      "type": "Domaine de la Sorcellerie",
+      "cn": 6,
+      "portee": "Force Mentale mètres",
+      "cible": "1",
+      "duree": "Instantané",
+      "desc": "Avec une langue séchée de cervidé, vous volez les prochains mots de la cible : elle fait un Test de Calme à −2 DR et, en cas d’échec, vous choisissez ce qu’elle dira — une phrase, avec sa voix et son ton. Vous ne pouvez pas la forcer à parler, ni la faire croire ou se dédire ; elle sait ce qu’elle a dit après coup."
+    },
+    {
+      "nom": "Voleur de destin",
+      "type": "Domaine de la Sorcellerie",
+      "cn": 9,
+      "portee": "Bonus de Force Mentale mètres",
+      "cible": "1",
+      "duree": "Bonus de Force Mentale jours",
+      "desc": "La cible fait un Test d’Endurance à −2 DR. Réussite : elle perd 1 Point de Chance, sans autre effet. Échec : elle perd 1 Point de Chance et ne peut en regagner aucun pendant la durée."
+    },
+    {
+      "nom": "Pierre d’aimant",
+      "type": "Domaine de la Sorcellerie",
+      "cn": 6,
+      "portee": "Contact",
+      "cible": "Spécial",
+      "duree": "Bonus de Force Mentale jours",
+      "desc": "Vous trempez une pierre d’aimant (ou un clou rouillé, un fer à cheval tordu) dans du sang frais de la victime — moins d’un jour, même celui laissé sur une lame qui a infligé 1 Blessure. La pierre, cible du sort (Résistance (Magie) n’a donc aucun effet), désigne la direction de la victime tant qu’elle vit, sans indiquer la distance."
+    },
+    {
+      "nom": "Abîme miroir",
+      "type": "Domaine de la Sorcellerie",
+      "cn": 16,
+      "portee": "Contact",
+      "cible": "1",
+      "duree": "Bonus de Force Mentale Rounds",
+      "desc": "Une surface réfléchissante (miroir, eau calme, métal poli) d’au plus Bonus de Force Mentale mètres devient un passage vers un vide silencieux. Qui le franchit est piégé : chaque jour, Test d’Endurance Intermédiaire (+0 DR) ou disparition définitive. Un piégé vivant peut tenter un Test de Calme Intermédiaire (+0 DR) pour apparaître dans un reflet proche. Un second lancement libère les prisonniers ; dissiper le sort ne fait que fermer un portail ouvert."
+    },
+    {
+      "nom": "Malédiction du paria",
+      "type": "Domaine de la Sorcellerie",
+      "cn": 6,
+      "portee": "Bonus de Force Mentale mètres",
+      "cible": "1",
+      "duree": "Bonus de Force Mentale jours",
+      "desc": "La cible fait un Test de Force Mentale Intermédiaire (+0 DR) ; en cas d’échec, tous ceux qui la croisent, même ses proches (qui peuvent l’ignorer s’ils soupçonnent la sorcellerie), éprouvent malaise et suspicion : −2 DR aux Tests de Sociabilité pour interagir avec elle. L’essence de Dhar restante est la même que celle de la sorcière et se remarque à la Seconde Vue."
+    },
+    {
+      "nom": "Lien du pacte",
+      "type": "Domaine de la Sorcellerie",
+      "cn": 5,
+      "portee": "Vous",
+      "cible": "Vous",
+      "duree": "Jusqu'à la mort ou l'accomplissement",
+      "desc": "Vous prononcez les termes d’un accord en vous entaillant la main avec une lame préparée ; une autre créature consentante entaille la sienne et vous saisit la main. Chaque sujet doit respecter la lettre des termes (le MJ tranche) ; avant l’infraction, un seul avertissement douloureux. Si le pacte est rompu : fragilité jusqu’à réparation — toute perte de Blessures donne 1 État Hémorragique, tout Exténué gagné compte double, +40 aux jets de gravité des Coups Critiques. Non dissipable (WFRP p. 237), mais levé par ce qui brise les malédictions ; le lanceur sait s’il est levé."
+    },
+    {
+      "nom": "Bocal de douleur",
+      "type": "Domaine de la Sorcellerie",
+      "cn": 7,
+      "portee": "Bonus de Force Mentale mètres",
+      "cible": "1",
+      "duree": "Bonus de Force Mentale Rounds",
+      "desc": "La cible fait un Test de Calme à −2 DR ; en cas d’échec, tirez une localisation et un Coup Critique comme s’il avait eu lieu, sans Blessure ni État Hémorragique réels. Pendant la durée, elle subit tous les autres effets (membre inutilisable, Sonné, À terre, se croire morte) ; rien n’est visible des observateurs. À la fin, tout cesse ; le MJ peut ajouter 1 État Sonné."
+    },
+    {
+      "nom": "Sentier égaré",
+      "type": "Domaine de la Sorcellerie",
+      "cn": 13,
+      "portee": "Vous",
+      "cible": "1",
+      "duree": "Bonus de Force Mentale heures",
+      "desc": "Vous parcourez un chemin en mâchant un mélange d’herbes et d’abats : pour la durée, quiconque l’emprunte, même sans vous suivre, s’y perd — le chemin semble se tordre, s’effacer, puis revenir sur lui-même. En ville, seuls ceux qui suivent exactement le tracé sont affectés. Ceux qui sentent les Vents le devinent et peuvent dissiper le sort."
+    },
+    {
+      "nom": "Invocation innommée",
+      "type": "Domaine de la Sorcellerie",
+      "cn": 10,
+      "portee": "Bonus de Force Mentale mètres",
+      "cible": "Spécial",
+      "duree": "Spécial",
+      "desc": "Un cercle d’au plus Bonus de Force Mentale mètres de large invite une entité que vous comprenez à peine ; vous ne contrôlez ni elle ni sa conduite. Test de Calme Intermédiaire (+0 DR), puis 1d10 modifié par les DR obtenus : ≤ −5, un membre d’un grand démon vous entraîne (Hostile ; don : chair, sang et âme) ; −4 à 0, démon mineur ou esprit puissant (Hostile ; 1d10 sacrifices) ; +0 à +4, idem (Neutre ; 1 sacrifice) ; +5 à +9, idem (Favorable ; promesse de sacrifice ou service) ; ≥ +10, grand démon (Neutre si ses exigences sont satisfaites, sinon Hostile ; grand service futur et votre essence à la mort). Le sort dure tant que l’entité reste dans le cercle ; si elle en sort, Bonus de Force Mentale de l’entité Rounds (minimum 1)."
+    },
+    {
+      "nom": "Flot de Corruption",
+      "type": "Domaine de Nurgle",
+      "cn": 9,
+      "portee": "Spécial",
+      "cible": "Spécial",
+      "duree": "Instantané",
+      "desc": "Votre mâchoire se distend abominablement pour régurgiter un torrent écœurant de fange pestilentielle sous la forme d’une attaque de Souffle (Acide et Poison). Il s’agit d’un Projectile magique non opposé infligeant des Dégâts égaux à votre Bonus d’Endurance plus vos DR d’incantation, ignorant les Points d’Armure (le Bonus d’Endurance de la cible s’applique).\nToute cible qui perd plus de Blessures que son propre Bonus d’Endurance doit réussir un Test d’Endurance Intermédiaire (+0 DR) sous peine de contracter immédiatement la maladie de la Pourriture du sang."
+    },
+    {
+      "nom": "Inflammation suppurée",
+      "type": "Domaine de Nurgle",
+      "cn": 5,
+      "portee": "Bonus de Force Mentale mètres",
+      "cible": "1",
+      "duree": "Instantané",
+      "desc": "Vous provoquez une effervescence putride au sein des chairs meurtries de l’adversaire. L’une de ses Blessures non soignées s’infecte instantanément et devient une Blessure Suppurée."
+    },
+    {
+      "nom": "Miasme de pestilence",
+      "type": "Domaine de Nurgle",
+      "cn": 6,
+      "portee": "Vous",
+      "cible": "ZdE Bonus de Force Mentale mètres",
+      "duree": "Bonus de Force Mentale Rounds",
+      "desc": "Une brume méphitique et vaporeuse se condense autour de vous. Toute créature vivante présente dans la zone d’effet doit réussir un Test d’Endurance Difficile (−2 DR) sous peine de subir le Symptôme de Nausée pendant toute la durée du sort. Les dévoués de Nurgle, les moines de la peste skavens et les créatures non vivantes (Morts-vivants, démons, créatures Artificielles et Éthérées) en sont totalement préservés."
+    },
+    {
+      "nom": "Consentement",
+      "type": "Domaine de Slaanesh",
+      "cn": 5,
+      "portee": "Contact",
+      "cible": "1",
+      "duree": "Bonus de Force Mentale Rounds",
+      "desc": "Votre fluide magique sature les sens de la cible de sensations extatiques et indolentes. Au début de chacun de ses Rounds, elle doit réussir un Test d’Endurance Intermédiaire (+0 DR) sous peine de perdre tout Mouvement et toute Action pour le Round en cours."
+    },
+    {
+      "nom": "De la douleur le plaisir",
+      "type": "Domaine de Slaanesh",
+      "cn": 6,
+      "portee": "Contact",
+      "cible": "1",
+      "duree": "Bonus de Force Mentale Rounds",
+      "desc": "Vous transmutez les signaux de douleur de la cible en vagues de jouissance indicible : elle gagne le Trait Indolore pendant toute la durée du sort.\nCependant, si elle subit une Blessure Critique, elle doit réussir un Test d’Endurance Accessible (+2 DR) sous peine de lâcher immédiatement ses armes et de demeurer totalement sans défense, submergée par l’extase."
+    },
+    {
+      "nom": "Fantasmagorie",
+      "type": "Domaine de Slaanesh",
+      "cn": 8,
+      "portee": "Vous",
+      "cible": "ZdE Bonus de Force Mentale mètres",
+      "duree": "Bonus de Force Mentale Rounds",
+      "desc": "Des apparitions surnaturelles et envoûtantes emplissent la zone d’une aura troublante. Vous ainsi que tous vos alliés situés dans la zone d’effet gagnez le Trait Distrayant pour toute la durée du sort (les bénéficiaires de cet effet ne se distraient pas entre eux)."
+    },
+    {
+      "nom": "Don de Tzeentch",
+      "type": "Domaine de Tzeentch",
+      "cn": 9,
+      "portee": "Vous",
+      "cible": "Vous",
+      "duree": "Bonus d’Intelligence jours",
+      "desc": "L’Architecte du Destin tord votre esprit pour y déposer une révélation occulte. Vous choisissez un sort issu de n’importe quel Domaine de magie : vous pouvez le lancer pendant toute la durée du sort comme si vous l’aviez mémorisé, sans toutefois pouvoir le transcrire dans un grimoire. Une Incantation Imparfaite met immédiatement fin au Don."
+    },
+    {
+      "nom": "Trahison de Tzeentch",
+      "type": "Domaine de Tzeentch",
+      "cn": 6,
+      "portee": "Force Mentale mètres",
+      "cible": "ZdE Bonus d’Initiative mètres",
+      "duree": "Bonus d’Intelligence Rounds",
+      "desc": "Vous insinuez des filaments de paranoïa et de fiel dans l’esprit des cibles de la zone. Elles acquièrent la Psychologie Animosité envers leurs propres alliés et ne peuvent plus leur transmettre d’Élan (sauf si elles sont immunisées à l’Animosité).\nDe plus, lorsqu’une cible obtient un Coup Critique lors d’une attaque, elle doit réussir un Test de Calme Difficile (−2 DR) sous peine de diriger sa frappe contre son allié le plus proche."
+    },
+    {
+      "nom": "Transformation de Tzeentch",
+      "type": "Domaine de Tzeentch",
+      "cn": 12,
+      "portee": "Bonus de Force Mentale mètres",
+      "cible": "1",
+      "duree": "Bonus de Force Mentale Rounds",
+      "desc": "Des filaments de feu éthérique surgissent du sol et enserrent la cible dans un cocon d’énergie mutagène. La cible est jetée À Terre et demeure sans défense pendant toute la durée du sort.\nÀ la fin de chacun de ses Rounds, elle doit effectuer un Test d’Endurance Intermédiaire (+0 DR) sous peine de recevoir +1 Point de Corruption."
     },
     {
       "nom": "Forme bestiale",
@@ -1048,6 +2110,42 @@
       "desc": "Vous gagnez +1 Mouvement, +30 Force et Endurance, Belliqueux, Morsure (BF + 1), Peur (1), Frénésie, Magique et Foulée (Bois). Vous ne pouvez utiliser les compétences de Langue ou de Savoir pendant le sort."
     },
     {
+      "nom": "Bête rétablie",
+      "type": "Ghur - Ambre - Domaine de la Bête",
+      "cn": 3,
+      "portee": "Contact",
+      "cible": "1",
+      "duree": "Instantané",
+      "desc": "Vous soignez une créature possédant le Trait Bestial : elle récupère Bonus de Force Mentale + DR Blessures. Vous gagnez +2 DR aux Tests de Charme animal envers une créature récemment soignée de la sorte."
+    },
+    {
+      "nom": "Juste salaire de la cruauté",
+      "type": "Ghur - Ambre - Domaine de la Bête",
+      "cn": 2,
+      "portee": "Contact",
+      "cible": "1",
+      "duree": "Bonus de Force Mentale jours",
+      "desc": "Vous marquez une créature Bestiale comme alliée d’un mage d’Ambre : les autres créatures Bestiales l’évitent tant qu’elles ne sont pas attaquées. Un Test d’Intuition à −2 DR en la voyant fait sentir qu’elle est protégée. Qui la blesse subit −1 DR aux Tests de Sociabilité pendant la durée, et les créatures de son espèce l’évitent ou deviennent agressives s’il approche."
+    },
+    {
+      "nom": "Allié de Wyssan",
+      "type": "Ghur - Ambre - Domaine de la Bête",
+      "cn": 4,
+      "portee": "Contact",
+      "cible": "1",
+      "duree": "Bonus de Force Mentale Rounds",
+      "desc": "Vous poussez une créature Bestiale à céder à ses instincts : elle gagne un Trait de créature au choix parmi Arboreal, Armour (2), Belligerent, Big, Bite (BF+1), Clever, Fast, Fear (1) (imprimé « Fear (10) », coquille corrigée), Fury, Magical ou Weapon (BF+2). Chaque +DR de surpuissance donne un Trait de plus."
+    },
+    {
+      "nom": "Appel sauvage",
+      "type": "Ghur - Ambre - Domaine de la Bête",
+      "cn": 2,
+      "portee": "Vous",
+      "cible": "ZdE Bonus de Force Mentale miles",
+      "duree": "Instantané",
+      "desc": "Un cri propre à une espèce de créatures Bestiales sert d’appel général (« nourriture ici »). Celles qui ont une bonne raison de venir viennent, à leur allure habituelle, sans être contraintes ni contrôlées ; peu répondent si l’appel vient d’un lieu hors nature (ville, souterrain). Si vous avez déjà lancé Maître des Bêtes sur une créature, vous pouvez n’appeler qu’elle."
+    },
+    {
       "nom": "Habitants d’en bas",
       "type": "Ghyran - Jade - Domaine de la Vie",
       "cn": 13,
@@ -1282,6 +2380,33 @@
       "desc": "Vous transformez vous même ou une cible volontaire en un chêne. \n • La cible voit et entend normalement, mais peut être endommagée par des haches, le feu et les attaques contre les arbres. \n • Une cible involontaire peut tenter un Test de Force Mentale Accessible (+2 DR) pour résister au sort."
     },
     {
+      "nom": "Fermentation",
+      "type": "Ghyran - Jade - Domaine de la Vie",
+      "cn": 3,
+      "portee": "Contact",
+      "cible": "1",
+      "duree": "Instantané",
+      "desc": "Vous accélérez les processus naturels d’un objet : alcools, fromages, viandes séchées et autres produits qui mûrissent atteignent aussitôt leur meilleur point (une cuve de grain devient une bière honnête, un caillé le fromage de votre choix). Un Test de Commerce adapté, lancé en même temps, donne une version de qualité supérieure."
+    },
+    {
+      "nom": "Chambre forte de bois",
+      "type": "Ghyran - Jade - Domaine de la Vie",
+      "cn": 4,
+      "portee": "Contact",
+      "cible": "1",
+      "duree": "Instantané",
+      "desc": "L’objet visé (1 Enc au plus, +1 Enc par DR supplémentaire) disparaît dans un royaume lié aux arbres. Un second lancement le récupère depuis n’importe quel arbre de la même espèce dans le Vieux Monde, sans DR de plus. Une créature vivante est perdue pour toujours. Un objet déposé par un autre mage ne se récupère généralement pas."
+    },
+    {
+      "nom": "Le récit des traces",
+      "type": "Ghyran - Jade - Domaine de la Vie",
+      "cn": 3,
+      "portee": "Vous",
+      "cible": "1",
+      "duree": "Spécial (voir texte)",
+      "desc": "Vous faites aussitôt un Test de Pistage avec +2 DR ; en cas de réussite, vous repérez les traces de toute créature passée à moins de Bonus de Force Mentale mètres. Le sort dure tant que vous suivez une piste, qui luit d’une faible lueur verte : +2 DR aux Tests de Pistage pour la suivre, même à travers un cours d’eau ou de la roche nue. Lancé seulement en milieu rural naturel ; il prend fin quand vous trouvez la proie ou que la piste croise une route ou entre dans un lieu bâti."
+    },
+    {
       "nom": "Mains de Karkora",
       "type": "Hysh - Blanc - Domaine de la Lumière",
       "cn": 8,
@@ -1505,6 +2630,294 @@
       "cible": "ZdE Force Mentale mètres",
       "duree": "Instantané",
       "desc": "Vous altérez le flux du temps à travers la trame du destin. \n Tous les personnages alliés reçoivent une action supplémentaire (mais pas un déplacement supplémentaire). \n Les actions bonus sont effectuées dans l’ordre d’Initiative, en ignorant les personnages ennemis ou neutres. \n Une fois toutes les actions bonus résolues, l’Initiative reprend avec le personnage suivant après vous, qu’il soit allié ou ennemi."
+    },
+    {
+      "nom": "Éclat purificateur",
+      "type": "Hysh - Blanc - Domaine de la Lumière",
+      "cn": 3,
+      "portee": "Contact",
+      "cible": "1",
+      "duree": "Instantané",
+      "desc": "Un objet que vous tenez brille puis retrouve un état parfait : saleté et rouille disparaissent, lames émoussées affûtées, tissu déchiré réparé, même si l’objet était brisé en morceaux, pourvu que toutes les pièces soient là. Sur une créature vivante : elle et ses vêtements profitent d’une toilette rapide, mais elle subit 1 Blessure par point de Corruption."
+    },
+    {
+      "nom": "Dégoût",
+      "type": "Hysh - Blanc - Domaine de la Lumière",
+      "cn": 5,
+      "portee": "Contact",
+      "cible": "1",
+      "duree": "Bonus de Force Mentale heures",
+      "desc": "Un objet devient répugnant, sans autre propriété, pour les créatures du Chaos et leurs serviteurs : Daemonic, Undead ou toute personne ayant 3 points de Corruption ou plus. Pour cacher sa réaction, il faut un Test de Calme opposé à l’Intuition de l’observateur, sans quoi le dégoût se voit."
+    },
+    {
+      "nom": "Éclairer",
+      "type": "Hysh - Blanc - Domaine de la Lumière",
+      "cn": 3,
+      "portee": "Force Mentale mètres",
+      "cible": "1",
+      "duree": "Bonus de Force Mentale Rounds",
+      "desc": "Une source de lumière brille bien plus fort sans chaleur ni risque d’incendie : une bougie éclaire comme un feu de camp, un feu de camp comme le soleil de midi. Dans un lieu sombre, qui regarde la source quand elle s’avive réussit un Test d’Initiative Intermédiaire (+0 DR) pour fermer les yeux, ou gagne 1 État Aveuglé (sauf Magie des Arcanes (Lumière)), seulement le Round où la source s’illumine."
+    },
+    {
+      "nom": "Aperçu arcanique",
+      "type": "Magie de Hoeth",
+      "cn": 8,
+      "portee": "Contact",
+      "cible": "1 objet",
+      "duree": "Instantané",
+      "desc": "Vous sondez les propriétés magiques d’un objet ou d’un artefact : vous révélez ses pouvoirs, ses malédictions latentes ainsi que la présence d’entités liées (élémentaires, démons ou esprits).\nEn réussissant un Test d’Intelligence Intermédiaire (+0 DR), vous percevez comment il a été façonné (les DR obtenus révélant des informations sur son créateur). Réparer ou dupliquer un artefact puissant peut exiger un Test prolongé d’Intelligence réparti sur plusieurs incantations."
+    },
+    {
+      "nom": "Calame divin",
+      "type": "Magie de Hoeth",
+      "cn": 0,
+      "portee": "Vous",
+      "cible": "Vous",
+      "duree": "Bonus de Force Mentale minutes",
+      "desc": "Du bout du doigt, vous tracez des glyphes de pure lumière dans toute langue connue (sans pouvoir former d’illustrations). Ces inscriptions peuvent être tracées sur une surface solide ou suspendues dans les airs, éclairant les environs comme une chandelle et brillant pendant un nombre d’heures égal à votre Bonus de Force Mentale."
+    },
+    {
+      "nom": "Creuset de lumière",
+      "type": "Magie de Hoeth",
+      "cn": 6,
+      "portee": "Contact",
+      "cible": "1 épée",
+      "duree": "Bonus d’Intelligence minutes",
+      "desc": "Vous imprégnez une épée de l’essence glorieuse de Hoeth : elle compte comme magique et acquiert la Qualité Rapide pendant toute la durée du sort.\nCe sort requiert un Sacrifice d’étude préalable : accomplir un Test prolongé de Recherche Difficile (−1 DR) jusqu’à accumuler 10 DR au cours de la semaine précédente (ou Très difficile à −3 DR si le test est tenté sur place)."
+    },
+    {
+      "nom": "Envoi psychique",
+      "type": "Magie de Hoeth",
+      "cn": 7,
+      "portee": "Force Mentale miles",
+      "cible": "1",
+      "duree": "Instantané",
+      "desc": "Vous transmettez par la pensée un message télépathique audible d’une durée maximale d’une minute, entendu avec votre propre voix dans l’esprit du destinataire. La cible doit être une personne que vous avez déjà rencontrée en personne ou avec qui vous avez entretenu une correspondance.\nCe sort requiert un Sacrifice préalable : accomplir un Test prolongé de Recherche Difficile (−1 DR) jusqu’à totaliser 10 DR."
+    },
+    {
+      "nom": "Façonnage d’âme",
+      "type": "Magie de Hoeth",
+      "cn": 10,
+      "portee": "Bonus de Force Mentale mètres",
+      "cible": "1 Fantôme",
+      "duree": "Instantané",
+      "desc": "Vous ancrez un Fantôme (ou l’esprit d’un mortel décédé depuis moins d’une heure) à une pierre-vent ou à une ligne de force géomantique située à portée. Un fantôme réticent effectue un Test de Calme opposé à votre Test d’incantation : chaque DR obtenu par le fantôme augmente de 1 le Niveau d’Incantation (NI) du sort."
+    },
+    {
+      "nom": "Grand lien spirituel",
+      "type": "Magie de Hoeth",
+      "cn": 4,
+      "portee": "Vous",
+      "cible": "Spécial",
+      "duree": "Bonus de Force Mentale minutes",
+      "desc": "Vous étendez la communion psychique avec votre Familier animal. La portée habituelle de 4 mètres de ses Traits Télépathie animale et Compagnon passe à Force Mentale miles pendant toute la durée du sort (ce lien à distance ne permet toutefois pas au familier d’assister vos incantations)."
+    },
+    {
+      "nom": "Illumination",
+      "type": "Magie de Hoeth",
+      "cn": 0,
+      "portee": "Bonus de Force Mentale mètres",
+      "cible": "1 animal",
+      "duree": "Bonus d’Intelligence minutes",
+      "desc": "Vous emplissez un animal de la sagesse éthérée de Hoeth. Il gagne un bonus de +20 en Intelligence et en Force Mentale et perd temporairement les Traits Bestial et Craintif. Il devient capable de comprendre et d’échanger des concepts élaborés, bien qu’il ne conserve pas nécessairement la mémoire de tous ces échanges après l’expiration du sort."
+    },
+    {
+      "nom": "Les Mots premiers",
+      "type": "Magie de Hoeth",
+      "cn": 15,
+      "portee": "Vous",
+      "cible": "Vous",
+      "duree": "Bonus d’Intelligence heures",
+      "desc": "Vous invoquez un langage mystique originel antérieur à l’arrivée des Anciens. Vous pouvez communiquer à un niveau élémentaire avec toute créature mortelle ou animale (les concepts complexes pouvant exiger un Test d’Intelligence de l’un ou des deux interlocuteurs). Pour les témoins, l’échange ressemble à un galimatias, à moins de réussir un Test de Langue (Magick) Accessible (+2 DR) pour en comprendre l’essentiel.\nCe sort requiert un Sacrifice d’étude préalable : accomplir un Test prolongé de Recherche Très difficile (−2 DR) jusqu’à totaliser 20 DR."
+    },
+    {
+      "nom": "Maîtrise mnémonique",
+      "type": "Magie de Hoeth",
+      "cn": 6,
+      "portee": "Bonus de Force Mentale mètres",
+      "cible": "1",
+      "duree": "Instantané",
+      "desc": "Vous puisez dans l’inconscient pour faire resurgir des souvenirs enfouis. Le prochain Test de Savoir ou de Langue (non magique) entrepris par la cible réussit automatiquement avec un nombre de DR égal à ceux obtenus lors de votre Test d’incantation (à condition qu’elle ait été exposée à ce savoir par le passé).\nCe sort requiert un Sacrifice préalable : mener à bien un Test prolongé de Recherche Difficile (−1 DR) totalisant 10 DR."
+    },
+    {
+      "nom": "Sceaux sacrés",
+      "type": "Magie de Hoeth",
+      "cn": 11,
+      "portee": "Contact",
+      "cible": "ZdE Bonus d’Intelligence mètres",
+      "duree": "Bonus d’Intelligence heures",
+      "desc": "Vous apposez des enchantements protecteurs sur une zone d’effet, assortis de l’un des effets suivants (la désignation d’un mot de passe secret permet d’exempter les cibles de votre choix) :\n• Oubli : Quiconque pénètre dans la zone perd tout souvenir des dernières 24 heures.\n• Pureté : Les créatures possédant le Trait Démoniaque ne peuvent y pénétrer. Toute créature mutée y entrant subit des Dégâts égaux à 6 fois son nombre de mutations.\n• Surveillance : Vous êtes alerté de toute intrusion.\n• Vérité : Aucun mensonge ne peut être proféré dans la zone.\nCe sort ne peut être lancé qu’une seule fois sur une zone donnée, mais reste renouvelable avant son expiration par un Test d’incantation de NI 0 (avec une zone, une durée et des effets identiques).\nCe sort requiert un Sacrifice préalable : accomplir un Test prolongé de Recherche Difficile (−1 DR) totalisant 20 DR."
+    },
+    {
+      "nom": "Appel des mers",
+      "type": "Magie de la mer",
+      "cn": 14,
+      "portee": "Force Mentale mètres",
+      "cible": "Spécial",
+      "duree": "Bonus de Force Mentale Rounds",
+      "desc": "Vous invoquez des profondeurs un colosse Merwyrm qui met un Round entier à émerger. La bête ne peut être commandée ni influencée par la parole (elle compte comme un poisson non prédateur neutre pour le sort Lien aux poissons) et replonge dans l’océan à la fin du sort.\nLancer ce sort exige un tribut corporel : vous subissez immédiatement 2 États Exténué et perdez 2 Blessures en sacrifice."
+    },
+    {
+      "nom": "Armure de Mathlann",
+      "type": "Magie de la mer",
+      "cn": 10,
+      "portee": "Force Mentale mètres",
+      "cible": "1 bateau ou navire",
+      "duree": "Force Mentale minutes",
+      "desc": "Vous enveloppez la coque d’un navire à un mât d’un voile de magie protectrice : le bâtiment gagne le Trait Armure (2) sans pénalité de poids (le gréement et l’équipage ne bénéficient pas de cette protection).\nLancer ce sort exige un sacrifice personnel : vous subissez immédiatement 2 États Exténué."
+    },
+    {
+      "nom": "Brumes grouillantes",
+      "type": "Magie de la mer",
+      "cn": 6,
+      "portee": "Force Mentale mètres",
+      "cible": "ZdE Bonus de Force Mentale mètres",
+      "duree": "Bonus de Force Mentale minutes",
+      "desc": "Vous appelez des flots une brume salée stationnaire qui dissimule vos alliés. Les attaques de tir dirigées contre les alliés abrités dans la zone subissent un malus de −2 DR pour toucher, et leurs propres Tests de Discrétion gagnent un bonus de +2 DR (quiconque sort de la brume perd ces bienfaits). La brume se dissipe immédiatement si vous cessez de vous concentrer.\nCe sort exige un sacrifice lors de l’incantation : vous subissez 1 État Exténué."
+    },
+    {
+      "nom": "Esprits des vagues",
+      "type": "Magie de la mer",
+      "cn": 5,
+      "portee": "2 × Sociabilité mètres",
+      "cible": "ZdE 2 × Bonus de Sociabilité mètres",
+      "duree": "Bonus de Sociabilité minutes",
+      "desc": "Vous invoquez un puissant cyclone tourbillonnant formé d’esprits des vagues. En maintenant votre concentration, vous pouvez déplacer ce cyclone de 2d10 mètres par Round (faute de quoi il dérive comme un vortex aléatoire). Tout navire heurté par l’élémentaire subit un Coup Critique au gréement. Dans un rayon de 50 mètres autour de lui, la visibilité est améliorée d’un niveau et la force du vent est diminuée d’un niveau.\nSurpuissance :\n• Chaque +3 DR : Vous invoquez 1 élémentaire supplémentaire."
+    },
+    {
+      "nom": "Furie de l’océan",
+      "type": "Magie de la mer",
+      "cn": 8,
+      "portee": "Vous",
+      "cible": "ZdE Bonus de Force Mentale miles",
+      "duree": "3 × Bonus de Force Mentale minutes",
+      "desc": "Vous faites lever une violente tempête maritime dans toute la région. Le vent souffle en Coup de vent pendant vos premiers Bonus de Force Mentale minutes, puis passe en Fort coup de vent pour la même durée, avant de se déchaîner en Tempête violente pour tout le reste du sort. Cette tempête étant d’essence naturelle, elle ne peut être dissipée."
+    },
+    {
+      "nom": "Lien aux poissons",
+      "type": "Magie de la mer",
+      "cn": 0,
+      "portee": "Force Mentale mètres",
+      "cible": "1",
+      "duree": "Force Mentale minutes",
+      "desc": "Vous vous liez d’amitié avec un poisson non magique et non prédateur (qui n’attaquerait pas naturellement un Elfe), quelle que soit sa Taille. Les créatures hostiles deviennent neutres, les créatures neutres deviennent amicales et s’efforcent de vous protéger, et une créature amicale de taille adéquate peut accepter de vous servir de monture. Ce sort ne confère pas la faculté de communiquer."
+    },
+    {
+      "nom": "Maîtresse des profondeurs",
+      "type": "Magie de la mer",
+      "cn": 9,
+      "portee": "Sociabilité mètres",
+      "cible": "Spécial",
+      "duree": "Bonus de Sociabilité Rounds",
+      "desc": "Vous invoquez une Océanide chantante de Mathlann pour envoûter vos adversaires. Au début de chaque Round, quiconque se trouve à moins de 20 mètres de l’Océanide doit réussir un Test de Calme Difficile (−1 DR) sous peine d’être envoûté, ne pouvant faire autre chose que s’avancer vers elle en restant totalement sans défense. L’Océanide ne se déplace pas, ne porte aucune attaque et regagne les abysses à l’expiration du sort.\nL’incantation vous impose un sacrifice de 1 État Exténué et 1 Blessure."
+    },
+    {
+      "nom": "Manteau de Mathlann",
+      "type": "Magie de la mer",
+      "cn": 11,
+      "portee": "Force Mentale mètres",
+      "cible": "1 bateau ou navire",
+      "duree": "Force Mentale minutes",
+      "desc": "Vous drapez un navire à un mât ainsi que tout son équipage sous un épais manteau de brume marine. Tous les Tests entrepris pour le repérer ou le viser à distance subissent un malus de −3 DR (le sillage et les remous d’étrave restent perceptibles sur un Test de Perception Intermédiaire à +0 DR). Les Arches noires et les monstres marins ne peuvent être dissimulés par ce sort.\nCe sort exige un sacrifice lors de l’incantation : vous subissez 2 États Exténué et perdez 1 Blessure."
+    },
+    {
+      "nom": "Poumons d’eau",
+      "type": "Magie de la mer",
+      "cn": 7,
+      "portee": "Force Mentale mètres",
+      "cible": "1",
+      "duree": "Bonus de Force Mentale heures",
+      "desc": "Vous accordez à la cible la faculté de respirer sous l’eau avec la même aisance qu’à l’air libre, l’immunisant contre la noyade et la suffocation aquatique pendant toute la durée du sort.\nL’incantation exige un sacrifice de 1 État Exténué."
+    },
+    {
+      "nom": "Sens de la tempête",
+      "type": "Magie de la mer",
+      "cn": 0,
+      "portee": "Initiative miles",
+      "cible": "Spécial",
+      "duree": "Instantané",
+      "desc": "Vous sondez l’atmosphère marine à grande distance. Vous prenez instantanément connaissance de toutes les tempêtes à portée, apprenant leur direction, leur vitesse de déplacement, leur intensité, leur formation ou leur dissipation, leur durée estimée ainsi que leur éventuelle nature magique."
+    },
+    {
+      "nom": "Divination des flammes",
+      "type": "Magie de Vaul",
+      "cn": 4,
+      "portee": "Bonus d’Initiative mètres (maximum)",
+      "cible": "1 forge ou feu de camp (maximum)",
+      "duree": "Bonus d’Intelligence heures",
+      "desc": "Vous liez votre perception aux braises d’une forge ou d’un feu de camp. Quelle que soit votre distance par rapport au foyer et sans exiger de ligne de vue, vous détectez et percevez la présence de toute créature s’approchant à moins de votre Bonus d’Intelligence mètres du feu, même si elle se dissimule.\nL’accès aux options de surpuissance exige le sacrifice préalable de 1 objet fabriqué (inflammable et d’une valeur d’au moins 2 CO, détruit avant la Focalisation)."
+    },
+    {
+      "nom": "Divination des pierres",
+      "type": "Magie de Vaul",
+      "cn": 6,
+      "portee": "Bonus d’Intelligence miles",
+      "cible": "Spécial",
+      "duree": "Bonus d’Intelligence heures",
+      "desc": "Vous sondez les tréfonds de la terre pour y déceler la présence de minéraux rares destinés au façonnage d’objets magiques. Si un filon est présent à portée, vous apprenez l’endroit exact où creuser pour extraire de quoi fabriquer 1d10 points d’Encombrement d’objets magiques. L’emploi de ce minerai rare abaisse la difficulté du Test de Savoir (Magie) requis pour la fabrication de Très difficile (−3 DR) à Difficile (−1 DR).\nCe sort requiert le sacrifice préalable de 1 objet façonné."
+    },
+    {
+      "nom": "Feux de la perfection",
+      "type": "Magie de Vaul",
+      "cn": 9,
+      "portee": "Contact",
+      "cible": "1 objet",
+      "duree": "Instantané",
+      "desc": "Vous invoquez l’intransigeance créatrice de Vaul pour bénir un ouvrage magique en cours de forgeage : si l’objet reçoit des Défauts, des Bizarreries ou des Malédictions lors des tirages de création, vous pouvez purement et simplement les ignorer.\nCe sort s’accompagne du sacrifice sacré de Vaul : être frappé d’une cécité permanente (un artisan déjà aveugle accède directement aux options)."
+    },
+    {
+      "nom": "Forteresse de Hotek",
+      "type": "Magie de Vaul",
+      "cn": 14,
+      "portee": "Bonus de Force Mentale mètres",
+      "cible": "1 salle de forge ou bâtiment (maximum)",
+      "duree": "Bonus de Force Mentale heures",
+      "desc": "Vous ceignez votre atelier de forge ou un bâtiment entier de défenses magiques impénétrables. L’édifice reçoit l’une des protections au choix :\n• Barrière de flammes : Un mur ardent défend les abords.\n• Armure magique : Une cuirasse d’énergie protège la structure.\n• Protection contre le métal : Les armes et projectiles de métal perdent leur efficacité contre les murs.\n• Portes renforcées : Les battants et portails sont blindés magiquement et ne peuvent être endommagés que par des engins de siège.\nCe sort exige le sacrifice permanent de la vue (cécité)."
+    },
+    {
+      "nom": "Grâce de Vaul",
+      "type": "Magie de Vaul",
+      "cn": 7,
+      "portee": "Contact",
+      "cible": "1 objet",
+      "duree": "Instantané",
+      "desc": "Vous conférez aux créations des armes et armures l’élégance aérienne et la légèreté des chefs-d’œuvre d’Ulthuan. Une arme ou pièce d’armure non magique en cours de fabrication acquiert la Qualité Légère. Un Test de Métier (Forge) demeure nécessaire pour déterminer les autres Qualités ou Défauts éventuels. Un objet ne peut recevoir qu’un seul sort d’amélioration de Vaul."
+    },
+    {
+      "nom": "Patience de Vaul",
+      "type": "Magie de Vaul",
+      "cn": 0,
+      "portee": "Contact",
+      "cible": "1 objet",
+      "duree": "Instantané",
+      "desc": "Vous condensez des journées entières de méticulosité artisanale en quelques fractions de seconde. Les DR exigés lors des Tests prolongés de fabrication d’un objet sont réduits au quart de leur valeur, sans altérer en rien la perfection du produit fini. Un même objet ne peut bénéficier que d’un seul sort d’amélioration de Vaul."
+    },
+    {
+      "nom": "Rage de Vaul",
+      "type": "Magie de Vaul",
+      "cn": 5,
+      "portee": "Bonus de Force Mentale mètres",
+      "cible": "1 forge ou feu de camp (maximum)",
+      "duree": "Instantané",
+      "desc": "Vous provoquez l’explosion destructrice d’une forge ou d’un foyer sans subir vous-même le moindre dommage ni abîmer vos outils :\n• Dans un rayon égal à votre Bonus de Force Mentale mètres : Toute créature subit un Projectile magique à Dégâts +6 ignorant l’Armure, reçoit 2 États Enflammé, et tombe À Terre et Sonnée (un Test d’Esquive réussi permet d’éviter la chute et l’étourdissement).\n• Dans un rayon étendu jusqu’à 2 × Bonus de Force Mentale mètres : Quiconque s’y trouve subit un coup à Dégâts +3 à une localisation au hasard et reçoit 1 État Enflammé. Tout terrain inflammable s’embrase aussitôt."
+    },
+    {
+      "nom": "Sagesse de l’acier du ciel",
+      "type": "Magie de Vaul",
+      "cn": 11,
+      "portee": "Contact",
+      "cible": "1 objet",
+      "duree": "1 Entreprise",
+      "desc": "Vous maîtrisez les secrets divins de forgeage des équipements non magiques en ithilmar. Lors d’une Entreprise d’artisanat disposant du minerai approprié, vous pouvez fabriquer des équipements en ithilmar dont l’Encombrement est réduit de 2 (jusqu’à un minimum de 0).\nCe sort exige le sacrifice permanent de la vue (cécité)."
+    },
+    {
+      "nom": "Toucher de l’artiste",
+      "type": "Magie de Vaul",
+      "cn": 0,
+      "portee": "Contact",
+      "cible": "1 objet",
+      "duree": "Instantané",
+      "desc": "Vos mains impriment une pureté esthétique et un équilibre parfait à votre création. Un objet non magique en cours de confection acquiert la Qualité Fine (d’autres Qualités ou Défauts pouvant encore s’y adjoindre). Un même objet ne peut bénéficier que d’un seul sort d’amélioration de Vaul."
     },
     {
       "nom": "Enchantement Végétal (Ghyran & Chamon)",
@@ -1849,6 +3262,33 @@
       "desc": "Vous invoquez deux molosses gardiens faits d’ombre violette. \n • Les chiens ne peuvent pas être observés directement, sauf si un personnage réussit un Test de Perception Difficile (−2 DR). \n • S’il réussit, il aperçoit brièvement des bêtes baveuses aux crocs acérés. \n • À votre tour, les chiens peuvent attaquer un ennemi situé à moins de 4 mètres. \n • Chaque chien possède une Capacité de Combat de 50 et le Trait Arme (Morsure) +8. \n • Les chiens ne peuvent pas être attaqués et ne génèrent pas d’Avantage."
     },
     {
+      "nom": "Retenir la main de la Mort",
+      "type": "Shyish - Pourpre - Domaine de la Mort",
+      "cn": 3,
+      "portee": "Contact",
+      "cible": "1",
+      "duree": "Bonus de Force Mentale Rounds",
+      "desc": "Vous écartez la mort d’une créature vivante ou tout juste morte tant qu’elle ne subit plus de dégâts : le risque de mort par État Hémorragique cesse, mais un État Enflammé continue de brûler. À la fin du sort, sans soins suffisants ni guérison magique, la cible meurt aussitôt."
+    },
+    {
+      "nom": "Vue de la Mort",
+      "type": "Shyish - Pourpre - Domaine de la Mort",
+      "cn": 2,
+      "portee": "Contact",
+      "cible": "1",
+      "duree": "Bonus de Force Mentale Rounds",
+      "desc": "La cible obtient une forme limitée de Seconde Vue : elle perçoit Shyish (pas les autres Vents) et voit les esprits des défunts. Si elle n’était pas prévenue, elle réussit un Test de Calme Intermédiaire (+0 DR) ou gagne 1 État Brisé ; le MJ peut durcir ce Test dans un lieu chargé de Shyish (champ de bataille récent, abattoir)."
+    },
+    {
+      "nom": "Préservation",
+      "type": "Shyish - Pourpre - Domaine de la Mort",
+      "cn": 5,
+      "portee": "Contact",
+      "cible": "1",
+      "duree": "Bonus de Force Mentale jours",
+      "desc": "Vous protégez un objet — provisions de plusieurs jours, tonneau, véhicule ou bâtiment jusqu’à la taille d’un grand bateau de rivière — de la pourriture, des intempéries et de l’usure normale. Nourriture et boisson restent saines ; armes et armures gardent leur tranchant et leur éclat, sans gagner la Qualité Unbreakable."
+    },
+    {
       "nom": "Arme aethyrique",
       "type": "Sort d'Arcane",
       "cn": 3,
@@ -2054,6 +3494,87 @@
       "cible": "1",
       "duree": "1 Round",
       "desc": "Vous déplacez un objet non conscient dont aucune dimension ne dépasse 1 + DR final mètres. Votre Force pour le manipuler est votre Force Mentale ; il se déplace de Bonus de Force Mentale mètres, puis Bonus de Force Mentale mètres supplémentaires par +2 DR. Un obstacle vivant peut opposer Force à votre Force Mentale."
+    },
+    {
+      "nom": "Belligérance du Marais de sang",
+      "type": "Sort d'Arcane",
+      "cn": 2,
+      "portee": "Bonus de Force Mentale mètres",
+      "cible": "1 Bête des fens (n’importe laquelle)",
+      "duree": "Instantané",
+      "desc": "Vous insufflez une ardeur belliqueuse et une fureur implacable dans la carcasse d’une Bête des fens. Si elle ne le possède pas déjà, la créature acquiert immédiatement le Trait Frénésie."
+    },
+    {
+      "nom": "Déchiffrer la malédiction",
+      "type": "Sort d'Arcane",
+      "cn": 4,
+      "portee": "Force Mentale mètres",
+      "cible": "Tout objet",
+      "duree": "Instantané",
+      "desc": "Vous sondez magiquement la structure occulte d’un objet pour déterminer s’il est maudit. Déchiffrer la malédiction en dévoile tous les arcanes : sa nature maléfique, ses bienfaits et méfaits ainsi que ses déclencheurs (l’analyse ne lève pas la malédiction).\nÀ l’issue du déchiffrage, vous devez réussir un Test d’Intelligence Intermédiaire (+0 DR) sous peine de subir une Exposition modérée à la Corruption."
+    },
+    {
+      "nom": "Effondrement d’un construit",
+      "type": "Sort d'Arcane",
+      "cn": 6,
+      "portee": "Bonus de Force Mentale mètres",
+      "cible": "1 Construit (n’importe lequel)",
+      "duree": "Instantané",
+      "desc": "Vous dénouez les flux magiques assurant la cohésion d’un assemblage artificiel. Vous effectuez un Test opposé de Force Mentale face à l’Endurance du construit ciblé (l’égalité favorise le lanceur). Si vous l’emportez, la créature artificielle devient instantanément inerte et sans vie."
+    },
+    {
+      "nom": "Limon de vie",
+      "type": "Sort d'Arcane",
+      "cn": 4,
+      "portee": "Bonus de Force Mentale mètres",
+      "cible": "1 Bête des fens (n’importe laquelle)",
+      "duree": "Bonus de Force Mentale minutes",
+      "desc": "Vous imprégnez la boue et les matières végétales d’une Bête des fens d’une puissance vitale accrue. Pendant toute la durée du sort, la créature régénère le double de ses Blessures habituelles lorsqu’elle applique son Trait Régénération."
+    },
+    {
+      "nom": "Perturber la magie",
+      "type": "Sort d'Arcane",
+      "cn": 8,
+      "portee": "Force Mentale mètres",
+      "cible": "1",
+      "duree": "Instantané",
+      "desc": "Vous déclenchez une violente contre-mesure d’anti-magie ciblant un sorcier en train de canaliser (Focalisation), avant qu’il n’ait achevé son sort. Vous engagez un Test opposé de Force Mentale contre lui (l’égalité est en votre faveur) : si vous remportez l’opposition, son sort échoue lamentablement et il subit immédiatement un Fiasco mineur."
+    },
+    {
+      "nom": "Pourriture grouillante de mouches",
+      "type": "Sort d'Arcane",
+      "cn": 4,
+      "portee": "Bonus de Force Mentale mètres",
+      "cible": "1 Bête des fens (n’importe laquelle)",
+      "duree": "Bonus de Force Mentale minutes",
+      "desc": "Vous faites émerger des nuées d’insectes et de mouches lovées au cœur de la fange d’une Bête des fens pour tourbillonner autour d’elle. La créature gagne le Trait Distrayant pendant toute la durée du sort."
+    },
+    {
+      "nom": "Secours au serviteur magique",
+      "type": "Sort d'Arcane",
+      "cn": 2,
+      "portee": "Bonus de Force Mentale mètres",
+      "cible": "Un de vos Constructs ou Familiers",
+      "duree": "Instantané",
+      "desc": "Vous projetez un afflux d’énergie arcanique pour revigorer votre Familier ou l’un de vos Constructs. La créature magique ciblée récupère immédiatement un nombre de Blessures égal à son propre Bonus d’Endurance.\nSurpuissance :\n• +3 DR : La créature récupère le double de son Bonus d’Endurance en Blessures."
+    },
+    {
+      "nom": "Silence (Arcane)",
+      "type": "Sort d'Arcane",
+      "cn": 4,
+      "portee": "Vous",
+      "cible": "ZdE Bonus de Force Mentale mètres",
+      "duree": "Bonus de Force Mentale minutes",
+      "desc": "Vous créez autour de vous une sphère de mutisme absolu d’où aucun bruit ne peut s’échapper ni pénétrer depuis l’extérieur. À l’intérieur de cette zone, aucun son n’est audible et tout Test d’incantation (Langue (Magick)) y subit un malus de −3 DR pour tous les occupants."
+    },
+    {
+      "nom": "Voile de brouillard",
+      "type": "Sort d'Arcane (Ombres)",
+      "cn": 8,
+      "portee": "Vous",
+      "cible": "ZdE Bonus de Force Mentale miles",
+      "duree": "Force Mentale minutes",
+      "desc": "Vous invoquez un épais manteau de brume sombre qui se répand sur toute la région. La visibilité y est réduite à 10 mètres. Ce brouillard étant de nature non magique, il ne peut être dissipé."
     },
     {
       "nom": "Alerte",
@@ -2506,1111 +4027,31 @@
       "desc": "Votre ombre se détache de votre corps et se déplace indépendamment sous votre direction, à votre vitesse de Mouvement. \n • Vous devez utiliser une Action pour la diriger, sinon elle reste immobile. \n • Vous pouvez voir, entendre et sentir depuis la position de votre ombre, mais ne pouvez pas lancer de Sorts à partir d’elle. \n • L’ombre est détruite si elle entre en contact direct avec la lumière du soleil ou si elle s’éloigne de plus de 48 mètres d’une source lumineuse. \n • Elle cause Peur (1) mais ne peut pas attaquer."
     },
     {
-      "nom": "Apothéose (Slann)",
-      "type": "Domaine de Haute Magie",
-      "cn": 4,
-      "portee": "Moitié de la Force Mentale mètres",
-      "cible": "1",
-      "duree": "1 Round",
-      "desc": "Variante réservée aux Slann du sort Apothéose : vous insufflez à la cible une magie pure qui exalte sa présence terrifiante et referme ses blessures.\nSurpuissance :\n• Chaque +2 DR : Ajoute 1 au rang du Trait Peur de la cible.\n• +3 DR : La cible récupère un nombre de Blessures égal à votre Bonus de Force Mentale.\n• +6 DR : Vous soignez une Blessure Critique."
-    },
-    {
-      "nom": "Chemin entre les Mondes (Slann)",
-      "type": "Domaine de Haute Magie",
-      "cn": 7,
-      "portee": "Force Mentale mètres",
-      "cible": "ZdE Bonus de Force Mentale mètres",
-      "duree": "1 Round",
-      "desc": "Variante réservée aux Slann du sort Chemin entre les Mondes : vous ouvrez les Voies des Anciens à travers le réseau géomantique.\nSurpuissance :\n• +4 DR : Si les cibles se trouvent sur un nexus géomantique, elles peuvent emprunter les Voies des Anciens vers un autre nexus que vous choisissez, sans limite de distance."
-    },
-    {
-      "nom": "Destruction des Arcanes (Slann)",
-      "type": "Domaine de Haute Magie",
-      "cn": 9,
-      "portee": "Force Mentale mètres",
-      "cible": "1",
-      "duree": "Instantané",
-      "desc": "Variante réservée aux Slann du sort Destruction des Arcanes : vous libérez des forces d’annihilation pour disloquer les artefacts adverses.\nSurpuissance :\n• Chaque +5 DR : Vous tentez une destruction supplémentaire contre un objet magique tiré au hasard."
-    },
-    {
-      "nom": "Drain de Magie (Slann)",
-      "type": "Domaine de Haute Magie",
+      "nom": "Voile d’activité",
+      "type": "Uglu - Gris - Domaine de l'Ombre",
       "cn": 6,
-      "portee": "Moitié de la Force Mentale mètres",
-      "cible": "ZdE Bonus de Force Mentale mètres",
-      "duree": "Instantané",
-      "desc": "Variante réservée aux Slann du sort Drain de Magie : vous purgez l’éther ambiant dans la zone d’effet.\nSurpuissance :\n• Chaque +4 DR : Vous drainez la magie environnementale dans la zone, ce qui désature un nexus de ligne de force ou réduit la saturation environnementale d’un niveau par palier."
-    },
-    {
-      "nom": "Destruction de Démon Mineur",
-      "type": "Domaine de la Démonologie",
-      "cn": 6,
-      "portee": "Bonus de Force Mentale mètres",
-      "cible": "1 Démon de taille Moyenne ou inférieure",
-      "duree": "Bonus de Force Mentale Rounds",
-      "desc": "Vous défaites le Dhar maintenant la cohésion d’un Démon de taille Petite ou Moyenne. Vous effectuez un Test d’incantation opposé à un Test d’Endurance Accessible (+4 DR) de la cible (l’égalité favorise le lanceur).\nEn cas de victoire, le démon est détruit et vous gagnez +10 à une caractéristique de votre choix pendant votre Bonus de Force Mentale Rounds."
-    },
-    {
-      "nom": "Détection de démon",
-      "type": "Domaine de la Démonologie",
-      "cn": 4,
-      "portee": "Force Mentale mètres",
-      "cible": "Spécial",
-      "duree": "Instantané",
-      "desc": "Vous sondez l’éther pour déceler la présence démoniaque. Vous apprenez automatiquement si un démon est manifesté à portée (qu’il soit invoqué, lié à un artefact, possédant un autre être ou équivalent), sans en connaître la localisation précise."
-    },
-    {
-      "nom": "Manifestation de Démon Mineur",
-      "type": "Domaine de la Démonologie",
-      "cn": 8,
-      "portee": "Bonus de Force Mentale mètres",
-      "cible": "Spécial",
-      "duree": "Bonus de Force Mentale Rounds",
-      "desc": "Vous déchirez le voile de la réalité pour faire surgir un Démon mineur (Sanguinaire de Khorne ou Démonette de Slaanesh). Vous opposez votre Test de Focalisation (Dhar) au Test de Calme du démon :\n• Victoire : Le démon exécute un seul ordre, pris au pied de la lettre, puis disparaît une fois cet ordre accompli. Si l’ordre n’est pas accompli à la fin de la durée du sort, le démon reste et devient hostile.\n• Échec : Le démon vous attaque immédiatement."
-    },
-    {
-      "nom": "Octogramme",
-      "type": "Domaine de la Démonologie",
-      "cn": 10,
-      "portee": "Contact",
-      "cible": "ZdE Bonus d’Intelligence mètres",
-      "duree": "Force Mentale minutes",
-      "desc": "Vous tracez au sol un octogramme marqué de symboles impies d’un diamètre maximal égal à votre Bonus d’Intelligence mètres. Une barrière infranchissable se dresse contre toute influence démoniaque : aucune créature Démoniaque ne peut y entrer ni en sortir. Les démons déjà présents dans la zone y restent prisonniers pendant toute la durée du sort."
-    },
-    {
-      "nom": "Bouillie de sang",
-      "type": "Domaine de la Grande Gueule",
-      "cn": 5,
-      "portee": "Vous",
-      "cible": "Vous",
-      "duree": "Instantané",
-      "desc": "Vous sucez le sang et la moelle d’un membre détaché pour revigorer votre organisme. Vous effectuez un Test d’Endurance Accessible (+4 DR) :\n• Réussite : Vous soignez 1 Blessure, plus 1 Blessure supplémentaire par DR obtenu.\n• Échec : Vous contractez le Flux sanglant."
-    },
-    {
-      "nom": "Brasse-bile",
-      "type": "Domaine de la Grande Gueule",
-      "cn": 6,
-      "portee": "Vous",
-      "cible": "ZdE Bonus de Force Mentale mètres",
-      "duree": "Bonus de Force Mentale Rounds",
-      "desc": "Vous avalez un mélange âcre de rate et de bile. Vous ainsi que tous les Ogres alliés situés dans la zone d’effet développez la Psychologie Haine envers une cible ou un groupe de cibles de votre choix pendant toute la durée du sort."
-    },
-    {
-      "nom": "Brise-dents",
-      "type": "Domaine de la Grande Gueule",
-      "cn": 8,
-      "portee": "Vous",
-      "cible": "ZdE Force Mentale mètres",
-      "duree": "Bonus de Force Mentale Rounds",
-      "desc": "Vous broyez un morceau de roc entre vos mâchoires et effectuez un Test d’Endurance Intermédiaire (+0 DR), perdant une dent par DR négatif. Si le sort réussit, vous ainsi que tous les Ogres alliés de la zone bénéficiez de :\n• +2 DR à tous les Tests d’Endurance et de Calme.\n• +1 Point d’Armure (PA) sur toutes les localisations."
-    },
-    {
-      "nom": "Brise-os",
-      "type": "Domaine de la Grande Gueule",
-      "cn": 5,
-      "portee": "Force Mentale mètres",
-      "cible": "1",
-      "duree": "Instantané",
-      "desc": "Vous broyez bruyamment des os en maudissant un adversaire. Il s’agit d’un Projectile magique à Dégâts +4 qui ignore les Points d’Armure (le Bonus d’Endurance s’applique normalement). Sur une Blessure Critique, ajoutez +20 au jet sur la table de Blessures Critiques correspondante."
-    },
-    {
-      "nom": "Dévore-cervelle",
-      "type": "Domaine de la Grande Gueule",
-      "cn": 5,
-      "portee": "Vous",
-      "cible": "Vous",
-      "duree": "Bonus de Force Mentale Rounds",
-      "desc": "Vous dévorez une tête entière pour exhaler une vague d’horreur cauchemardesque. Vous gagnez le Trait Peur (2). Si le défunt était proche d’une créature affectée par votre Peur, celle-ci subit un malus de −2 DR à ses Tests de Calme pour y résister."
-    },
-    {
-      "nom": "Du cœur au ventre",
-      "type": "Domaine de la Grande Gueule",
-      "cn": 6,
-      "portee": "Vous",
-      "cible": "ZdE Bonus de Force Mentale mètres",
-      "duree": "Bonus de Force Mentale Rounds",
-      "desc": "Vous consommez le gros intestin d’un Mournfang mâle pour insuffler une bravoure farouche. Vous et tous les Ogres alliés situés dans la zone d’effet ignorez totalement les États Brisé pendant toute la durée du sort."
-    },
-    {
-      "nom": "Festin des tombés",
-      "type": "Domaine de la Grande Gueule",
-      "cn": 9,
-      "portee": "Vous",
-      "cible": "Spécial",
-      "duree": "Bonus de Force Mentale Rounds",
-      "desc": "Vous baignez votre lame dans le sang d’un ennemi tombé pour éveiller une soif sanguinaire. Les créatures de votre choix dans la zone gagnent le Trait Vampirisme pendant la durée du sort en blessant un adversaire au corps à corps. Une cible peut tenter de résister volontairement par un Test d’Endurance Difficile (−2 DR).\nÀ la fin du sort, tout non-Ogre ayant blessé un adversaire au corps à corps doit réussir un Test de Calme Intermédiaire (+0 DR) sous peine de recevoir l’État Sonné. Si l’adversaire blessé était Infecté ou Malade, ce test subit un malus de −3 DR."
-    },
-    {
-      "nom": "Gloutonneur",
-      "type": "Domaine de la Grande Gueule",
-      "cn": 5,
-      "portee": "Bonus de Force Mentale mètres",
-      "cible": "1",
-      "duree": "Bonus de Force Mentale Rounds",
-      "desc": "Vous dévorez le cœur d’une bête puissante pour insuffler sa vigueur à une créature proche. La cible gagne +20 en Force (soit +2 à son Bonus de Force pour ses dégâts et ses tests de Force). Pour refuser ce don, elle doit réussir un Test de Calme Difficile (−2 DR).\nÀ la fin du sort, la cible doit consommer un repas copieux sous peine de recevoir 1 État Exténué."
-    },
-    {
-      "nom": "La Gueule",
-      "type": "Domaine de la Grande Gueule",
-      "cn": 11,
-      "portee": "Force Mentale mètres",
-      "cible": "ZdE Bonus de Force Mentale mètres",
-      "duree": "Bonus de Force Mentale Rounds",
-      "desc": "Vous faites surgir du sol une manifestation béante de la Grande Gueule aux mille crocs. Chaque occupant de la zone effectue un Test d’Esquive Intermédiaire (+0 DR) contre une attaque touchant une localisation aléatoire :\n• Réussite : La cible subit Dégâts +8, réduits de 1 par DR obtenu.\n• Échec : La cible subit Dégâts +10 et reçoit 3 États Enchevêtré. Pour se dégager, elle doit opposer sa Force à celle de la Gueule (Force 60). Tant qu’une victime y reste prise, elle subit à la fin de chacun de ses tours une nouvelle frappe à Dégâts +10.\nÀ la fin du sort, la Gueule disparaît : toute victime encore prisonnière subit une Blessure Critique à une localisation tirée au hasard."
-    },
-    {
-      "nom": "Saveur de la mort",
-      "type": "Domaine de la Grande Gueule",
-      "cn": 2,
-      "portee": "Vous",
-      "cible": "Vous",
-      "duree": "Instantané",
-      "desc": "En consommant une part de cadavre, vous apprenez de façon générale quand et comment la créature est morte (arme, poison, magie ou mort naturelle), sans révéler l’identité de l’auteur ni les caractéristiques détaillées de l’arme. Si la mort est saine (exempte de poison et de maladie), il est possible de consommer le reste du corps sans danger."
-    },
-    {
-      "nom": "Tripes de troll",
-      "type": "Domaine de la Grande Gueule",
-      "cn": 6,
-      "portee": "Bonus d’Endurance mètres",
-      "cible": "1",
-      "duree": "Bonus d’Endurance Rounds",
-      "desc": "Vous avalez de la bile de troll et conférez le Trait Régénération à la cible pour toute la durée du sort (les Blessures et Blessures Critiques causées par le feu ne peuvent être régénérées). Les Ogres n’en subissent aucun effet secondaire.\nTout non-Ogre qui récupère des Blessures par ce sort doit réussir un Test d’Endurance Accessible (+2 DR) sous peine de voir sa chair prendre une teinte verdâtre ou bleutée que les témoins assimilent à une mutation."
-    },
-    {
-      "nom": "Allons-y !",
-      "type": "Domaine de la Grande Waaagh",
-      "cn": 7,
-      "portee": "Vous",
-      "cible": "ZdE Bonus de Force Mentale mètres (Orques)",
-      "duree": "Bonus de Force Mentale Rounds",
-      "desc": "Vous poussez des clameurs agressives pour enflammer vos compagnons. Tous les Orques alliés de la zone (ou les Hobgobelins alliés si vous êtes vous-même un Hobgobelin) gagnent l’Élan pour leurs Tests de corps à corps pendant toute la durée du sort."
-    },
-    {
-      "nom": "Coup de boule",
-      "type": "Domaine de la Grande Waaagh",
-      "cn": 6,
-      "portee": "Bonus de Force Mentale mètres",
-      "cible": "1",
-      "duree": "Instantané",
-      "desc": "Vous projetez votre tête en avant, libérant une force verte maligne qui frappe toujours la tête de la cible. Il s’agit d’un Projectile magique à Dégâts +1, portés à Dégâts +6 si la cible possède le Talent Attirance aethyrique ou Seconde vue."
-    },
-    {
-      "nom": "Dur comme le roc",
-      "type": "Domaine de la Grande Waaagh",
-      "cn": 3,
-      "portee": "Bonus de Force Mentale mètres",
-      "cible": "1",
-      "duree": "Bonus de Force Mentale Rounds",
-      "desc": "Vous imprégnez la cible de Waaagh : elle devient belliqueuse et résistante, acquiert la Psychologie Haine envers tous ses ennemis, ignore les effets négatifs de ses États et maladies, et bénéficie de +2 DR à tous les Tests fondés sur l’Endurance."
-    },
-    {
-      "nom": "Éclate-cervelle",
-      "type": "Domaine de la Grande Waaagh",
-      "cn": 5,
-      "portee": "Bonus de Force Mentale mètres",
-      "cible": "1",
-      "duree": "Instantané",
-      "desc": "Vous fusillez la cible du regard pour lui asséner une décharge mentale violente. Elle tombe À Terre et reçoit l’État Sonné, plus 1 État Sonné supplémentaire par DR obtenu sur votre Test d’incantation.\nSi la cible accumule plus d’États Sonné que son Bonus d’Endurance, elle doit réussir un Test de Calme Accessible (+2 DR) sous peine de subir une Blessure Critique à la tête."
-    },
-    {
-      "nom": "Frappez-les, les gars !",
-      "type": "Domaine de la Grande Waaagh",
-      "cn": 6,
-      "portee": "Bonus de Force Mentale mètres",
-      "cible": "Spécial",
-      "duree": "Instantané",
-      "desc": "Vos cris d’encouragement emplissent vos alliés de ferveur. Pour chaque DR obtenu sur votre Test d’incantation, vous pouvez accorder l’Élan à un Orque, Gobelin ou Hobgobelin allié situé à portée (les cibles bénéficiant déjà de l’Élan restent inchangées)."
-    },
-    {
-      "nom": "La Main de Gork",
-      "type": "Domaine de la Grande Waaagh",
-      "cn": 9,
-      "portee": "Force Mentale mètres",
-      "cible": "Spécial",
-      "duree": "Bonus de Force Mentale Rounds",
-      "desc": "Vous conjurez une énorme main verte éthérée qui saisit 1d10 cibles de votre choix pour les déposer à portée, distantes d’au moins votre Bonus de Force Mentale mètres les unes des autres. À l’atterrissage, elles gagnent immédiatement l’Élan si elles engagent aussitôt le combat au corps à corps."
-    },
-    {
-      "nom": "Le Soleil mauvais",
-      "type": "Domaine de la Grande Waaagh",
-      "cn": 12,
-      "portee": "Bonus de Force Mentale mètres",
-      "cible": "ZdE Force Mentale mètres",
-      "duree": "Bonus de Force Mentale Rounds",
-      "desc": "Chargé d’une immense puissance, vous faites naître dans les cieux un noyau ardent orné de défenses et d’un rictus grimaçant. Toutes les cibles présentes dans la zone d’effet subissent 8 + DR Dégâts à la fin de chaque Round et doivent réussir un Test d’Endurance Intermédiaire (+0 DR) sous peine de recevoir 1 État Enflammé supplémentaire."
-    },
-    {
-      "nom": "Mork nous protège !",
-      "type": "Domaine de la Grande Waaagh",
-      "cn": 8,
-      "portee": "Bonus de Force Mentale mètres",
-      "cible": "Spécial",
-      "duree": "Bonus de Force Mentale Rounds",
-      "desc": "Vous implorez Mork de protéger vos alliés. Pour chaque DR obtenu sur votre Test d’incantation, un Orque, Gobelin ou Hobgobelin allié situé à portée reçoit le Trait Protection (10+). Si une cible possède déjà une Protection, celle-ci s’améliore de 1 (sans jamais dépasser 7+)."
-    },
-    {
-      "nom": "Pied de Gork",
-      "type": "Domaine de la Grande Waaagh",
-      "cn": 10,
-      "portee": "Bonus de Force Mentale mètres",
-      "cible": "ZdE Bonus de Force Mentale mètres",
-      "duree": "Instantané",
-      "desc": "Vous hurlez au ciel en agitant les mains : le pied titanesque de Gork s’abat et écrase la zone. Toutes les cibles présentes tombent À Terre et subissent 8 Dégâts ignorant les Points d’Armure (à une localisation aléatoire). Un Test d’Esquive Difficile (−1 DR) réussi permet de réduire les dégâts à 4."
-    },
-    {
-      "nom": "Poings de Gork",
-      "type": "Domaine de la Grande Waaagh",
-      "cn": 2,
-      "portee": "Vous",
-      "cible": "Vous",
-      "duree": "Bonus de Force Mentale Rounds",
-      "desc": "Vos poings noueux grossissent démesurément et durcissent comme du fer. Vous devez lâcher tout ce que vous tenez et ne pouvez attaquer qu’à mains nues avec Corps à corps (Bagarre) fixé à 55 et Arme (Poings) +9 infligeant BF + 9 Dégâts magiques."
-    },
-    {
-      "nom": "Regard de Mork",
-      "type": "Domaine de la Grande Waaagh",
-      "cn": 5,
-      "portee": "Force Mentale mètres",
-      "cible": "Spécial",
-      "duree": "Instantané",
-      "desc": "Un rayon destructeur d’énergie fulgurante jaillit de vos yeux et frappe en ligne droite sur toute la portée. Toute créature vivante située sur sa trajectoire subit un Projectile magique à Dégâts +4. Les structures d’Endurance égale ou inférieure à 65 situées sur la ligne subissent également ces dégâts."
-    },
-    {
-      "nom": "WAAAGH !",
-      "type": "Domaine de la Grande Waaagh",
-      "cn": 12,
-      "portee": "Vous",
-      "cible": "ZdE Force Mentale mètres (tous les Orques, Gobelins et assimilés, alliés ou non)",
-      "duree": "Bonus de Force Mentale Rounds",
-      "desc": "Une vague irrépressible d’énergie magique émane de vous et galvanise tous les Peaux-Vertes des alentours. Tous les Orques, Gobelins et Hobgobelins présents dans la zone d’effet (alliés ou non) gagnent l’Élan, perdent tous leurs États Brisé et bénéficient d’un bonus de +2 DR à leurs Tests de Calme et d’Endurance."
-    },
-    {
-      "nom": "Bonne Volonté",
-      "type": "Domaine de la Magie naturelle",
-      "cn": 0,
-      "portee": "Vous",
-      "cible": "ZdE Bonus de Sociabilité mètres",
-      "duree": "Bonus de Force Mentale minutes",
-      "desc": "Vous installez une atmosphère de bienveillance et de concorde. Tous les Tests de Sociabilité effectués dans la zone d’effet gagnent +1 DR. De plus, les effets d’Animosité et de Haine sont totalement neutralisés dans la zone pendant toute la durée du sort."
-    },
-    {
-      "nom": "Borne sinistre",
-      "type": "Domaine de la Magie naturelle",
-      "cn": 9,
-      "portee": "Spécial",
-      "cible": "Spécial",
-      "duree": "1 mois",
-      "desc": "Vous gravez et plantez en terre un pieu de bois qui repousse pendant un mois un type de créature choisi lors de l’apprentissage de ce sort (le sort peut être appris plusieurs fois, pour un type distinct à chaque fois).\nToute créature du type choisi qui s’approche à moins de 100 mètres de la borne doit réussir un Test de Calme Intermédiaire (+0 DR) sous peine de recevoir l’État Brisé. Lorsqu’elle se libère de cet État Brisé, la créature effectue un Test d’Intuition Intermédiaire (+0 DR) : en cas de réussite, elle comprend que cette panique était d’origine magique."
-    },
-    {
-      "nom": "Charme protecteur",
-      "type": "Domaine de la Magie naturelle",
-      "cn": 0,
-      "portee": "Contact",
-      "cible": "Spécial",
-      "duree": "Bonus de Force Mentale jours",
-      "desc": "Vous enchantez un bijou ou une babiole d’un voile protecteur. Tant que la cible porte ce charme sur elle, elle bénéficie de +2 DR à tous ses Tests pour résister aux effets magiques et à la Corruption."
-    },
-    {
-      "nom": "Chevaucher l’Obscurité",
-      "type": "Domaine de la Magie naturelle",
-      "cn": 0,
       "portee": "Vous",
       "cible": "Vous",
       "duree": "Bonus de Force Mentale minutes",
-      "desc": "Votre esprit quitte votre corps charnel et s’aventure dans la Haie. Pendant ce temps, votre corps physique reste immobile et insensible. Votre esprit devient invisible, silencieux, n’a aucune prise sur le monde matériel et acquiert le Trait Éthéré. Vous voyez et touchez les esprits, les démons et les créatures Éthérées (même invisibles), et eux-mêmes peuvent vous voir et interagir avec vous.\nTout dégât magique subi met immédiatement fin au sort. À l’échéance, votre esprit réintègre votre corps ; si votre corps est tué pendant ce voyage, votre esprit est condamné à errer pour l’éternité."
+      "desc": "Un manteau d’ombres donne aux observateurs une image fausse de vos actes : chaque Round, vous décrivez au MJ votre action réelle et l’action que vous semblez faire (lire un livre pendant que vous le rangez dans votre sac). Les sons que vous faites ne sont pas masqués et l’illusion n’en crée aucun."
     },
     {
-      "nom": "Dague de l’Art",
-      "type": "Domaine de la Magie naturelle",
+      "nom": "Ombres de splendeur",
+      "type": "Uglu - Gris - Domaine de l'Ombre",
       "cn": 4,
-      "portee": "Vous",
-      "cible": "Vous",
-      "duree": "Bonus de Force Mentale Rounds",
-      "desc": "Vous métamorphosez une brindille de moins de 20 centimètres en une dague Magique infligeant BF + 2 Dégâts. Contre une cible possédant le Trait Éthéré ou le Trait Corruption (quel qu’en soit le degré), elle inflige BF + 8 Dégâts.\nVous pouvez maintenir le sort au-delà de sa durée initiale en réussissant un Test de Focalisation Intermédiaire (+0 DR) à chaque Round supplémentaire."
-    },
-    {
-      "nom": "Joie de Halãtha",
-      "type": "Domaine de la Magie naturelle",
-      "cn": 0,
       "portee": "Contact",
       "cible": "1",
-      "duree": "Bonus de Sociabilité heures",
-      "desc": "Vous accordez la bénédiction d’une divinité de la fertilité. Pendant toute la durée du sort, la cible conçoit un enfant dès lors qu’une union fertile est biologiquement possible. Le sort prend fin dès la première conception."
-    },
-    {
-      "nom": "L’Expulsion",
-      "type": "Domaine de la Magie naturelle",
-      "cn": 8,
-      "portee": "Bonus de Force Mentale mètres",
-      "cible": "1",
-      "duree": "1d10 ans",
-      "desc": "Vous ordonnez le bannissement d’une créature Éthérée ou Démoniaque. La cible doit réussir un Test de Force Mentale Intermédiaire (+0 DR) sous peine de perdre un nombre de Blessures égal à votre Bonus de Force Mentale (ignorant l’Armure et le Bonus d’Endurance). Si cette perte réduit la cible à 0 Blessure ou moins, elle est bannie du monde matériel pendant 1d10 ans."
-    },
-    {
-      "nom": "Marée d’argent",
-      "type": "Domaine de la Magie naturelle",
-      "cn": 4,
-      "portee": "Vous",
-      "cible": "Vous",
-      "duree": "1d10 heures",
-      "desc": "Vous tissez un charme de prospérité qui attire les sous égarés. Au fil des 1d10 heures que dure le sort, vos pas vous mènent à découvrir de petites pièces perdues, vous rapportant au total 1d10 sous de cuivre à l’échéance."
-    },
-    {
-      "nom": "Nepenthés",
-      "type": "Domaine de la Magie naturelle",
-      "cn": 0,
-      "portee": "Contact",
-      "cible": "Spécial",
-      "duree": "Bonus de Force Mentale heures",
-      "desc": "Vous préparez un philtre argenté versé dans une coupe. Quiconque le boit pendant la durée du sort peut choisir d’oublier définitivement de sa mémoire un individu de son choix."
-    },
-    {
-      "nom": "Œil du berger",
-      "type": "Domaine de la Magie naturelle",
-      "cn": 0,
-      "portee": "Spécial",
-      "cible": "Spécial",
-      "duree": "Instantané",
-      "desc": "En plongeant un fragment de matière organique d’une créature dans un récipient d’eau, vous scrutez les reflets pendant une durée de 10 moins votre Bonus d’Initiative minutes. Vous apprenez alors le lieu exact où elle se trouve, à moins qu’elle ne soit protégée contre la détection ou hors du monde."
-    },
-    {
-      "nom": "Panacée",
-      "type": "Domaine de la Magie naturelle",
-      "cn": 0,
-      "portee": "Contact",
-      "cible": "Spécial",
-      "duree": "Bonus de Dextérité heures",
-      "desc": "Vous préparez un breuvage curatif. Quiconque boit cette potion pendant la durée du sort récupère un nombre de Blessures égal à votre Bonus de Dextérité et guérit d’une maladie de votre choix.\nSurpuissance :\n• Chaque +2 DR : Guérit 1 maladie supplémentaire."
-    },
-    {
-      "nom": "Pas imperceptible",
-      "type": "Domaine de la Magie naturelle",
-      "cn": 7,
-      "portee": "Vous",
-      "cible": "Vous",
       "duree": "Bonus de Force Mentale minutes",
-      "desc": "Vous voilez totalement votre nature magique aux yeux de ceux qui ressentent les Vents. Vous devenez invisible aux Talents Seconde vue et Sens de la magie, et gagnez +2 DR à vos Tests de Discrétion face aux démons, esprits et créatures Éthérées.\nTant que le sort est actif, vous ne pouvez ni lancer, ni canaliser (Focalisation), ni dissiper la magie. Vous pouvez dissiper vous-même ce sort à votre Tour."
+      "desc": "Un objet jusqu’à 70 Enc paraît très précieux — jusqu’à 5 fois la valeur du Guide du consommateur (WFRP p. 288), au choix du lanceur — ou sans aucune valeur (usé, brisé, faux évident), sans changer sa fonction. Toute personne qui interagit avec vous à son sujet fait un Test d’Intuition Intermédiaire (+0 DR) pour sentir que quelque chose d’anormal se passe (automatique si vous l’attaquez). Avec Seconde Vue : Test d’Intuition à −2 DR pour reconnaître l’enchantement."
     },
     {
-      "nom": "Philtre d’amour",
-      "type": "Domaine de la Magie naturelle",
-      "cn": 10,
-      "portee": "Contact",
-      "cible": "Spécial",
-      "duree": "Jusqu’à minuit",
-      "desc": "Vous enchantez du miel dans une coupe pour distiller un amour irrépressible. Quiconque boit ce philtre s’éprend passionnément, jusqu’à minuit, de la première personne rencontrée qu’il est susceptible de trouver attirante."
-    },
-    {
-      "nom": "Protection contre le wyrd",
-      "type": "Domaine de la Magie naturelle",
-      "cn": 4,
-      "portee": "Contact",
-      "cible": "1",
-      "duree": "Bonus de Force Mentale heures",
-      "desc": "Vous opposez votre Test de Force Mentale à celui de la cible. Si vous remportez l’opposition, la cible subit un malus de −2 DR à tous ses Tests de Langue (Magick) et de Focalisation destinés à lancer ou canaliser des sorts des Domaines de la Sorcellerie, de la Nécromancie, de la Démonologie ou du Chaos."
-    },
-    {
-      "nom": "Revigorer",
-      "type": "Domaine de la Magie naturelle",
-      "cn": 2,
-      "portee": "Contact",
-      "cible": "1",
-      "duree": "Bonus de Force Mentale Rounds",
-      "desc": "Vous touchez la cible pour dissiper son épuisement. Le sort retire définitivement 1 État Exténué de la cible."
-    },
-    {
-      "nom": "Sachet de protection",
-      "type": "Domaine de la Magie naturelle",
-      "cn": 5,
-      "portee": "Contact",
-      "cible": "Spécial",
-      "duree": "1 semaine + 1 semaine par DR",
-      "desc": "Vous confectionnez un sachet d’herbes protectrices à porter autour du cou. Tant qu’il est porté, son possesseur bénéficie d’un bonus de +1 DR à ses Tests de Calme contre les effets surnaturels (y compris la Peur et la Terreur causées par les Morts-vivants et les démons) ainsi que de +1 DR à ses Tests de Résistance contre les maladies et les poisons. Ce charme dure 1 semaine, plus 1 semaine supplémentaire par DR obtenu sur votre Test d’incantation."
-    },
-    {
-      "nom": "Séparer les branches",
-      "type": "Domaine de la Magie naturelle",
-      "cn": 0,
-      "portee": "Vous",
-      "cible": "Vous",
-      "duree": "Initiative minutes",
-      "desc": "Vos pupilles se dilatent de façon surnaturelle, ouvrant votre regard sur le royaume des esprits. Pendant toute la durée du sort, vous percevez distinctement toutes les créatures invisibles ainsi que les entités éthérées."
-    },
-    {
-      "nom": "Crâne hurlant",
-      "type": "Domaine de la Nécromancie",
-      "cn": 8,
-      "portee": "Force Mentale mètres",
-      "cible": "Spécial",
-      "duree": "Instantané",
-      "desc": "Vous projetez un crâne noir cerclé de flammes verdâtres qui file en ligne droite sur toute la portée, à travers les obstacles et en suivant le relief. Il s’agit d’un Projectile magique à Dégâts +5 qui épargne totalement les Morts-vivants. Toute créature vivante qui perd au moins 1 Blessure suite à ce tir doit réussir un Test de Calme Intermédiaire (+0 DR) sous peine de recevoir l’État Brisé."
-    },
-    {
-      "nom": "L’appel de Vanhel",
-      "type": "Domaine de la Nécromancie",
-      "cn": 6,
-      "portee": "Force Mentale mètres",
-      "cible": "Spécial",
-      "duree": "Instantané",
-      "desc": "Vous inondez vos serviteurs Morts-vivants de torrents de Dhar. Chaque créature Morte-vivante ciblée à portée gagne immédiatement un Mouvement ou une Action gratuite."
-    },
-    {
-      "nom": "Réanimation",
-      "type": "Domaine de la Nécromancie",
-      "cn": 8,
-      "portee": "Force Mentale mètres",
-      "cible": "ZdE Bonus de Force Mentale mètres",
-      "duree": "Jusqu’au lever du soleil",
-      "desc": "Vous infusez du Dhar visqueux dans les cadavres de la zone. Un nombre de corps égal à votre Bonus de Force Mentale plus vos DR d’incantation se relèvent immédiatement sous forme de Zombies ou de Squelettes, À Terre, sous votre contrôle absolu jusqu’au lever du soleil.\nSurpuissance :\n• Chaque +2 DR : Relève 1 cadavre supplémentaire."
-    },
-    {
-      "nom": "Relever les morts",
-      "type": "Domaine de la Nécromancie",
-      "cn": 7,
-      "portee": "Force Mentale mètres",
-      "cible": "ZdE Bonus de Force Mentale mètres",
-      "duree": "Jusqu’au lever du soleil",
-      "desc": "Vous déversez un flot de Dhar sur le sol pour éveiller les défunts. À la fin du Round, 1 + DR Squelettes surgissent de terre, À Terre. Ils obéissent à vos ordres simples jusqu’au lever du soleil.\nSurpuissance :\n• Chaque +2 DR : Anime 1 Squelette supplémentaire."
-    },
-    {
-      "nom": "Chapardeur",
-      "type": "Domaine de la Petite Waaagh",
-      "cn": 3,
-      "portee": "Force Mentale mètres",
-      "cible": "1",
-      "duree": "Instantané",
-      "desc": "Vous faites surgir deux mains vertes spectrales qui tentent de faire les poches d’une cible à portée avec une Compétence d’Escamotage fixée à 55. La cible peut remarquer les mains et son butin si elle réussit un Test de Perception Intermédiaire (+0 DR)."
-    },
-    {
-      "nom": "Coups en traître",
-      "type": "Domaine de la Petite Waaagh",
-      "cn": 8,
-      "portee": "Vous",
-      "cible": "ZdE Bonus de Force Mentale mètres (Orques et Gobelins)",
-      "duree": "Bonus de Force Mentale Rounds",
-      "desc": "Vous enchantez les attaques de vos compagnons d’une malice perfide pour exploiter les failles de l’adversaire. Tous les Orques et Gobelins alliés situés dans la zone d’effet voient leurs coups gagner les Qualités Empaleuse et Perforante pendant toute la durée du sort."
-    },
-    {
-      "nom": "Démangeaison",
-      "type": "Domaine de la Petite Waaagh",
-      "cn": 4,
-      "portee": "Bonus de Force Mentale mètres",
-      "cible": "1",
-      "duree": "Bonus de Force Mentale Rounds",
-      "desc": "En vous grattant frénétiquement et en vociférant des jurons d’hygiène douteuse, vous accablez votre adversaire de vermine fongique. La cible subit un malus de −1 DR à tous ses Tests, porté à −2 DR si elle porte une armure de métal."
-    },
-    {
-      "nom": "Don du Dieu-Araignée",
-      "type": "Domaine de la Petite Waaagh",
-      "cn": 3,
-      "portee": "Vous",
-      "cible": "ZdE Bonus de Force Mentale mètres (Gobelins des forêts)",
-      "duree": "Bonus de Force Mentale Rounds",
-      "desc": "Vous sifflez une mélopée stridente en hommage au Festin d’au-delà. Tous les Gobelins des forêts alliés situés dans la zone d’effet gagnent le Trait Venin (Intermédiaire). Si une cible possède déjà le Trait Venin, sa virulence passe à la difficulté Difficile (−1 DR)."
-    },
-    {
-      "nom": "Du calme !",
-      "type": "Domaine de la Petite Waaagh",
-      "cn": 2,
-      "portee": "Force Mentale mètres",
-      "cible": "1 (maximum)",
-      "duree": "Bonus de Force Mentale minutes",
-      "desc": "Vous adressez un grognement autoritaire à une bête à portée. Une créature ciblée parmi les Squigs, Loups géants, Araignées (de toute taille) ou Snotlings se soumet aussitôt et suit fidèlement vos ordres avec la docilité d’un animal dressé pendant toute la durée du sort."
-    },
-    {
-      "nom": "Gork va arranger ça",
-      "type": "Domaine de la Petite Waaagh",
+      "nom": "Linceul de ténèbres",
+      "type": "Uglu - Gris - Domaine de l'Ombre",
       "cn": 5,
       "portee": "Force Mentale mètres",
-      "cible": "1",
-      "duree": "Bonus de Force Mentale Rounds",
-      "desc": "Vous pointez un doigt menaçant vers un ennemi en appelant le courroux de Gork. La cible reçoit 1 État Exténué qui persiste pendant toute la durée du sort."
-    },
-    {
-      "nom": "La Grande Rancune verte",
-      "type": "Domaine de la Petite Waaagh",
-      "cn": 20,
-      "portee": "Bonus de Force Mentale mètres",
       "cible": "ZdE Bonus de Force Mentale mètres",
       "duree": "Bonus de Force Mentale Rounds",
-      "desc": "Vous canalisez la haine et les rancœurs accumulées des Gobelins en une malédiction fielleuse. Pendant toute la durée du sort, toute attaque réussie portée par un Gobelin allié contre un ennemi situé dans la zone d’effet compte automatiquement comme un Coup Critique."
-    },
-    {
-      "nom": "Malédiction de la Mauvaise Lune",
-      "type": "Domaine de la Petite Waaagh",
-      "cn": 9,
-      "portee": "Bonus de Force Mentale mètres",
-      "cible": "ZdE Bonus de Force Mentale mètres",
-      "duree": "Bonus de Force Mentale Rounds",
-      "desc": "Vous hurlez au ciel et invoquez une lune blafarde au rictus gobelinoïde grimaçant. Tous les ennemis présents dans la zone d’effet reçoivent 1 État Exténué et sont frappés d’une lourde infortune, ne pouvant plus dépenser de Points de Chance pendant toute la durée du sort."
-    },
-    {
-      "nom": "Mork te veut !",
-      "type": "Domaine de la Petite Waaagh",
-      "cn": 9,
-      "portee": "Bonus de Force Mentale mètres",
-      "cible": "1",
-      "duree": "Instantané",
-      "desc": "Vous pincez les doigts d’un geste narquois : une gigantesque main verte descend du ciel pour empoigner la cible. Celle-ci doit réussir un Test opposé de Force face à la poigne de la main (dotée d’une Force de 80).\nEn cas d’échec, elle subit 10 Dégâts à la localisation Corps, puis est hissée et lâchée dans le vide, chutant de 2d10 mètres. Si elle remporte l’opposition, elle se dégage sans subir le moindre effet."
-    },
-    {
-      "nom": "Mots malins",
-      "type": "Domaine de la Petite Waaagh",
-      "cn": 0,
-      "portee": "Force Mentale mètres",
-      "cible": "1",
-      "duree": "Bonus de Force Mentale minutes",
-      "desc": "Vous invoquez la ruse de Mork pour travestir vos borborygmes. Votre auditeur entend un discours parfaitement civilisé et fluide, comme si vous parliez couramment sa propre langue maternelle. Ce sort facilite uniquement la compréhension mutuelle, sans octroyer de bonus social ni d’ascendant psychologique."
-    },
-    {
-      "nom": "Regard vengeur",
-      "type": "Domaine de la Petite Waaagh",
-      "cn": 7,
-      "portee": "Force Mentale mètres",
-      "cible": "ZdE Bonus de Force Mentale mètres",
-      "duree": "Instantané",
-      "desc": "Vous projetez de vos yeux des éclairs verts crépitants de rancune pure qui foudroient la zone ciblée. Il s’agit d’un Projectile magique à Dégâts +4 affectant tous les occupants de la zone. Quiconque perd au moins 1 Blessure suite à cette frappe doit réussir un Test de Calme Intermédiaire (+0 DR) sous peine de recevoir l’État Sonné."
-    },
-    {
-      "nom": "Voile de la nuit",
-      "type": "Domaine de la Petite Waaagh",
-      "cn": 5,
-      "portee": "Bonus de Force mètres",
-      "cible": "ZdE Bonus de Force Mentale mètres",
-      "duree": "Bonus de Force Mentale Rounds",
-      "desc": "Vous lancez un champignon noir vénéneux qui éclate en un épais nuage de ténèbres impénétrables. Quiconque s’y trouve plongé reçoit l’État Aveuglé (à moins de posséder Vision nocturne ou Vision dans le noir). Toute créature qui tente de s’y déplacer doit réussir un Test de Perception Intermédiaire (+0 DR) sous peine de trébucher et de tomber immédiatement À Terre."
-    },
-    {
-      "nom": "Bonne santé",
-      "type": "Domaine de la Sorcellerie",
-      "cn": 4,
-      "portee": "Contact",
-      "cible": "1",
-      "duree": "Instantané",
-      "desc": "Vos mains s’illuminent d’une clarté jaune apaisante. La cible récupère un nombre de Blessures égal à votre Bonus de Force Mentale et perd 1 État Exténué ainsi que 1 État Sonné.\nSurpuissance :\n• +3 DR : La portée devient Bonus de Force Mentale mètres."
-    },
-    {
-      "nom": "Dégradation",
-      "type": "Domaine de la Sorcellerie",
-      "cn": 14,
-      "portee": "Bonus de Force Mentale mètres",
-      "cible": "Spécial",
-      "duree": "Instantané",
-      "desc": "Vous frappez de flétrissure et de désolation une taverne, un puits, un champ ou un animal domestique. Les vivres rancissent et pourrissent, l’eau devient saumâtre et imbuvable, les cultures se gâtent sur pied, ou l’animal devient totalement stérile et improductif. Si vous ciblez un animal, il dépérit et meurt dans un délai de 24 moins vos DR d’incantation en jours."
-    },
-    {
-      "nom": "Glamour",
-      "type": "Domaine de la Sorcellerie",
-      "cn": 4,
-      "portee": "Contact",
-      "cible": "1 adulte",
-      "duree": "Bonus de Force Mentale heures",
-      "desc": "Vous altérez magiquement les traits de la cible afin qu’elle paraisse avoir l’âge que vous désirez, dans les limites naturelles de l’âge adulte pour son espèce. Sa condition physique et ses caractéristiques restent inchangées."
-    },
-    {
-      "nom": "Horreur hantante",
-      "type": "Domaine de la Sorcellerie",
-      "cn": 8,
-      "portee": "Contact",
-      "cible": "Spécial",
-      "duree": "Force Mentale jours",
-      "desc": "Vous maudissez un lieu clos ou une clairière en le saturant de visions cauchemardesques éveillées. Toute créature qui y pénètre (à l’exception des sorcières et de leurs familiers) reçoit immédiatement 1 État Exténué, puis doit tenter un Test de Calme Intermédiaire (+0 DR) : en cas d’échec, elle reçoit 1 État Exténué supplémentaire ainsi que l’État Brisé. Ces États persistent tant que la victime ne quitte pas les lieux."
-    },
-    {
-      "nom": "Malédiction de douleur paralysante",
-      "type": "Domaine de la Sorcellerie",
-      "cn": 10,
-      "portee": "Force Mentale mètres",
-      "cible": "1",
-      "duree": "Bonus de Force Mentale Rounds",
-      "desc": "Vous projetez des affres de souffrance magique sur une localisation précise de votre cible :\n• Corps : La cible reçoit +1 État Exténué et doit réussir un Test d’Endurance Difficile (−2 DR) sous peine de tomber À Terre.\n• Tête : La cible reçoit +1 État Sonné et doit réussir un Test d’Endurance Accessible (+2 DR) sous peine de recevoir 1 État Sonné supplémentaire par DR négatif.\n• Membre : Le membre ciblé devient complètement inerte et inutilisable, comme s’il avait été amputé.\nLes États Exténué et Sonné infligés par ce sort durent pour toute sa durée. Vous pouvez consacrer une Action et réussir un Test de Focalisation Accessible (+2 DR) pour frapper une nouvelle localisation encore indemne."
-    },
-    {
-      "nom": "Malédiction de malchance",
-      "type": "Domaine de la Sorcellerie",
-      "cn": 8,
-      "portee": "Force Mentale mètres",
-      "cible": "1",
-      "duree": "Bonus de Force Mentale minutes",
-      "desc": "Vous saturez la cible de présages néfastes : elle subit −1 DR à tous ses Tests et ne peut dépenser aucun Point de Chance. Si elle est dépourvue de Points de Chance (ou dans l’incapacité d’en utiliser), elle doit relancer systématiquement tous ses résultats de dés 01-05.\nSi vous détenez un objet personnel ou une mèche de cheveux de la cible, la portée passe à Bonus de Force Mentale miles sans nécessiter de ligne de vue, et la durée est portée à Bonus de Force Mentale jours."
-    },
-    {
-      "nom": "Mauvais œil",
-      "type": "Domaine de la Sorcellerie",
-      "cn": 6,
-      "portee": "10 mètres maximum",
-      "cible": "1 maximum",
-      "duree": "Instantané",
-      "desc": "Vous ancrez votre regard glacial dans celui de la cible et engagez un Test opposé d’Intimidation ou de Calme, auquel vous ajoutez les DR obtenus lors de votre Test d’incantation.\nSi vous l’emportez, la cible subit votre Trait Peur (1) pour toute la rencontre et reçoit 1 État Exténué, plus 1 État Exténué supplémentaire par tranche de +3 DR d’écart. Si votre écart atteint +6 DR ou plus, elle reçoit également l’État Brisé."
-    },
-    {
-      "nom": "Menace rampante",
-      "type": "Domaine de la Sorcellerie",
-      "cn": 6,
-      "portee": "Force Mentale mètres",
-      "cible": "1",
-      "duree": "Bonus de Force Mentale Rounds",
-      "desc": "Vous faites sourdre de terre un essaim de bêtes grouillantes (rats géants, araignées géantes ou vermines similaires) doté du Trait Nuée, qui vient immédiatement Engager la cible au corps à corps. Vous pouvez consacrer une Action et réussir un Test de Charme animal Intermédiaire (+0 DR) pour réorienter un ou plusieurs essaims vers une nouvelle cible. À la fin du sort, les créatures restantes s’évanouissent dans l’ombre."
-    },
-    {
-      "nom": "Flot de Corruption",
-      "type": "Domaine de Nurgle",
-      "cn": 9,
-      "portee": "Spécial",
-      "cible": "Spécial",
-      "duree": "Instantané",
-      "desc": "Votre mâchoire se distend abominablement pour régurgiter un torrent écœurant de fange pestilentielle sous la forme d’une attaque de Souffle (Acide et Poison). Il s’agit d’un Projectile magique non opposé infligeant des Dégâts égaux à votre Bonus d’Endurance plus vos DR d’incantation, ignorant les Points d’Armure (le Bonus d’Endurance de la cible s’applique).\nToute cible qui perd plus de Blessures que son propre Bonus d’Endurance doit réussir un Test d’Endurance Intermédiaire (+0 DR) sous peine de contracter immédiatement la maladie de la Pourriture du sang."
-    },
-    {
-      "nom": "Inflammation suppurée",
-      "type": "Domaine de Nurgle",
-      "cn": 5,
-      "portee": "Bonus de Force Mentale mètres",
-      "cible": "1",
-      "duree": "Instantané",
-      "desc": "Vous provoquez une effervescence putride au sein des chairs meurtries de l’adversaire. L’une de ses Blessures non soignées s’infecte instantanément et devient une Blessure Suppurée."
-    },
-    {
-      "nom": "Miasme de pestilence",
-      "type": "Domaine de Nurgle",
-      "cn": 6,
-      "portee": "Vous",
-      "cible": "ZdE Bonus de Force Mentale mètres",
-      "duree": "Bonus de Force Mentale Rounds",
-      "desc": "Une brume méphitique et vaporeuse se condense autour de vous. Toute créature vivante présente dans la zone d’effet doit réussir un Test d’Endurance Difficile (−2 DR) sous peine de subir le Symptôme de Nausée pendant toute la durée du sort. Les dévoués de Nurgle, les moines de la peste skavens et les créatures non vivantes (Morts-vivants, démons, créatures Artificielles et Éthérées) en sont totalement préservés."
-    },
-    {
-      "nom": "Consentement",
-      "type": "Domaine de Slaanesh",
-      "cn": 5,
-      "portee": "Contact",
-      "cible": "1",
-      "duree": "Bonus de Force Mentale Rounds",
-      "desc": "Votre fluide magique sature les sens de la cible de sensations extatiques et indolentes. Au début de chacun de ses Rounds, elle doit réussir un Test d’Endurance Intermédiaire (+0 DR) sous peine de perdre tout Mouvement et toute Action pour le Round en cours."
-    },
-    {
-      "nom": "De la douleur le plaisir",
-      "type": "Domaine de Slaanesh",
-      "cn": 6,
-      "portee": "Contact",
-      "cible": "1",
-      "duree": "Bonus de Force Mentale Rounds",
-      "desc": "Vous transmutez les signaux de douleur de la cible en vagues de jouissance indicible : elle gagne le Trait Indolore pendant toute la durée du sort.\nCependant, si elle subit une Blessure Critique, elle doit réussir un Test d’Endurance Accessible (+2 DR) sous peine de lâcher immédiatement ses armes et de demeurer totalement sans défense, submergée par l’extase."
-    },
-    {
-      "nom": "Fantasmagorie",
-      "type": "Domaine de Slaanesh",
-      "cn": 8,
-      "portee": "Vous",
-      "cible": "ZdE Bonus de Force Mentale mètres",
-      "duree": "Bonus de Force Mentale Rounds",
-      "desc": "Des apparitions surnaturelles et envoûtantes emplissent la zone d’une aura troublante. Vous ainsi que tous vos alliés situés dans la zone d’effet gagnez le Trait Distrayant pour toute la durée du sort (les bénéficiaires de cet effet ne se distraient pas entre eux)."
-    },
-    {
-      "nom": "Don de Tzeentch",
-      "type": "Domaine de Tzeentch",
-      "cn": 9,
-      "portee": "Vous",
-      "cible": "Vous",
-      "duree": "Bonus d’Intelligence jours",
-      "desc": "L’Architecte du Destin tord votre esprit pour y déposer une révélation occulte. Vous choisissez un sort issu de n’importe quel Domaine de magie : vous pouvez le lancer pendant toute la durée du sort comme si vous l’aviez mémorisé, sans toutefois pouvoir le transcrire dans un grimoire. Une Incantation Imparfaite met immédiatement fin au Don."
-    },
-    {
-      "nom": "Trahison de Tzeentch",
-      "type": "Domaine de Tzeentch",
-      "cn": 6,
-      "portee": "Force Mentale mètres",
-      "cible": "ZdE Bonus d’Initiative mètres",
-      "duree": "Bonus d’Intelligence Rounds",
-      "desc": "Vous insinuez des filaments de paranoïa et de fiel dans l’esprit des cibles de la zone. Elles acquièrent la Psychologie Animosité envers leurs propres alliés et ne peuvent plus leur transmettre d’Élan (sauf si elles sont immunisées à l’Animosité).\nDe plus, lorsqu’une cible obtient un Coup Critique lors d’une attaque, elle doit réussir un Test de Calme Difficile (−2 DR) sous peine de diriger sa frappe contre son allié le plus proche."
-    },
-    {
-      "nom": "Transformation de Tzeentch",
-      "type": "Domaine de Tzeentch",
-      "cn": 12,
-      "portee": "Bonus de Force Mentale mètres",
-      "cible": "1",
-      "duree": "Bonus de Force Mentale Rounds",
-      "desc": "Des filaments de feu éthérique surgissent du sol et enserrent la cible dans un cocon d’énergie mutagène. La cible est jetée À Terre et demeure sans défense pendant toute la durée du sort.\nÀ la fin de chacun de ses Rounds, elle doit effectuer un Test d’Endurance Intermédiaire (+0 DR) sous peine de recevoir +1 Point de Corruption."
-    },
-    {
-      "nom": "Déflagration mentale",
-      "type": "Haute Magie",
-      "cn": 7,
-      "portee": "Ligne de vue",
-      "cible": "ZdE Bonus de Force Mentale mètres",
-      "duree": "Instantané",
-      "desc": "Réservé aux Slann. Vous projetez une violente onde d’énergie psychique contre vos adversaires. Tous les ennemis situés dans la zone d’effet subissent des Dégâts égaux à votre Bonus d’Intelligence + 6 (portés à +6 Dégâts supplémentaires contre les créatures Démoniaques et les Morts-vivants). Cette attaque ignore les Points d’Armure mais soustrait normalement le Bonus d’Endurance de la cible.\nDe plus, chaque ennemi touché doit réussir un Test d’Intelligence Accessible (+2 DR) sous peine de recevoir l’État Sonné."
-    },
-    {
-      "nom": "Déracinement des montagnes",
-      "type": "Haute Magie",
-      "cn": 8,
-      "portee": "Ligne de vue",
-      "cible": "1",
-      "duree": "1 Round",
-      "desc": "Vous faites trembler la structure d’une colline ou d’une montagne ciblée. Quiconque s’y trouve doit réussir un Test d’Athlétisme Très difficile (−3 DR) au début de son Round sous peine de tomber À Terre et de ne pouvoir ni agir ni se déplacer durant ce Round.\nSurpuissance :\n• Chaque Round de durée supplémentaire : La colline peut être déplacée de Bonus de Force Mentale mètres. Toute créature située sur sa trajectoire doit réussir un Test d’Athlétisme Accessible (+2 DR) sous peine de subir 10 Dégâts à une localisation corporelle tirée au hasard."
-    },
-    {
-      "nom": "Ligne de terre",
-      "type": "Haute Magie",
-      "cn": 10,
-      "portee": "Ligne de vue",
-      "cible": "Spécial",
-      "duree": "Instantané",
-      "desc": "Réservé aux Slann. Vous faites déferler les énergies telluriques le long d’une ligne de force géomantique dans la direction choisie jusqu’au nexus suivant. Quiconque se trouve sur la ligne doit réussir un Test d’Endurance Difficile (−2 DR) sous peine de subir 15 Dégâts au corps (le Bonus d’Endurance s’applique, mais les Points d’Armure sont ignorés)."
-    },
-    {
-      "nom": "Ruine des cités",
-      "type": "Haute Magie",
-      "cn": 12,
-      "portee": "Ligne de vue",
-      "cible": "1 bâtiment",
-      "duree": "Instantané",
-      "desc": "Réservé aux Slann. Vous provoquez l’effondrement brutal d’un bâtiment, d’un mur ou d’un pont non fortifié, le réduisant en un champ de gravats considéré comme du terrain Difficile. Quiconque s’y trouve doit réussir un Test d’Esquive Difficile (−2 DR) sous peine de subir 20 Dégâts au corps et de se retrouver enseveli (subissant les règles de Suffocation).\nSurpuissance :\n• Cibles supplémentaires : Affecte les structures les plus proches de la première. Le sol situé entre elles s’ouvre en une crevasse de 2 mètres de large sur 4 mètres de profondeur ; les créatures doivent réussir un Test d’Esquive Intermédiaire (+0 DR) pour éviter de tomber (subissant des dégâts de chute), un échec marginal permettant de s’accrocher au bord."
-    },
-    {
-      "nom": "Aperçu arcanique",
-      "type": "Magie de Hoeth",
-      "cn": 8,
-      "portee": "Contact",
-      "cible": "1 objet",
-      "duree": "Instantané",
-      "desc": "Vous sondez les propriétés magiques d’un objet ou d’un artefact : vous révélez ses pouvoirs, ses malédictions latentes ainsi que la présence d’entités liées (élémentaires, démons ou esprits).\nEn réussissant un Test d’Intelligence Intermédiaire (+0 DR), vous percevez comment il a été façonné (les DR obtenus révélant des informations sur son créateur). Réparer ou dupliquer un artefact puissant peut exiger un Test prolongé d’Intelligence réparti sur plusieurs incantations."
-    },
-    {
-      "nom": "Calame divin",
-      "type": "Magie de Hoeth",
-      "cn": 0,
-      "portee": "Vous",
-      "cible": "Vous",
-      "duree": "Bonus de Force Mentale minutes",
-      "desc": "Du bout du doigt, vous tracez des glyphes de pure lumière dans toute langue connue (sans pouvoir former d’illustrations). Ces inscriptions peuvent être tracées sur une surface solide ou suspendues dans les airs, éclairant les environs comme une chandelle et brillant pendant un nombre d’heures égal à votre Bonus de Force Mentale."
-    },
-    {
-      "nom": "Creuset de lumière",
-      "type": "Magie de Hoeth",
-      "cn": 6,
-      "portee": "Contact",
-      "cible": "1 épée",
-      "duree": "Bonus d’Intelligence minutes",
-      "desc": "Vous imprégnez une épée de l’essence glorieuse de Hoeth : elle compte comme magique et acquiert la Qualité Rapide pendant toute la durée du sort.\nCe sort requiert un Sacrifice d’étude préalable : accomplir un Test prolongé de Recherche Difficile (−1 DR) jusqu’à accumuler 10 DR au cours de la semaine précédente (ou Très difficile à −3 DR si le test est tenté sur place)."
-    },
-    {
-      "nom": "Envoi psychique",
-      "type": "Magie de Hoeth",
-      "cn": 7,
-      "portee": "Force Mentale miles",
-      "cible": "1",
-      "duree": "Instantané",
-      "desc": "Vous transmettez par la pensée un message télépathique audible d’une durée maximale d’une minute, entendu avec votre propre voix dans l’esprit du destinataire. La cible doit être une personne que vous avez déjà rencontrée en personne ou avec qui vous avez entretenu une correspondance.\nCe sort requiert un Sacrifice préalable : accomplir un Test prolongé de Recherche Difficile (−1 DR) jusqu’à totaliser 10 DR."
-    },
-    {
-      "nom": "Façonnage d’âme",
-      "type": "Magie de Hoeth",
-      "cn": 10,
-      "portee": "Bonus de Force Mentale mètres",
-      "cible": "1 Fantôme",
-      "duree": "Instantané",
-      "desc": "Vous ancrez un Fantôme (ou l’esprit d’un mortel décédé depuis moins d’une heure) à une pierre-vent ou à une ligne de force géomantique située à portée. Un fantôme réticent effectue un Test de Calme opposé à votre Test d’incantation : chaque DR obtenu par le fantôme augmente de 1 le Niveau d’Incantation (NI) du sort."
-    },
-    {
-      "nom": "Grand lien spirituel",
-      "type": "Magie de Hoeth",
-      "cn": 4,
-      "portee": "Vous",
-      "cible": "Spécial",
-      "duree": "Bonus de Force Mentale minutes",
-      "desc": "Vous étendez la communion psychique avec votre Familier animal. La portée habituelle de 4 mètres de ses Traits Télépathie animale et Compagnon passe à Force Mentale miles pendant toute la durée du sort (ce lien à distance ne permet toutefois pas au familier d’assister vos incantations)."
-    },
-    {
-      "nom": "Illumination",
-      "type": "Magie de Hoeth",
-      "cn": 0,
-      "portee": "Bonus de Force Mentale mètres",
-      "cible": "1 animal",
-      "duree": "Bonus d’Intelligence minutes",
-      "desc": "Vous emplissez un animal de la sagesse éthérée de Hoeth. Il gagne un bonus de +20 en Intelligence et en Force Mentale et perd temporairement les Traits Bestial et Craintif. Il devient capable de comprendre et d’échanger des concepts élaborés, bien qu’il ne conserve pas nécessairement la mémoire de tous ces échanges après l’expiration du sort."
-    },
-    {
-      "nom": "Les Mots premiers",
-      "type": "Magie de Hoeth",
-      "cn": 15,
-      "portee": "Vous",
-      "cible": "Vous",
-      "duree": "Bonus d’Intelligence heures",
-      "desc": "Vous invoquez un langage mystique originel antérieur à l’arrivée des Anciens. Vous pouvez communiquer à un niveau élémentaire avec toute créature mortelle ou animale (les concepts complexes pouvant exiger un Test d’Intelligence de l’un ou des deux interlocuteurs). Pour les témoins, l’échange ressemble à un galimatias, à moins de réussir un Test de Langue (Magick) Accessible (+2 DR) pour en comprendre l’essentiel.\nCe sort requiert un Sacrifice d’étude préalable : accomplir un Test prolongé de Recherche Très difficile (−2 DR) jusqu’à totaliser 20 DR."
-    },
-    {
-      "nom": "Maîtrise mnémonique",
-      "type": "Magie de Hoeth",
-      "cn": 6,
-      "portee": "Bonus de Force Mentale mètres",
-      "cible": "1",
-      "duree": "Instantané",
-      "desc": "Vous puisez dans l’inconscient pour faire resurgir des souvenirs enfouis. Le prochain Test de Savoir ou de Langue (non magique) entrepris par la cible réussit automatiquement avec un nombre de DR égal à ceux obtenus lors de votre Test d’incantation (à condition qu’elle ait été exposée à ce savoir par le passé).\nCe sort requiert un Sacrifice préalable : mener à bien un Test prolongé de Recherche Difficile (−1 DR) totalisant 10 DR."
-    },
-    {
-      "nom": "Sceaux sacrés",
-      "type": "Magie de Hoeth",
-      "cn": 11,
-      "portee": "Contact",
-      "cible": "ZdE Bonus d’Intelligence mètres",
-      "duree": "Bonus d’Intelligence heures",
-      "desc": "Vous apposez des enchantements protecteurs sur une zone d’effet, assortis de l’un des effets suivants (la désignation d’un mot de passe secret permet d’exempter les cibles de votre choix) :\n• Oubli : Quiconque pénètre dans la zone perd tout souvenir des dernières 24 heures.\n• Pureté : Les créatures possédant le Trait Démoniaque ne peuvent y pénétrer. Toute créature mutée y entrant subit des Dégâts égaux à 6 fois son nombre de mutations.\n• Surveillance : Vous êtes alerté de toute intrusion.\n• Vérité : Aucun mensonge ne peut être proféré dans la zone.\nCe sort ne peut être lancé qu’une seule fois sur une zone donnée, mais reste renouvelable avant son expiration par un Test d’incantation de NI 0 (avec une zone, une durée et des effets identiques).\nCe sort requiert un Sacrifice préalable : accomplir un Test prolongé de Recherche Difficile (−1 DR) totalisant 20 DR."
-    },
-    {
-      "nom": "Appel des mers",
-      "type": "Magie de la mer",
-      "cn": 14,
-      "portee": "Force Mentale mètres",
-      "cible": "Spécial",
-      "duree": "Bonus de Force Mentale Rounds",
-      "desc": "Vous invoquez des profondeurs un colosse Merwyrm qui met un Round entier à émerger. La bête ne peut être commandée ni influencée par la parole (elle compte comme un poisson non prédateur neutre pour le sort Lien aux poissons) et replonge dans l’océan à la fin du sort.\nLancer ce sort exige un tribut corporel : vous subissez immédiatement 2 États Exténué et perdez 2 Blessures en sacrifice."
-    },
-    {
-      "nom": "Armure de Mathlann",
-      "type": "Magie de la mer",
-      "cn": 10,
-      "portee": "Force Mentale mètres",
-      "cible": "1 bateau ou navire",
-      "duree": "Force Mentale minutes",
-      "desc": "Vous enveloppez la coque d’un navire à un mât d’un voile de magie protectrice : le bâtiment gagne le Trait Armure (2) sans pénalité de poids (le gréement et l’équipage ne bénéficient pas de cette protection).\nLancer ce sort exige un sacrifice personnel : vous subissez immédiatement 2 États Exténué."
-    },
-    {
-      "nom": "Brumes grouillantes",
-      "type": "Magie de la mer",
-      "cn": 6,
-      "portee": "Force Mentale mètres",
-      "cible": "ZdE Bonus de Force Mentale mètres",
-      "duree": "Bonus de Force Mentale minutes",
-      "desc": "Vous appelez des flots une brume salée stationnaire qui dissimule vos alliés. Les attaques de tir dirigées contre les alliés abrités dans la zone subissent un malus de −2 DR pour toucher, et leurs propres Tests de Discrétion gagnent un bonus de +2 DR (quiconque sort de la brume perd ces bienfaits). La brume se dissipe immédiatement si vous cessez de vous concentrer.\nCe sort exige un sacrifice lors de l’incantation : vous subissez 1 État Exténué."
-    },
-    {
-      "nom": "Esprits des vagues",
-      "type": "Magie de la mer",
-      "cn": 5,
-      "portee": "2 × Sociabilité mètres",
-      "cible": "ZdE 2 × Bonus de Sociabilité mètres",
-      "duree": "Bonus de Sociabilité minutes",
-      "desc": "Vous invoquez un puissant cyclone tourbillonnant formé d’esprits des vagues. En maintenant votre concentration, vous pouvez déplacer ce cyclone de 2d10 mètres par Round (faute de quoi il dérive comme un vortex aléatoire). Tout navire heurté par l’élémentaire subit un Coup Critique au gréement. Dans un rayon de 50 mètres autour de lui, la visibilité est améliorée d’un niveau et la force du vent est diminuée d’un niveau.\nSurpuissance :\n• Chaque +3 DR : Vous invoquez 1 élémentaire supplémentaire."
-    },
-    {
-      "nom": "Furie de l’océan",
-      "type": "Magie de la mer",
-      "cn": 8,
-      "portee": "Vous",
-      "cible": "ZdE Bonus de Force Mentale miles",
-      "duree": "3 × Bonus de Force Mentale minutes",
-      "desc": "Vous faites lever une violente tempête maritime dans toute la région. Le vent souffle en Coup de vent pendant vos premiers Bonus de Force Mentale minutes, puis passe en Fort coup de vent pour la même durée, avant de se déchaîner en Tempête violente pour tout le reste du sort. Cette tempête étant d’essence naturelle, elle ne peut être dissipée."
-    },
-    {
-      "nom": "Lien aux poissons",
-      "type": "Magie de la mer",
-      "cn": 0,
-      "portee": "Force Mentale mètres",
-      "cible": "1",
-      "duree": "Force Mentale minutes",
-      "desc": "Vous vous liez d’amitié avec un poisson non magique et non prédateur (qui n’attaquerait pas naturellement un Elfe), quelle que soit sa Taille. Les créatures hostiles deviennent neutres, les créatures neutres deviennent amicales et s’efforcent de vous protéger, et une créature amicale de taille adéquate peut accepter de vous servir de monture. Ce sort ne confère pas la faculté de communiquer."
-    },
-    {
-      "nom": "Maîtresse des profondeurs",
-      "type": "Magie de la mer",
-      "cn": 9,
-      "portee": "Sociabilité mètres",
-      "cible": "Spécial",
-      "duree": "Bonus de Sociabilité Rounds",
-      "desc": "Vous invoquez une Océanide chantante de Mathlann pour envoûter vos adversaires. Au début de chaque Round, quiconque se trouve à moins de 20 mètres de l’Océanide doit réussir un Test de Calme Difficile (−1 DR) sous peine d’être envoûté, ne pouvant faire autre chose que s’avancer vers elle en restant totalement sans défense. L’Océanide ne se déplace pas, ne porte aucune attaque et regagne les abysses à l’expiration du sort.\nL’incantation vous impose un sacrifice de 1 État Exténué et 1 Blessure."
-    },
-    {
-      "nom": "Manteau de Mathlann",
-      "type": "Magie de la mer",
-      "cn": 11,
-      "portee": "Force Mentale mètres",
-      "cible": "1 bateau ou navire",
-      "duree": "Force Mentale minutes",
-      "desc": "Vous drapez un navire à un mât ainsi que tout son équipage sous un épais manteau de brume marine. Tous les Tests entrepris pour le repérer ou le viser à distance subissent un malus de −3 DR (le sillage et les remous d’étrave restent perceptibles sur un Test de Perception Intermédiaire à +0 DR). Les Arches noires et les monstres marins ne peuvent être dissimulés par ce sort.\nCe sort exige un sacrifice lors de l’incantation : vous subissez 2 États Exténué et perdez 1 Blessure."
-    },
-    {
-      "nom": "Poumons d’eau",
-      "type": "Magie de la mer",
-      "cn": 7,
-      "portee": "Force Mentale mètres",
-      "cible": "1",
-      "duree": "Bonus de Force Mentale heures",
-      "desc": "Vous accordez à la cible la faculté de respirer sous l’eau avec la même aisance qu’à l’air libre, l’immunisant contre la noyade et la suffocation aquatique pendant toute la durée du sort.\nL’incantation exige un sacrifice de 1 État Exténué."
-    },
-    {
-      "nom": "Sens de la tempête",
-      "type": "Magie de la mer",
-      "cn": 0,
-      "portee": "Initiative miles",
-      "cible": "Spécial",
-      "duree": "Instantané",
-      "desc": "Vous sondez l’atmosphère marine à grande distance. Vous prenez instantanément connaissance de toutes les tempêtes à portée, apprenant leur direction, leur vitesse de déplacement, leur intensité, leur formation ou leur dissipation, leur durée estimée ainsi que leur éventuelle nature magique."
-    },
-    {
-      "nom": "Divination des flammes",
-      "type": "Magie de Vaul",
-      "cn": 4,
-      "portee": "Bonus d’Initiative mètres (maximum)",
-      "cible": "1 forge ou feu de camp (maximum)",
-      "duree": "Bonus d’Intelligence heures",
-      "desc": "Vous liez votre perception aux braises d’une forge ou d’un feu de camp. Quelle que soit votre distance par rapport au foyer et sans exiger de ligne de vue, vous détectez et percevez la présence de toute créature s’approchant à moins de votre Bonus d’Intelligence mètres du feu, même si elle se dissimule.\nL’accès aux options de surpuissance exige le sacrifice préalable de 1 objet fabriqué (inflammable et d’une valeur d’au moins 2 CO, détruit avant la Focalisation)."
-    },
-    {
-      "nom": "Divination des pierres",
-      "type": "Magie de Vaul",
-      "cn": 6,
-      "portee": "Bonus d’Intelligence miles",
-      "cible": "Spécial",
-      "duree": "Bonus d’Intelligence heures",
-      "desc": "Vous sondez les tréfonds de la terre pour y déceler la présence de minéraux rares destinés au façonnage d’objets magiques. Si un filon est présent à portée, vous apprenez l’endroit exact où creuser pour extraire de quoi fabriquer 1d10 points d’Encombrement d’objets magiques. L’emploi de ce minerai rare abaisse la difficulté du Test de Savoir (Magie) requis pour la fabrication de Très difficile (−3 DR) à Difficile (−1 DR).\nCe sort requiert le sacrifice préalable de 1 objet façonné."
-    },
-    {
-      "nom": "Feux de la perfection",
-      "type": "Magie de Vaul",
-      "cn": 9,
-      "portee": "Contact",
-      "cible": "1 objet",
-      "duree": "Instantané",
-      "desc": "Vous invoquez l’intransigeance créatrice de Vaul pour bénir un ouvrage magique en cours de forgeage : si l’objet reçoit des Défauts, des Bizarreries ou des Malédictions lors des tirages de création, vous pouvez purement et simplement les ignorer.\nCe sort s’accompagne du sacrifice sacré de Vaul : être frappé d’une cécité permanente (un artisan déjà aveugle accède directement aux options)."
-    },
-    {
-      "nom": "Forteresse de Hotek",
-      "type": "Magie de Vaul",
-      "cn": 14,
-      "portee": "Bonus de Force Mentale mètres",
-      "cible": "1 salle de forge ou bâtiment (maximum)",
-      "duree": "Bonus de Force Mentale heures",
-      "desc": "Vous ceignez votre atelier de forge ou un bâtiment entier de défenses magiques impénétrables. L’édifice reçoit l’une des protections au choix :\n• Barrière de flammes : Un mur ardent défend les abords.\n• Armure magique : Une cuirasse d’énergie protège la structure.\n• Protection contre le métal : Les armes et projectiles de métal perdent leur efficacité contre les murs.\n• Portes renforcées : Les battants et portails sont blindés magiquement et ne peuvent être endommagés que par des engins de siège.\nCe sort exige le sacrifice permanent de la vue (cécité)."
-    },
-    {
-      "nom": "Grâce de Vaul",
-      "type": "Magie de Vaul",
-      "cn": 7,
-      "portee": "Contact",
-      "cible": "1 objet",
-      "duree": "Instantané",
-      "desc": "Vous conférez aux créations des armes et armures l’élégance aérienne et la légèreté des chefs-d’œuvre d’Ulthuan. Une arme ou pièce d’armure non magique en cours de fabrication acquiert la Qualité Légère. Un Test de Métier (Forge) demeure nécessaire pour déterminer les autres Qualités ou Défauts éventuels. Un objet ne peut recevoir qu’un seul sort d’amélioration de Vaul."
-    },
-    {
-      "nom": "Patience de Vaul",
-      "type": "Magie de Vaul",
-      "cn": 0,
-      "portee": "Contact",
-      "cible": "1 objet",
-      "duree": "Instantané",
-      "desc": "Vous condensez des journées entières de méticulosité artisanale en quelques fractions de seconde. Les DR exigés lors des Tests prolongés de fabrication d’un objet sont réduits au quart de leur valeur, sans altérer en rien la perfection du produit fini. Un même objet ne peut bénéficier que d’un seul sort d’amélioration de Vaul."
-    },
-    {
-      "nom": "Rage de Vaul",
-      "type": "Magie de Vaul",
-      "cn": 5,
-      "portee": "Bonus de Force Mentale mètres",
-      "cible": "1 forge ou feu de camp (maximum)",
-      "duree": "Instantané",
-      "desc": "Vous provoquez l’explosion destructrice d’une forge ou d’un foyer sans subir vous-même le moindre dommage ni abîmer vos outils :\n• Dans un rayon égal à votre Bonus de Force Mentale mètres : Toute créature subit un Projectile magique à Dégâts +6 ignorant l’Armure, reçoit 2 États Enflammé, et tombe À Terre et Sonnée (un Test d’Esquive réussi permet d’éviter la chute et l’étourdissement).\n• Dans un rayon étendu jusqu’à 2 × Bonus de Force Mentale mètres : Quiconque s’y trouve subit un coup à Dégâts +3 à une localisation au hasard et reçoit 1 État Enflammé. Tout terrain inflammable s’embrase aussitôt."
-    },
-    {
-      "nom": "Sagesse de l’acier du ciel",
-      "type": "Magie de Vaul",
-      "cn": 11,
-      "portee": "Contact",
-      "cible": "1 objet",
-      "duree": "1 Entreprise",
-      "desc": "Vous maîtrisez les secrets divins de forgeage des équipements non magiques en ithilmar. Lors d’une Entreprise d’artisanat disposant du minerai approprié, vous pouvez fabriquer des équipements en ithilmar dont l’Encombrement est réduit de 2 (jusqu’à un minimum de 0).\nCe sort exige le sacrifice permanent de la vue (cécité)."
-    },
-    {
-      "nom": "Toucher de l’artiste",
-      "type": "Magie de Vaul",
-      "cn": 0,
-      "portee": "Contact",
-      "cible": "1 objet",
-      "duree": "Instantané",
-      "desc": "Vos mains impriment une pureté esthétique et un équilibre parfait à votre création. Un objet non magique en cours de confection acquiert la Qualité Fine (d’autres Qualités ou Défauts pouvant encore s’y adjoindre). Un même objet ne peut bénéficier que d’un seul sort d’amélioration de Vaul."
-    },
-    {
-      "nom": "Belligérance du Marais de sang",
-      "type": "Sort d'Arcane",
-      "cn": 2,
-      "portee": "Bonus de Force Mentale mètres",
-      "cible": "1 Bête des fens (n’importe laquelle)",
-      "duree": "Instantané",
-      "desc": "Vous insufflez une ardeur belliqueuse et une fureur implacable dans la carcasse d’une Bête des fens. Si elle ne le possède pas déjà, la créature acquiert immédiatement le Trait Frénésie."
-    },
-    {
-      "nom": "Déchiffrer la malédiction",
-      "type": "Sort d'Arcane",
-      "cn": 4,
-      "portee": "Force Mentale mètres",
-      "cible": "Tout objet",
-      "duree": "Instantané",
-      "desc": "Vous sondez magiquement la structure occulte d’un objet pour déterminer s’il est maudit. Déchiffrer la malédiction en dévoile tous les arcanes : sa nature maléfique, ses bienfaits et méfaits ainsi que ses déclencheurs (l’analyse ne lève pas la malédiction).\nÀ l’issue du déchiffrage, vous devez réussir un Test d’Intelligence Intermédiaire (+0 DR) sous peine de subir une Exposition modérée à la Corruption."
-    },
-    {
-      "nom": "Effondrement d’un construit",
-      "type": "Sort d'Arcane",
-      "cn": 6,
-      "portee": "Bonus de Force Mentale mètres",
-      "cible": "1 Construit (n’importe lequel)",
-      "duree": "Instantané",
-      "desc": "Vous dénouez les flux magiques assurant la cohésion d’un assemblage artificiel. Vous effectuez un Test opposé de Force Mentale face à l’Endurance du construit ciblé (l’égalité favorise le lanceur). Si vous l’emportez, la créature artificielle devient instantanément inerte et sans vie."
-    },
-    {
-      "nom": "Limon de vie",
-      "type": "Sort d'Arcane",
-      "cn": 4,
-      "portee": "Bonus de Force Mentale mètres",
-      "cible": "1 Bête des fens (n’importe laquelle)",
-      "duree": "Bonus de Force Mentale minutes",
-      "desc": "Vous imprégnez la boue et les matières végétales d’une Bête des fens d’une puissance vitale accrue. Pendant toute la durée du sort, la créature régénère le double de ses Blessures habituelles lorsqu’elle applique son Trait Régénération."
-    },
-    {
-      "nom": "Perturber la magie",
-      "type": "Sort d'Arcane",
-      "cn": 8,
-      "portee": "Force Mentale mètres",
-      "cible": "1",
-      "duree": "Instantané",
-      "desc": "Vous déclenchez une violente contre-mesure d’anti-magie ciblant un sorcier en train de canaliser (Focalisation), avant qu’il n’ait achevé son sort. Vous engagez un Test opposé de Force Mentale contre lui (l’égalité est en votre faveur) : si vous remportez l’opposition, son sort échoue lamentablement et il subit immédiatement un Fiasco mineur."
-    },
-    {
-      "nom": "Pourriture grouillante de mouches",
-      "type": "Sort d'Arcane",
-      "cn": 4,
-      "portee": "Bonus de Force Mentale mètres",
-      "cible": "1 Bête des fens (n’importe laquelle)",
-      "duree": "Bonus de Force Mentale minutes",
-      "desc": "Vous faites émerger des nuées d’insectes et de mouches lovées au cœur de la fange d’une Bête des fens pour tourbillonner autour d’elle. La créature gagne le Trait Distrayant pendant toute la durée du sort."
-    },
-    {
-      "nom": "Secours au serviteur magique",
-      "type": "Sort d'Arcane",
-      "cn": 2,
-      "portee": "Bonus de Force Mentale mètres",
-      "cible": "Un de vos Constructs ou Familiers",
-      "duree": "Instantané",
-      "desc": "Vous projetez un afflux d’énergie arcanique pour revigorer votre Familier ou l’un de vos Constructs. La créature magique ciblée récupère immédiatement un nombre de Blessures égal à son propre Bonus d’Endurance.\nSurpuissance :\n• +3 DR : La créature récupère le double de son Bonus d’Endurance en Blessures."
-    },
-    {
-      "nom": "Silence (Arcane)",
-      "type": "Sort d'Arcane",
-      "cn": 4,
-      "portee": "Vous",
-      "cible": "ZdE Bonus de Force Mentale mètres",
-      "duree": "Bonus de Force Mentale minutes",
-      "desc": "Vous créez autour de vous une sphère de mutisme absolu d’où aucun bruit ne peut s’échapper ni pénétrer depuis l’extérieur. À l’intérieur de cette zone, aucun son n’est audible et tout Test d’incantation (Langue (Magick)) y subit un malus de −3 DR pour tous les occupants."
-    },
-    {
-      "nom": "Voile de brouillard",
-      "type": "Sort d'Arcane (Ombres)",
-      "cn": 8,
-      "portee": "Vous",
-      "cible": "ZdE Bonus de Force Mentale miles",
-      "duree": "Force Mentale minutes",
-      "desc": "Vous invoquez un épais manteau de brume sombre qui se répand sur toute la région. La visibilité y est réduite à 10 mètres. Ce brouillard étant de nature non magique, il ne peut être dissipé."
+      "desc": "Vous épaississez les ombres : la zone plonge dans une obscurité totale où l’on ne voit rien, et les créatures à l’intérieur gagnent 3 États Aveuglé tant qu’elles n’en sortent pas."
     },
     {
       "nom": "Couronne de Flammes",

@@ -1,3 +1,38 @@
+## [2.48.6] - 2026-12-18
+
+### Fiches (sorts)
+- 49 sorts de Reikland Miscellanea (Haies, Sorcellerie, huit Vents) ajoutés au catalogue, proposés selon le Talent de Domaine du personnage.
+- Les 8 sorts Slann portent « Domaine de Haute Magie », comme les autres sorts de Haute Magie : leur coût en XP se compte avec eux.
+- Cache de l’application actualisé.
+
+## [2.48.5] - 2026-12-13
+
+### Enquêtes (notes)
+- Le sélecteur « Audience », grisé et inutile dans l’éditeur d’une note, est remplacé par le bouton « Partager une copie au groupe » (aussi dans le menu ⋯ de la note) : on choisit l’enquête à laquelle rattacher la copie, qui devient un document du groupe ; la note reste privée.
+- Cache de l’application actualisé.
+
+## [2.48.4] - 2026-12-13
+
+### Application (mises à jour)
+- Une mise à jour publiée juste après une visite ne reste plus bloquée sur l’ancienne version : le worker télécharge ses fichiers sans passer par le cache du navigateur.
+- Cache de l’application actualisé.
+
+## [2.48.3] - 2026-12-13
+
+### Enquêtes (photos)
+- Les envois de photos et de fichiers ne sont plus refusés par le stockage (règle corrigée).
+- Après l’ajout d’une photo, l’éditeur se ferme bien et ouvre le document créé (il restait ouvert et un second « Enregistrer » tombait en conflit).
+- Le message « Réorganisation des accès en cours » disparaît à la fin du partage, même éditeur ouvert.
+- Cache de l’application actualisé.
+
+## [2.48.2] - 2026-12-12
+
+### Enquêtes (photos)
+- « Ajouter une photo » propose enfin un champ pour choisir la photo, envoyée dès la création du document.
+- Une photo de téléphone de plus de 10 Mo n'est plus refusée : la limite porte sur la version réduite (original jusqu'à 50 Mo).
+- Le téléphone propose l'appareil photo dans les champs de fichier.
+- Cache de l'application actualisé.
+
 ## [2.48.1] - 2026-12-12
 
 ### Enquêtes (téléphone)

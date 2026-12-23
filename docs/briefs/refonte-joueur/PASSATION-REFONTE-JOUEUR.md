@@ -61,7 +61,7 @@ Restes mineurs non faits (à juger) : « Partager une copie » encore dans le me
 
 Branche `claude/project-thread-s8i699` (part de `master` v2.48.1). Rien n'est poussé ni fusionné.
 - « Mes notes » est un bouton plein sur l'accueil (normal sur ordinateur quand une enquête est ouverte, pour garder un seul bouton principal).
-- Choix de David (option 1) : bouton « Montrer au groupe » dans une note privée, « Garder pour moi seul » dans sa note de groupe. Le serveur ne change pas la visibilité d'une note : `moveNote` crée l'autre version (texte, liens et rôles repris ; vers un document, relation, car le serveur refuse le lien document–document), puis met l'ancienne à la corbeille après confirmation. « Partager une copie » quitte le menu d'une note.
+- Choix de David (option 1) : bouton « Montrer au groupe » dans une note privée, « Garder pour moi seul » dans sa note de groupe. Le serveur ne change pas la visibilité d'une note : `moveNote` crée l'autre version (texte, liens et rôles repris ; vers un document, relation, car le serveur refuse le lien document–document), puis met l'ancienne à la corbeille après confirmation. Fusion avec la v2.48.5 : « Partager une copie au groupe » (copie, note intacte) reste dans le menu, à côté du nouveau bouton.
 - Défaut trouvé par la relecture et corrigé au passage : « Écrire une note » pour le groupe depuis un document créait un lien document–document refusé par le serveur ; c'est maintenant une relation « Complète ».
 - Tests : `tools/enquetes-ui-note-audience.test.mjs` ; `npm run test:enquetes` 271/271, `lint` et `check` verts.
 - Non fait : pas de recette navigateur ; un échec au milieu du déplacement laisse deux versions (message clair, à mettre à la corbeille à la main).

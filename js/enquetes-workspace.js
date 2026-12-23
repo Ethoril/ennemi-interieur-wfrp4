@@ -7,6 +7,8 @@ import { resolveBoardDisposition, sanitizeBoardPositions, mostRestrictiveZone } 
 let mobileSpace={uid:null,section:'enquetes',filter:'',category:'',search:'',scope:''};
 // Onglet « Enquêtes » de la barre du bas : le prochain affichage repart de l’accueil (pas du dernier sous-écran).
 export function resetMobileEnquetesHome(){mobileSpace={...mobileSpace,section:'enquetes',filter:'',category:'',search:'',scope:''};}
+const SESSION_NOTICES=['Réorganisation des accès en cours. Tes notes personnelles restent accessibles.','Accès au groupe retiré. Tes notes personnelles restent consultables et exportables.','Hors connexion : textes en cache et brouillons locaux.'];
+const FILE_ACCEPT='image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp,.pdf,.txt,.md';
 const mobileTabs=new Map(),mobileContexts=new Map();
 const pnjInitials=value=>String(value||'').trim().split(/\s+/u).filter(Boolean).slice(0,2).map(word=>word[0]).join('').toUpperCase()||'?';
 const portraitPath=pnj=>pnj.imagePath||pnj.image?.path;
@@ -158,7 +160,7 @@ export function createEnqueteWorkspaceView({container,id=null,initialAction=null
     if(state.session.maintenance){status.textContent='Réorganisation des accès en cours. Tes notes personnelles restent accessibles.';}
     else if(state.session.role==='ancien'){status.textContent='Accès au groupe retiré. Tes notes personnelles restent consultables et exportables.';section='notes';}
     else if(state.session.offline){status.textContent='Hors connexion : textes en cache et brouillons locaux.';}
-    else if(!editor&&!busy)status.textContent='';
+    else if((!editor&&!busy)||SESSION_NOTICES.includes(status.textContent))status.textContent='';
     const focused=d.activeElement,keepQuickFocus=notebook.contains(focused)&&focused?.tagName?.toLowerCase()==='textarea',selection=keepQuickFocus?[focused.selectionStart,focused.selectionEnd]:null;
     renderList();renderNotebook();
     const r=current(),dossier=r?.type==='enquetes'?r:null;
@@ -295,6 +297,30 @@ export function createEnqueteWorkspaceView({container,id=null,initialAction=null
     form.addEventListener('submit',event=>{event.preventDefault();save();});text.addEventListener('keydown',event=>{if(event.key==='Enter'&&(event.ctrlKey||event.metaKey)){event.preventDefault();save();}});
     dialog.addEventListener('close',()=>{dialog.remove();restoreFocus(anchor);},{once:true});root.append(dialog);dialog.showModal();text.focus();
   }
+  // Copie d'une note vers le groupe : document commun (origine contribution) rattaché à l'enquête choisie ; la note reste privée.
+  function openShareNote(note,body=note){
+    if(!state.session||!client)return;
+    const label='Partager une copie au groupe',anchor=d.activeElement,dialog=node('dialog'),select=node('select'),message=node('p','','enq-save-status');
+    dialog.setAttribute('aria-label',label);select.setAttribute('aria-label','Enquête de rattachement');message.setAttribute('role','status');
+    const enquetes=all().filter(r=>r.type==='enquetes'&&r.zone==='commun');
+    const none=node('option','Aucune enquête');none.value='';select.append(none);
+    for(const enquete of enquetes){const option=node('option',recordTitle(enquete));option.value=enquete.id;select.append(option);}
+    const linked=enquetes.find(e=>state.records.some(l=>l.type==='liens'&&(l.a===note.id&&l.b===e.id||l.b===note.id&&l.a===e.id)));
+    select.value=linked?.id||(current()?.type==='enquetes'&&current().zone==='commun'?current().id:'');
+    let busy=false;
+    const share=async()=>{
+      if(busy)return;busy=true;message.textContent='Partage…';
+      try{
+        const id=client.newId(),enquete=enquetes.find(e=>e.id===select.value);
+        await client.save({type:'documents',id,zone:'commun',baseRevision:0,operationId:client.newId(),body:{titre:body.titre||'',description:'',texte:body.texte||'',etiquettes:[...(body.etiquettes||[])],categorie:'Autre',origine:'contribution',files:[]}});
+        if(enquete)await addLink(id,enquete.id,'commun');
+        dialog.close();if(mounted)status.textContent='Copie montrée au groupe'+(enquete?' dans « '+recordTitle(enquete)+' ».':'.');
+      }catch(error){busy=false;message.textContent='Échec : '+error.message;}
+    };
+    const field=node('label','Rattacher la copie à l’enquête');field.append(select);
+    dialog.append(node('h2',label),node('p','Le groupe verra une copie de cette note ; ta note reste privée.'),field,message,button('Partager',share,'primary'),button('Annuler',()=>dialog.close()));
+    dialog.addEventListener('close',()=>{dialog.remove();restoreFocus(anchor);},{once:true});root.append(dialog);dialog.showModal();select.focus();
+  }
   function selectLinkedTarget(onSelect){
     const anchor=d.activeElement,dialog=node('dialog'),select=node('select');dialog.setAttribute('aria-label','Élément à relier');select.setAttribute('aria-label','Élément à relier');
     for(const target of all().filter(r=>['enquetes','documents','pnjs'].includes(r.type))){const option=node('option',target.nom||recordTitle(target));option.value=target.id;select.append(option);}
@@ -430,7 +456,7 @@ export function createEnqueteWorkspaceView({container,id=null,initialAction=null
       if(viewToken!==token)return;
       const strip=node('div','','enq-file-strip');strip.setAttribute('aria-label','Fichiers du document');
       for(const f of files){const choose=button(f.name,()=>{activeFileId=f.id;renderDetail();},'quiet');choose.setAttribute('aria-current',String(f.id===file?.id));if(f.contentType.startsWith('image/')){const h=await client.objectUrl(f,{thumbnail:true});if(viewToken!==token||!mounted){h.release();return;}handles.push(h);const thumbnail=node('img');thumbnail.src=h.url;thumbnail.alt='';choose.append(thumbnail);}strip.append(choose);}
-      if(canEdit(r)){const input=node('input');input.type='file';input.multiple=true;input.accept='.jpg,.jpeg,.png,.webp,.pdf,.txt,.md';input.hidden=true;input.setAttribute('aria-label','Ajouter des fichiers');input.addEventListener('change',()=>uploadFiles(r,input.files).catch(showError));const add=button('+',()=>input.click());add.setAttribute('aria-label','Ajouter des fichiers');strip.append(add,input);if(file)strip.append(button('Remplacer ce fichier',()=>replaceFile(r,file),'quiet'));}
+      if(canEdit(r)){const input=node('input');input.type='file';input.multiple=true;input.accept=FILE_ACCEPT;input.hidden=true;input.setAttribute('aria-label','Ajouter des fichiers');input.addEventListener('change',()=>uploadFiles(r,input.files).catch(showError));const add=button('+',()=>input.click());add.setAttribute('aria-label','Ajouter des fichiers');strip.append(add,input);if(file)strip.append(button('Remplacer ce fichier',()=>replaceFile(r,file),'quiet'));}
       viewer.append(strip,node('small',(file?file.name+' · version '+file.version+' · ':'')+files.length+' fichiers sur 10'));
     }catch(error){if(viewToken===token)viewer.append(node('p',error.message));}
   }
@@ -468,7 +494,7 @@ export function createEnqueteWorkspaceView({container,id=null,initialAction=null
       items.unshift({label:'Chronologie',action:()=>{dossierTab='timeline';renderDetail();}});
       if(isGm())items.push({label:'Ordonner les documents',action:()=>orderDocuments(r)},{label:r.zone==='commun'?'Rendre secret':'Montrer au groupe',action:()=>performAction(r,'visibility',r.zone==='commun'?'mj':'commun')});
     }
-    return items;// « Partager une copie » d'une note est remplacé par le bouton « Montrer au groupe » (moveNote).
+    if(r.type==='notes'&&state.session.role!=='ancien')items.push({label:'Partager une copie au groupe',action:()=>openShareNote(r)});return items;
   }
   function dossierHeader(r){
     const header=node('header','','enq-dossier-header'),seal=node('div','','enq-seal enq-seal--'+({'En pause':'paused','Résolue':'solved'}[r.etat]||'open'));
@@ -609,7 +635,7 @@ export function createEnqueteWorkspaceView({container,id=null,initialAction=null
     if(viewToken===token)host.append(wrap);
   }
   async function replaceFile(r,f){
-    const input=node('input');input.type='file';input.accept='.jpg,.jpeg,.png,.webp,.pdf,.txt,.md';
+    const input=node('input');input.type='file';input.accept=FILE_ACCEPT;
     input.addEventListener('change',async()=>{if(!input.files[0])return;try{busy=true;const next=await client.upload(r.id,input.files[0],{version:f.version+1,onProgress:p=>{status.textContent='Remplacement : '+Math.round(p*100)+' %';}});await client.save({type:r.type,id:r.id,zone:r.zone,baseRevision:r.revision,body:editableBody({...r,files:r.files.map(id=>id===f.id?next.id:id)})});busy=false;render();}catch(error){busy=false;showError(error);}});input.click();
   }
   function editableBody(r){
@@ -626,11 +652,11 @@ export function createEnqueteWorkspaceView({container,id=null,initialAction=null
     ++token;release();detail.replaceChildren();
     const uid=state.session.uid,recordId=record?.id||draftId||client.newId();let baseRevision=record?.revision||0,resumed=null;
     const body={...(['notes','documents','enquetes','evenements'].includes(type)?{titre:'',etiquettes:[]}:{}),...(['notes','documents','relations','evenements','annotations'].includes(type)?{texte:''}:{}),...(record?editableBody(record):{}),...preset};
-    let linkedContext=context&&!preset.shareNote?context:null;
+    let linkedContext=context;
     const draft=client.readDraft(uid,recordId);
     if(draft&&globalThis.confirm('Reprendre le brouillon local ?')){Object.assign(body,draft.body);baseRevision=draft.baseRevision;resumed=draft;if(!linkedContext&&draft.context)linkedContext=all().find(r=>r.id===draft.context.id)||null;}
     const form=node('form','','enq-editor');form.append(node('h2',record?'Modifier '+recordTitle(record):'Créer '+({notes:'une note',documents:'un document',enquetes:'une enquête',relations:'une relation',evenements:'un événement',annotations:'une annotation'}[type]||'un lien')));
-    const controls={};
+    const controls={};let newFiles=[];
     const add=(key,label,kind='text',options=[])=>{
       const wrap=node('label',label),control=node(kind==='textarea'?'textarea':kind==='select'?'select':'input');
       if(kind==='select')for(const [value,title]of options){const o=node('option',title);o.value=value;control.append(o);}
@@ -646,7 +672,8 @@ export function createEnqueteWorkspaceView({container,id=null,initialAction=null
       form.append(format,node('small','Mise en forme Markdown : titres, listes, citations, gras, italique et liens HTTPS.'));
     }
     if(['documents','notes','enquetes'].includes(type))add('etiquettes','Étiquettes séparées par des virgules');
-    if(type==='documents'){body.categorie||='Autre';body.origine||=isGm()?'piece':'contribution';if(isGm()&&!record)add('origine','Origine','select',[['piece','Donné par le MJ'],['contribution','Ajouté par un joueur']]);add('description','Description courte','textarea');add('categorie','Catégorie','select',['Lettre','Témoignage','Carte','Illustration','Rapport','Autre'].map(v=>[v,v]));add('provenance','Provenance');body.origine||='contribution';body.files||=[];}
+    if(type==='documents'){body.categorie||='Autre';body.origine||=isGm()?'piece':'contribution';if(isGm()&&!record)add('origine','Origine','select',[['piece','Donné par le MJ'],['contribution','Ajouté par un joueur']]);add('description','Description courte','textarea');add('categorie','Catégorie','select',['Lettre','Témoignage','Carte','Illustration','Rapport','Autre'].map(v=>[v,v]));add('provenance','Provenance');body.origine||='contribution';body.files||=[];
+      if(!record){const wrap=node('label','Photo ou fichier (facultatif)'),input=node('input'),names=node('small','','enq-photo-names');input.type='file';input.multiple=true;input.accept=FILE_ACCEPT;input.addEventListener('change',()=>{newFiles=[...(input.files||[])].slice(0,10);names.textContent=newFiles.map(f=>f.name).join(', ');});wrap.append(input);form.append(wrap,names);}}
     if(type==='enquetes'){add('question','Question centrale','textarea');add('etat','État','select',['Ouverte','En pause','Résolue'].map(v=>[v,v]));add('conclusion','Conclusion','textarea');add('archive','Archivée','checkbox');body.ordre||=[];}
     if(type==='relations'){
       const options=state.records.filter(r=>r.type==='documents').map(r=>[r.id,recordTitle(r)]);add('a','Premier document','select',options);add('b','Deuxième document','select',options);add('nature','Relation','select',['Appuie','Contredit','Complète','Renvoie à'].map(v=>[v,v]));
@@ -655,10 +682,10 @@ export function createEnqueteWorkspaceView({container,id=null,initialAction=null
       for(const [key,label,typeName]of [['documents','Documents liés','documents'],['pnjs','Personnes concernées','pnjs']]){const control=add(key,label,'select',all().filter(r=>r.type===typeName).map(r=>[r.id,r.nom||recordTitle(r)]));control.multiple=true;for(const option of control.options)option.selected=body[key].includes(option.value);}
     }
     if(type==='annotations'){for(const key of ['x','y','width','height']){const c=add(key,{x:'Position horizontale',y:'Position verticale',width:'Largeur de zone',height:'Hauteur de zone'}[key]+' entre 0 et 1','number');c.min='0';c.max='1';}}
-    const audience=add('zone','Audience','select',[[`user:${uid}`,'Personnel'],...state.session.role!=='ancien'?[['commun','Groupe']]:[],...isGm()?[['mj','Secret MJ']]:[]]);
-    audience.value=record?.zone||resumed?.zone||preset.zone||(type==='enquetes'?'mj':`user:${uid}`);
-    if(record)audience.disabled=true;
-    if(type==='notes'){audience.value=`user:${uid}`;audience.disabled=true;}
+    // Une note reste privée : pas de sélecteur figé, mais « Partager une copie au groupe » (document commun rattaché à une enquête).
+    const audience=type==='notes'?{value:`user:${uid}`}:add('zone','Audience','select',[[`user:${uid}`,'Personnel'],...state.session.role!=='ancien'?[['commun','Groupe']]:[],...isGm()?[['mj','Secret MJ']]:[]]);
+    if(type!=='notes'){audience.value=record?.zone||resumed?.zone||preset.zone||(type==='enquetes'?'mj':`user:${uid}`);if(record)audience.disabled=true;}
+    if(type==='notes'&&record&&state.session.role!=='ancien')form.append(button('Partager une copie au groupe',()=>openShareNote(record,collect())));
     const message=node('p','','enq-save-status');message.setAttribute('role','status');form.append(message);
     const collect=()=>{const next={...body};delete next.zone;delete next.shareNote;for(const [key,c]of Object.entries(controls)){if(key==='zone')continue;next[key]=c.multiple?[...c.selectedOptions].map(o=>o.value):key==='etiquettes'?c.value.split(',').map(v=>v.trim()).filter(Boolean):c.type==='checkbox'?c.checked:c.type==='number'?Number(c.value):c.value;}return next;};
     editor={id:recordId,type,baseRevision,operationId:resumed?.operationId||client.newId(),pending:resumed?.pending||null,body:collect(),zone:audience.value,form,uid,revision:baseRevision,context:linkedContext};
@@ -675,11 +702,16 @@ export function createEnqueteWorkspaceView({container,id=null,initialAction=null
         const publish=zone==='commun'&&!record&&type==='documents';
         if(publish)zone=`user:${uid}`;
         const result=type==='notes'?await saveNote({id:recordId,uid,body:next,baseRevision:pending.baseRevision,operationId:pending.operationId}):await client.save({type,id:recordId,zone,body:next,baseRevision:pending.baseRevision,operationId:pending.operationId});
-        captured.revision=result.revision;captured.operationId=client.newId();captured.pending=null;persist();
-        if(publish)await client.action({id:recordId,type,revision:result.revision},'visibility','commun');
+        let revision=result.revision;
+        if(type==='documents'&&!record&&newFiles.length){
+          // Photo choisie dans l’éditeur : envoyée une fois la fiche créée, avant toute publication au groupe.
+          const ids=[...(next.files||[])];for(const file of newFiles){message.textContent='Envoi de '+file.name;const uploaded=await client.upload(recordId,file,{onProgress:p=>{message.textContent='Envoi : '+Math.round(p*100)+' %';}});ids.push(uploaded.id);}
+          next.files=ids;body.files=ids;revision=(await client.save({type,id:recordId,zone,body:next,baseRevision:revision,operationId:client.newId()})).revision;newFiles=[];
+        }
+        captured.revision=revision;captured.operationId=client.newId();captured.pending=null;persist();
+        if(publish)await client.action({id:recordId,type,revision},'visibility','commun');
         if(linkedContext&&!captured.linked){await addLink(recordId,linkedContext.id,type==='notes'?`user:${uid}`:publish?'commun':zone);captured.linked=true;}
         if(type==='notes')for(const target of resumed?.links||[])if(all().some(r=>r.id===target))await addLink(recordId,target,'user:'+uid);
-        if(preset.shareNote&&!record&&publish){for(const l of state.records.filter(l=>l.type==='liens'&&(l.a===preset.shareNote.id||l.b===preset.shareNote.id))){const other=l.a===preset.shareNote.id?l.b:l.a;if(all().some(r=>r.id===other&&r.zone==='commun'))await addLink(recordId,other,'commun');}}
         const changed=editor===captured&&JSON.stringify(collect())!==JSON.stringify(next);
         if(changed)persist();else client.removeDraft(uid,recordId);if(mounted&&editor===captured)message.textContent=changed?'Brouillon plus récent — synchronisation à suivre':'Sauvegardée';
         busy=false;
