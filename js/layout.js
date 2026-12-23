@@ -1,6 +1,6 @@
 import { redirectLegacyStandaloneEntry } from './pwa-entry.js';
 
-const APP_VERSION = 'v2.48.7';
+const APP_VERSION = 'v2.48.8';
 
 const NAV_ITEMS = [
     { href: 'index.html',   label: 'Accueil' },
