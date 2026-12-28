@@ -4,7 +4,7 @@ import { createAppLifecycle } from './lifecycle.js';
 import { createRouter, documentTitleForRoute, parseRoute, ROUTE_NAMES } from './router.js';
 import { createDefaultPublicSession } from './public-runtime.js';
 import { createDefaultMjSession } from './mj-runtime.js';
-import { announce, createDialogController, fondreOnglet, publicStatusKind, publicStatusMessage, renderState, signalerStockage } from './ui.js';
+import { announce, createDialogController, donneesAffichables, fondreOnglet, publicStatusKind, publicStatusMessage, renderState, signalerStockage } from './ui.js';
 import { createPnjsListView, forgetOpenedPnjCard } from './views/pnjs-list.js';
 import { createMjPnjsView } from './mj-pnjs-view.js';
 import { createPnjDetailView } from './views/pnj-detail.js';
@@ -18,6 +18,7 @@ import { createFicheDetailView } from './views/fiche-detail.js';
 import { getContributionClient, signInContribution } from './contribution-runtime.js';
 import { createAdminRouteController } from './admin-route-controller.js';
 import { createPublicDraftStore } from './drafts-store.js';
+import { createWarmEnquetes } from './enquetes-warm.js';
 import { createEnquetesDraftStore } from './enquetes-drafts-store.js';
 import { createPwaController } from './pwa.js';
 import { createPwaBanner } from './pwa-banner.js';
@@ -368,6 +369,8 @@ function boot(documentRef = globalThis.document, windowRef = globalThis.window) 
         },
     });
     const store = session.store;
+    const warmEnquetes = createWarmEnquetes();
+    let enquetesPrechargees = false;
     // Liste et fiche PNJ : tous les PNJs en session MJ, les seuls visibles sinon.
     const pnjsStore = createMjPnjsView({ store, mjSession });
     const pnjImages = () => (mjSession.getState().status === 'gm' && mjSession.getState().private?.repositories?.images) || session.getImages();
@@ -514,7 +517,7 @@ function boot(documentRef = globalThis.document, windowRef = globalThis.window) 
         }),
     };
     for (const routeName of [ROUTE_NAMES.ENQUETES, ROUTE_NAMES.ENQUETE, ROUTE_NAMES.ENQUETE_NEW, ROUTE_NAMES.ENQUETE_EDIT]) {
-      views[routeName] = route => createEnqueteWorkspaceView({container,layout:'mobile',onMenuLabelChange:label=>headerAction.setAttribute('aria-label',label),id:route.id,initialAction:routeName.endsWith('-new')?'new':routeName.endsWith('-edit')?'edit':null,onOpen:id=>router.navigate({name:ROUTE_NAMES.ENQUETE,id}),onOpenPnj:id=>router.navigate({name:ROUTE_NAMES.PNJ,id})});
+      views[routeName] = route => createEnqueteWorkspaceView({container,loadRuntime:warmEnquetes.loadRuntime,layout:'mobile',onMenuLabelChange:label=>headerAction.setAttribute('aria-label',label),id:route.id,initialAction:routeName.endsWith('-new')?'new':routeName.endsWith('-edit')?'edit':null,onOpen:id=>router.navigate({name:ROUTE_NAMES.ENQUETE,id}),onOpenPnj:id=>router.navigate({name:ROUTE_NAMES.PNJ,id})});
     }
     views[ROUTE_NAMES.REGLAGES] = () => createSettingsView({ container, publicSession: session, mjSession, documentRef, draftStore, draftStores: [enqueteDraftStore], pwa, announce: message => announce(routeStatus, message) });
     router = createRouter({
@@ -611,6 +614,11 @@ function boot(documentRef = globalThis.document, windowRef = globalThis.window) 
         announce(status, publicStatusMessage(state));
         if (status) status.dataset.kind = publicStatusKind(state);
         signalerStockage(state, windowRef.wfrpStockage);
+        // Les PNJ d'abord ; les Enquêtes se chargent ensuite, avant même d'ouvrir l'onglet.
+        if (!enquetesPrechargees && donneesAffichables(state)) {
+            enquetesPrechargees = true;
+            void warmEnquetes.preload();
+        }
         applyTheme(documentRef, state.preferences.theme, themeToggle);
         if (cacheNote) cacheNote.textContent = cacheMessage(state);
     });
@@ -639,6 +647,7 @@ function boot(documentRef = globalThis.document, windowRef = globalThis.window) 
             clearEnquetesMjListMemory();
             unsubscribeSession();
             unsubscribeMj();
+            warmEnquetes.stop();
             dialog.close();
             back.removeEventListener('click', onBack);
             bottomNav?.removeEventListener('click', onBottomNavClick);

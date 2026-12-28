@@ -1,6 +1,6 @@
 // sw.js, en tête. Doit rester identique à APP_VERSION de js/layout.js :
 // la CI le vérifie (.github/workflows/validate.yml).
-const APP_VERSION = 'v2.48.12';
+const APP_VERSION = 'v2.48.13';
 const CACHE_NAME  = 'wfrp-cache-' + APP_VERSION;
 
 // Réserve d'images de l'app (js/data/image-disk-cache.js) : elle survit aux changements de version.
@@ -221,6 +221,7 @@ const ASSETS_LOCAUX = [
   './js/mobile/enquete-detail-model.js',
   './js/mobile/enquete-list-model.js',
   './js/mobile/enquetes-drafts-store.js',
+  './js/mobile/enquetes-warm.js',
   './js/mobile/lifecycle.js',
   './js/mobile/mj-composition.js',
   './js/mobile/mj-pnjs-view.js',

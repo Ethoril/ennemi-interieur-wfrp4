@@ -18,6 +18,14 @@ export function draftKey(uid,id){return `wfrp-enq-draft:${uid}:${id}`;}
 export function saveEnqueteDraft(uid,id,value){try{drafts?.setItem(draftKey(uid,id),JSON.stringify({...value,uid,savedAt:Date.now()}));return !!drafts;}catch{return false;}}
 export function readEnqueteDraft(uid,id){try{const v=JSON.parse(drafts?.getItem(draftKey(uid,id))||'null');return v?.uid===uid?v:null;}catch{return null;}}
 export function removeEnqueteDraft(uid,id){try{drafts?.removeItem(draftKey(uid,id));}catch{/* unavailable */}}
+// Dernière session connue de ce compte : l'onglet s'affiche avec elle pendant que le serveur la confirme.
+// Elle n'ouvre aucun droit : les règles Firestore vérifient chaque lecture.
+function storedSession(uid){
+  try{
+    const value=JSON.parse(drafts?.getItem(`wfrp-enq-session:${uid}`)||'null');
+    return value?.uid===uid&&value.protocol===ENQUETE_PROTOCOL&&value.active===true&&['mj','joueur','ancien'].includes(value.role)?value:null;
+  }catch{return null;}
+}
 async function resolveEnqueteSession(user,{force=false}={}){
   const uid=user.uid;
   if(!force&&cachedSession&&cachedSession.uid===uid&&(Date.now()-cachedSession.fetchedAt)<SESSION_CACHE_TTL_MS)return cachedSession.session;
@@ -29,7 +37,7 @@ async function resolveEnqueteSession(user,{force=false}={}){
       try{drafts?.setItem(`wfrp-enq-session:${uid}`,JSON.stringify(next));}catch{/* no cache */}
       return next;
     }catch(error){
-      const cached=JSON.parse(drafts?.getItem(`wfrp-enq-session:${uid}`)||'null');
+      const cached=storedSession(uid);
       if(globalThis.navigator.onLine!==false||!cached)throw error;
       return {...cached,offline:true};
     }finally{
@@ -41,11 +49,11 @@ async function resolveEnqueteSession(user,{force=false}={}){
 }
 export function createEnqueteClient({onChange,onError=()=>{},enablePersistence=true,subscribePnjs=true,types=TYPES}={}) {
   const activeTypes=(Array.isArray(types)?types:TYPES).filter(t=>TYPES.includes(t));
-  let active=true,generation=0,dataEpoch=0,authState='loading',authError=null,session=null,records=new Map(),pnjs=[],stops=[],urls=new Set(),started=false,persisted=isDefaultFirestorePersisted(),unsubscribeControl=()=>{},refreshing=false,diskCache=null,confirmedDocuments=new Set();
+  let active=true,generation=0,dataEpoch=0,authState='loading',authError=null,session=null,records=new Map(),pnjs=[],stops=[],urls=new Set(),started=false,persisted=isDefaultFirestorePersisted(),unsubscribeControl=()=>{},refreshing=false,diskCache=null,confirmedDocuments=new Set(),waiting=new Set();
   const refreshSession=async()=>{if(refreshing||!auth.currentUser||!active)return;refreshing=true;try{const next=await resolveEnqueteSession(auth.currentUser,{force:true});if(active&&next.uid===auth.currentUser?.uid){session=next;authState='ready';authError=null;attach(generation);}}catch(error){onError(error);}finally{refreshing=false;}};
-  const getState=()=>({authState,session,dataEpoch,error:authError,records:[...records.values()],pnjs});
+  const getState=()=>({authState,session,dataEpoch,error:authError,records:[...records.values()],pnjs,loading:waiting.size>0});
   const emit=()=>{if(active)onChange(getState());};
-  const stopData=()=>{dataEpoch++;confirmedDocuments.clear();stops.splice(0).forEach(s=>s());records.clear();pnjs=[];urls.forEach(u=>URL.revokeObjectURL(u));urls.clear();};
+  const stopData=()=>{dataEpoch++;confirmedDocuments.clear();waiting.clear();stops.splice(0).forEach(s=>s());records.clear();pnjs=[];urls.forEach(u=>URL.revokeObjectURL(u));urls.clear();};
   // Les images d'un document qui n'est plus visible quittent l'appareil, une fois toutes les listes confirmées par le serveur.
   const forgetHiddenImages=zone=>{
     confirmedDocuments.add(zone);
@@ -62,14 +70,16 @@ export function createEnqueteClient({onChange,onError=()=>{},enablePersistence=t
   const subscribe=(zone,type,token)=>{
     const path=zone.startsWith('user:')?`enq_users/${zone.slice(5)}/${type}`:`enq_${zone}/data/${type}`;
     let ids=new Set();
+    waiting.add(path);
     const stop=onSnapshot(collection(db,path),{includeMetadataChanges:true},snapshot=>{
       if(!active||generation!==token)return;
+      waiting.delete(path);
       for(const id of ids)records.delete(`${zone}/${type}/${id}`);
       ids=new Set(snapshot.docs.map(d=>d.id));
       for(const d of snapshot.docs)records.set(`${zone}/${type}/${d.id}`,{...d.data(),id:d.id,type,zone,fromCache:snapshot.metadata.fromCache});
       if(type==='documents'&&snapshot.metadata.fromCache===false)forgetHiddenImages(zone);
       emit();
-    },error=>{if(!active||generation!==token)return;if(type==='documents')confirmedDocuments.delete(zone);for(const id of ids)records.delete(`${zone}/${type}/${id}`);ids.clear();emit();onError(error);if(error.code?.includes('permission-denied'))refreshSession();});
+    },error=>{if(!active||generation!==token)return;waiting.delete(path);if(type==='documents')confirmedDocuments.delete(zone);for(const id of ids)records.delete(`${zone}/${type}/${id}`);ids.clear();emit();onError(error);if(error.code?.includes('permission-denied'))refreshSession();});
     stops.push(stop);
   };
   const attach=token=>{
@@ -85,14 +95,34 @@ export function createEnqueteClient({onChange,onError=()=>{},enablePersistence=t
     }
     emit();
   };
+  // Affichage lancé sur la session gardée : le serveur la confirme, la corrige ou la refuse.
+  const confirmSession=async(user,token)=>{
+    try{
+      const next=await resolveEnqueteSession(user);
+      if(!active||generation!==token||!session)return;
+      if(next.role!==session.role){await activateUser(user,token);return;}
+      const access=next.active!==session.active||next.maintenance!==session.maintenance;
+      if(!access&&!!next.offline===!!session.offline)return;
+      session=next;
+      if(access)attach(token);else emit();
+    }catch(error){
+      if(!active||generation!==token)return;
+      // Réseau ou serveur momentanément muet : les données affichées restent valables.
+      if(!['permission-denied','unauthenticated'].some(code=>error?.code?.includes(code)))return;
+      try{drafts?.removeItem(`wfrp-enq-session:${user.uid}`);}catch{/* no cache */}
+      unsubscribeControl();unsubscribeControl=()=>{};stopData();session=null;authState='error';authError=error;emit();onError(error);
+    }
+  };
   const activateUser=async(user,token,{force=false}={})=>{
     unsubscribeControl();unsubscribeControl=()=>{};stopData();session=null;authError=null;
     diskCache=user?createImageDiskCache({scope:enqueteScope(user.uid)}):null;
     if(!user){void clearPrivateImages();cachedSession=null;authState='signed-out';emit();return;}
+    const stored=force?null:storedSession(user.uid);
     const hasFreshCache=!force&&cachedSession&&cachedSession.uid===user.uid&&(Date.now()-cachedSession.fetchedAt)<SESSION_CACHE_TTL_MS;
-    if(!hasFreshCache){authState='loading';emit();}
+    if(!hasFreshCache&&!stored){authState='loading';emit();}
     try{
-      const next=await resolveEnqueteSession(user,{force});
+      const provisional=!hasFreshCache&&stored;
+      const next=provisional||await resolveEnqueteSession(user,{force});
       if(!active||generation!==token)return;
       session=next;authState='ready';authError=null;
       if(enablePersistence){
@@ -110,6 +140,7 @@ export function createEnqueteClient({onChange,onError=()=>{},enablePersistence=t
         if(cachedSession?.uid===session.uid)cachedSession={...cachedSession,session};
         attach(token);
       },error=>{if(error.code?.includes('permission-denied'))refreshSession();});
+      if(provisional)void confirmSession(user,token);
     }catch(error){if(active&&generation===token){authState='error';authError=error;emit();onError(error);}}
   };
   const unsubscribeAuth=onAuthStateChanged(auth,async user=>{
@@ -117,10 +148,15 @@ export function createEnqueteClient({onChange,onError=()=>{},enablePersistence=t
     await activateUser(user,token);
   });
 
+  // Un client gardé longtemps redemande son accès (au plus toutes les 5 minutes) : réseau revenu, joueur réadmis…
+  const revalidate=async()=>{if(active&&session&&auth.currentUser?.uid===session.uid)await confirmSession(auth.currentUser,generation);};
+  const onOnline=()=>{if(session?.offline)void revalidate();};
+  globalThis.addEventListener?.('online',onOnline);
   const assertSession=()=>{if(!active||!session)throw new Error('Connexion requise');return session;};
   const api={
     getState,
     signIn:loginWithGoogle,
+    revalidate,
     retry(){const token=++generation;return activateUser(auth.currentUser||null,token,{force:true});},
     async signOut(){
       if(!globalThis.confirm('Déconnexion : les brouillons locaux de ce compte seront effacés. Continuer ?'))return;
@@ -191,7 +227,7 @@ export function createEnqueteClient({onChange,onError=()=>{},enablePersistence=t
       try{return await callFile({docId,uploadId,thumbnailUploadId,name:file.name,version});}
       catch(error){if(globalThis.navigator.onLine!==false){await deleteObject(ref(storage,`staging/${captured.uid}/${uploadId}`)).catch(()=>{});}throw error;}
     },
-    close(){active=false;generation++;unsubscribeAuth();unsubscribeControl();stopData();}
+    close(){active=false;globalThis.removeEventListener?.('online',onOnline);generation++;unsubscribeAuth();unsubscribeControl();stopData();}
   };
   return api;
 }

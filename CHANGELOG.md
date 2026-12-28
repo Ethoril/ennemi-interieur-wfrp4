@@ -1,3 +1,12 @@
+## [2.48.13] - 2026-12-28
+
+### Enquêtes
+- Application : l’onglet Enquêtes s’affiche bien plus vite. Ses données se chargent dès l’ouverture de l’application et restent prêtes quand on change d’onglet ou qu’on ouvre une enquête.
+- L’accès au groupe est vérifié pendant l’affichage au lieu de le bloquer, une fois le compte déjà venu sur l’appareil.
+- Rouvrir un document ne redemande plus la liste de ses photos si rien n’a changé.
+- Pendant le chargement, l’écran indique « Chargement… » au lieu de « Aucun résultat ».
+- Cache de l’application actualisé.
+
 ## [2.48.12] - 2026-12-28
 
 ### Application

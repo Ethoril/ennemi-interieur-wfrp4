@@ -166,7 +166,7 @@ export function createEnqueteWorkspaceView({container,id=null,initialAction=null
     const r=current(),dossier=r?.type==='enquetes'?r:null;
     portraitCache.retain(dossier?dossierPnjs(dossier,state.records,state.pnjs).map(({pnj})=>pnj):state.pnjs);
     if(!editor){
-      const signature=JSON.stringify([selected,section,state.session.uid,state.session.role,state.session.maintenance,state.dataEpoch,state.records.map(({fromCache,...record})=>record),state.pnjs]);
+      const signature=JSON.stringify([!r&&state.loading,selected,section,state.session.uid,state.session.role,state.session.maintenance,state.dataEpoch,state.records.map(({fromCache,...record})=>record),state.pnjs]);
       if(signature!==detailSignature){
         detailSignature=signature;
         if(dossier&&section!=='trash'&&selected===graphDossierId&&dossierTab==='graph'){
@@ -395,7 +395,7 @@ export function createEnqueteWorkspaceView({container,id=null,initialAction=null
       if(search&&fold(names).includes(fold(search)))matched.push(r);
     }
     matched.sort((a,b)=>recordTitle(a).localeCompare(recordTitle(b),'fr'));
-    if(!matched.length)results.append(node('p','Aucun résultat. Ajoute un document, une note ou change les filtres.'));
+    if(!matched.length)results.append(node('p',state.loading&&!search?'Chargement…':'Aucun résultat. Ajoute un document, une note ou change les filtres.'));
     for(const r of matched){
       const card=node('li','','enq-card');const open=button(recordTitle(r),()=>{if(editor&&!globalThis.confirm('Conserver le brouillon et quitter l’éditeur ?'))return;openObject(r,true);});open.setAttribute('aria-current',String(selected===r.id));
       if(r.type==='enquetes'){const summary=resumeEnquete(r,state.records,state.pnjs,linksIndex),plural=(n,w)=>n+' '+w+(n>1?'s':''),fresh=countNouveautes(r,state.records,linksIndex,readSeen(r.id));card.append(open);if(fresh)card.append(node('span',plural(fresh,'nouveauté'),'enq-badge enq-badge--new'));if(r.question)card.append(node('p','« '+r.question+' »','enq-card-question'));card.append(node('small',[plural(summary.documents,'document'),plural(summary.notes,'note'),summary.personnes+(summary.personnes>1?' personnes':' personne')].join(' · ')));open.append(node('span','','enq-state-dot enq-state-dot--'+({'Ouverte':'open','En pause':'paused','Résolue':'solved'}[r.etat]||'open')));}
@@ -419,6 +419,7 @@ export function createEnqueteWorkspaceView({container,id=null,initialAction=null
     root.className='enq-workspace enq-workspace--'+layout+(current()?.type==='documents'?' enq-workspace--piece':'')+(notebookOpen?' enq-workspace--notebook-open':'');
     const r=current();
     if(section==='trash'){return;}
+    if(!r&&selected&&state.loading){detail.append(node('p','Chargement…'));return;}
     if(!r){detail.append(node('h2','Choisis une enquête ou un document'),node('p','Un document peut servir à plusieurs enquêtes. Tes notes « moi seul » ne sont visibles que par toi.'));return;}
     if(r.type==='pnjs'){detail.append(node('h2',r.nom),button('Ajouter une note',()=>openEditor(null,'notes',r)),button('Ajouter un document lié',()=>openEditor(null,'documents',r)));renderLinks(r);return;}
     if(r.type==='enquetes'){renderDossier(r,viewToken);return;}
