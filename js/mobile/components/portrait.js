@@ -8,6 +8,7 @@ const FILE_NAME = /^[A-Za-z0-9._-]{1,128}$/u;
 const DEFAULT_PORTRAIT = new URL('../../../img/pnj-default.webp', import.meta.url).href;
 const DEFAULT_MEDALLION = new URL('../../../img/pnj-default-medaillon.webp', import.meta.url).href;
 const BANNER_SIZE = 160;
+const THUMBNAIL_MAX_SIZE = 56;
 
 function ownedPortraitPath(item) {
     const path = item?.image?.path;
@@ -90,7 +91,8 @@ export function mountPnjPortrait({ container, item, imageService, size = 56, mar
     let image = null;
     let release = () => {};
     try {
-        const loading = imageService.loadObjectUrl(path);
+        const small = size <= THUMBNAIL_MAX_SIZE && typeof imageService.loadThumbnailUrl === 'function';
+        const loading = small ? imageService.loadThumbnailUrl(path) : imageService.loadObjectUrl(path);
         release = once(loading?.release);
         Promise.resolve(loading).then(handle => {
             if (!active) { release(); return; }
@@ -103,8 +105,8 @@ export function mountPnjPortrait({ container, item, imageService, size = 56, mar
             image.alt = '';
             image.width = size;
             image.height = size;
-            image.loading = 'lazy';
-            image.decoding = 'async';
+            image.loading = small ? 'eager' : 'lazy';
+            image.decoding = small ? 'sync' : 'async';
             image.addEventListener('error', () => {
                 if (!active) return;
                 image?.remove();

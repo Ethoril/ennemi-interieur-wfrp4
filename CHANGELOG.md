@@ -1,3 +1,9 @@
+## [2.48.12] - 2026-12-28
+
+### Application
+- Liste des PNJ : les portraits s’affichent bien plus vite. L’appareil garde une petite vignette de chacun au lieu de relire l’image entière.
+- Cache de l’application actualisé.
+
 ## [2.48.11] - 2026-12-28
 
 ### Application

@@ -1,3 +1,5 @@
+import { thumbnailKey } from './image-disk-cache.js';
+import { createThumbnail } from './image-thumbnail.js';
 import { FirebaseClientError, ERROR_KINDS, normalizeFirebaseError } from './firebase-errors.js';
 
 const OWNER_PATTERN = /^[A-Za-z0-9_-]{1,100}$/u;
@@ -97,10 +99,12 @@ export function describeImage(data = {}, ownerId = null, kind = null) {
     return { path: null, legacy: false, invalid: false };
 }
 
-function makeStorageScope({ storageSdk, storage, diskCache = null, createObjectUrl = globalThis.URL?.createObjectURL, revokeObjectUrl = globalThis.URL?.revokeObjectURL } = {}) {
+function makeStorageScope({ storageSdk, storage, diskCache = null, makeThumbnail = createThumbnail, createObjectUrl = globalThis.URL?.createObjectURL, revokeObjectUrl = globalThis.URL?.revokeObjectURL } = {}) {
     if (!storageSdk || typeof storageSdk.ref !== 'function' || typeof storageSdk.getBlob !== 'function'
         || typeof createObjectUrl !== 'function' || typeof revokeObjectUrl !== 'function') fail('image-storage');
     const entries = new Map();
+    // Quelques Ko par vignette : gardées jusqu'à la fermeture, la liste se réaffiche sans aucune lecture.
+    const thumbnails = new Map();
 
     function releaseEntry(path, entry, handle) {
         if (handle.released) return;
@@ -110,6 +114,30 @@ function makeStorageScope({ storageSdk, storage, diskCache = null, createObjectU
         if (entry.refs !== 0 || !entry.settled) return;
         if (entry.url) revokeObjectUrl(entry.url);
         if (entries.get(path) === entry) entries.delete(path);
+    }
+
+    function loadThumbnailUrl(path) {
+        if (protectedPathKind(path) !== 'portrait') fail('image-load-path');
+        let entry = thumbnails.get(path);
+        if (!entry) {
+            entry = { url: null, closed: false };
+            const download = () => storageSdk.getBlob(storageSdk.ref(storage, path));
+            const reduce = async () => makeThumbnail(await (diskCache ? diskCache.load(path, download) : download()));
+            entry.promise = (async () => {
+                const blob = await (diskCache ? diskCache.load(thumbnailKey(path), reduce) : reduce());
+                if (entry.closed) throw new FirebaseClientError(ERROR_KINDS.UNKNOWN, { operation: 'image-load-closed' });
+                entry.url = createObjectUrl(blob);
+                return entry.url;
+            })().catch(error => {
+                if (thumbnails.get(path) === entry) thumbnails.delete(path);
+                throw normalizeError(error, 'image-load');
+            });
+            thumbnails.set(path, entry);
+        }
+        const release = () => {};
+        const result = entry.promise.then(url => ({ url, release }));
+        result.release = release;
+        return result;
     }
 
     function loadObjectUrl(path) {
@@ -155,13 +183,18 @@ function makeStorageScope({ storageSdk, storage, diskCache = null, createObjectU
             entry.closed = true;
         }
         entries.clear();
+        for (const entry of thumbnails.values()) {
+            if (entry.url) revokeObjectUrl(entry.url);
+            entry.closed = true;
+        }
+        thumbnails.clear();
     }
-    return { loadObjectUrl, revokeAll, close: revokeAll };
+    return { loadObjectUrl, loadThumbnailUrl, revokeAll, close: revokeAll };
 }
 
-function createRepository({ storageSdk, storage, uploader, journal = {}, cleanup = {}, role, diskCache = null,
+function createRepository({ storageSdk, storage, uploader, journal = {}, cleanup = {}, role, diskCache = null, makeThumbnail,
     createObjectUrl, revokeObjectUrl } = {}) {
-    const scope = makeStorageScope({ storageSdk, storage, diskCache, createObjectUrl, revokeObjectUrl });
+    const scope = makeStorageScope({ storageSdk, storage, diskCache, makeThumbnail, createObjectUrl, revokeObjectUrl });
     const isMj = role === 'mj';
 
     async function upload(kind, ownerId, file, options = {}) {
@@ -325,7 +358,7 @@ function createRepository({ storageSdk, storage, uploader, journal = {}, cleanup
         return journal.forget(path);
     }
 
-    const repository = Object.freeze({ loadObjectUrl: scope.loadObjectUrl, revokeAll: scope.revokeAll, close: scope.close });
+    const repository = Object.freeze({ loadObjectUrl: scope.loadObjectUrl, loadThumbnailUrl: scope.loadThumbnailUrl, revokeAll: scope.revokeAll, close: scope.close });
     if (!isMj) return repository;
     return Object.freeze({ ...repository, uploadPortrait: (id, file, options) => upload('portrait', id, file, options),
         uploadClueImage: (id, file, options) => upload('indice', id, file, options), replace, remove, recover, cleanupImage, ackUpload });

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { IMAGE_CACHE_NAME, clearPrivateImages, createImageDiskCache } from '../js/data/image-disk-cache.js';
+import { IMAGE_CACHE_NAME, clearPrivateImages, createImageDiskCache, thumbnailKey } from '../js/data/image-disk-cache.js';
 import { createPublicImagesRepository } from '../js/data/images-repository.js';
 import { createPublicSessionComposition } from '../js/mobile/public-composition.js';
 
@@ -76,12 +76,50 @@ test('la déconnexion efface les images du compte, garde les portraits publics e
     assert.deepEqual([...cachesRef.entries.keys()], ['https://images.invalid/public/portraits/a/1.webp']);
 });
 
-test('la réserve reste bornée à 150 images, les plus anciennes partent', async () => {
+test('la réserve reste bornée à 250 images, les plus anciennes partent', async () => {
     const cachesRef = fakeCaches(), cache = createImageDiskCache({ scope: 'public', cachesRef });
-    for (let i = 0; i < 153; i++) { await cache.load(`portraits/a/${i}.webp`, async () => image()); await new Promise(globalThis.setImmediate); }
+    for (let i = 0; i < 253; i++) { await cache.load(`portraits/a/${i}.webp`, async () => image()); await new Promise(globalThis.setImmediate); }
     await settle();
-    assert.equal(cachesRef.entries.size, 150);
+    assert.equal(cachesRef.entries.size, 250);
     assert.equal(cachesRef.entries.has('https://images.invalid/public/portraits/a/0.webp'), false);
+});
+
+test('liste des PNJ : la vignette est gardée en mémoire puis sur l’appareil, et effacée avec son portrait', async () => {
+    const cachesRef = fakeCaches(), revoked = [];
+    let downloads = 0, reductions = 0, urls = 0;
+    const open = () => createPublicImagesRepository({
+        storage: {}, storageSdk: { ref: (_s, path) => ({ path }), getBlob: async () => { downloads += 1; return image('entière'); } },
+        diskCache: createImageDiskCache({ scope: 'public', cachesRef }), makeThumbnail: async () => { reductions += 1; return image('v'); },
+        createObjectUrl: blob => { assert.equal(blob.size, 1); return `blob:${++urls}`; }, revokeObjectUrl: url => revoked.push(url),
+    });
+    const first = open(), path = 'portraits/a/1.webp';
+    const seen = await first.loadThumbnailUrl(path);
+    seen.release();
+    assert.equal((await first.loadThumbnailUrl(path)).url, seen.url);
+    assert.deepEqual([downloads, reductions, urls, revoked.length], [1, 1, 1, 0]);
+    await settle();
+    first.close();
+    assert.deepEqual(revoked, [seen.url]);
+    await open().loadThumbnailUrl(path);
+    assert.deepEqual([downloads, reductions], [1, 1]);
+    assert.throws(() => first.loadThumbnailUrl('indices/a/1.webp'));
+    const cache = createImageDiskCache({ scope: 'public', cachesRef });
+    await cache.retain(allowed => allowed === path);
+    assert.equal(cachesRef.entries.size, 2);
+    assert.ok([...cachesRef.entries.keys()].some(url => url.endsWith(thumbnailKey(path))));
+    await cache.retain(() => false);
+    assert.equal(cachesRef.entries.size, 0);
+});
+
+test('une vignette qui échoue est redemandée, et rien n’est créé après fermeture', async () => {
+    let calls = 0, finish, urls = 0;
+    const repo = createPublicImagesRepository({ storage: {}, makeThumbnail: async blob => blob, createObjectUrl: () => `blob:${++urls}`, revokeObjectUrl() {},
+        storageSdk: { ref: (_s, path) => ({ path }), getBlob: () => { calls += 1; return calls === 1 ? Promise.reject(new Error('réseau')) : new Promise(resolve => { finish = () => resolve(image()); }); } } });
+    await assert.rejects(repo.loadThumbnailUrl('portraits/a/1.webp'));
+    const pending = repo.loadThumbnailUrl('portraits/a/1.webp');
+    repo.close(); finish();
+    await assert.rejects(pending);
+    assert.deepEqual([calls, urls], [2, 0]);
 });
 
 test('app publique : un portrait redevenu secret est effacé sur liste serveur, jamais sur liste hors ligne', async () => {

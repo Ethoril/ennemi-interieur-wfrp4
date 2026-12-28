@@ -7,7 +7,12 @@ export const PUBLIC_SCOPE = 'public';
 export const enqueteScope = uid => `enq-${uid}`;
 // Domaine réservé qui n'existe pas : aucune requête réelle ne peut correspondre à une entrée.
 const BASE = 'https://images.invalid/';
-const MAX_ENTRIES = 150;
+// Vignettes et images entières ont chacune leur plafond : l'une n'évince pas l'autre.
+const MAX_ENTRIES = 250;
+const MAX_THUMBNAILS = 400;
+const THUMBNAIL_SUFFIX = '@vignette';
+export const thumbnailKey = path => path + THUMBNAIL_SUFFIX;
+const isThumbnail = url => url.endsWith(THUMBNAIL_SUFFIX);
 const MAX_BYTES = 4 * 1024 * 1024;
 const READ_DELAY_MS = 500;
 const CLEAR_DELAY_MS = 2000;
@@ -54,8 +59,10 @@ export function createImageDiskCache({ scope, cachesRef = defaultCaches(), readD
             if (startedAt !== epoch) return;
             await cache.put(prefix + path, new globalThis.Response(blob, { headers: { 'content-type': blob.type } }));
             if (startedAt !== epoch) { await cache.delete(prefix + path); return; }
-            const keys = await cache.keys();
-            for (const old of keys.slice(0, Math.max(0, keys.length - MAX_ENTRIES))) await cache.delete(old);
+            const thumbnail = isThumbnail(path);
+            const keys = (await cache.keys()).filter(request => isThumbnail(request.url) === thumbnail);
+            const limit = thumbnail ? MAX_THUMBNAILS : MAX_ENTRIES;
+            for (const old of keys.slice(0, Math.max(0, keys.length - limit))) await cache.delete(old);
         } catch { /* Stockage plein ou refusé : l'image reste affichée depuis le réseau. */ }
     }
 
@@ -86,7 +93,11 @@ export function createImageDiskCache({ scope, cachesRef = defaultCaches(), readD
     async function retain(isAllowed) {
         if (!cachesRef) return;
         try {
-            await removeEntries(cachesRef, url => url.startsWith(prefix) && !isAllowed(url.slice(prefix.length)));
+            await removeEntries(cachesRef, url => {
+                if (!url.startsWith(prefix)) return false;
+                const path = url.slice(prefix.length);
+                return !isAllowed(isThumbnail(path) ? path.slice(0, -THUMBNAIL_SUFFIX.length) : path);
+            });
         } catch { /* Nouvel essai à la prochaine liste reçue. */ }
     }
 
