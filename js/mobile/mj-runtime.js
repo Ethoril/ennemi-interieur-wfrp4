@@ -10,12 +10,14 @@ import { httpsCallable } from 'https://www.gstatic.com/firebasejs/10.12.0/fireba
 import {
     app, auth, db, storage, functions, isDefaultFirestorePersisted, markDefaultFirestorePersisted,
 } from '../firebase-init.js';
+import { clearPrivateImages } from '../data/image-disk-cache.js';
 import { createBureauClient } from '../data/firebase-clients.js';
 import { FIREBASE_CONFIG, ADMIN_EMAIL } from '../firebase-config.js';
 import { createMjSessionComposition, DEFAULT_BUILDERS } from './mj-composition.js';
 
 async function signOutSharedAuth(targetAuth = auth) {
     await signOut(targetAuth);
+    await clearPrivateImages();
     if (isDefaultFirestorePersisted()) {
         markDefaultFirestorePersisted(false);
         try { await terminate(db); } catch { /* nettoyage best-effort */ }

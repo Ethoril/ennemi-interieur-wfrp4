@@ -97,7 +97,7 @@ export function describeImage(data = {}, ownerId = null, kind = null) {
     return { path: null, legacy: false, invalid: false };
 }
 
-function makeStorageScope({ storageSdk, storage, createObjectUrl = globalThis.URL?.createObjectURL, revokeObjectUrl = globalThis.URL?.revokeObjectURL } = {}) {
+function makeStorageScope({ storageSdk, storage, diskCache = null, createObjectUrl = globalThis.URL?.createObjectURL, revokeObjectUrl = globalThis.URL?.revokeObjectURL } = {}) {
     if (!storageSdk || typeof storageSdk.ref !== 'function' || typeof storageSdk.getBlob !== 'function'
         || typeof createObjectUrl !== 'function' || typeof revokeObjectUrl !== 'function') fail('image-storage');
     const entries = new Map();
@@ -122,7 +122,8 @@ function makeStorageScope({ storageSdk, storage, createObjectUrl = globalThis.UR
         if (!entry) {
             entry = { refs: 0, settled: false, url: null };
             entry.promise = (async () => {
-                const blob = await storageSdk.getBlob(storageSdk.ref(storage, path));
+                const download = () => storageSdk.getBlob(storageSdk.ref(storage, path));
+                const blob = await (diskCache ? diskCache.load(path, download) : download());
                 const url = createObjectUrl(blob);
                 entry.url = url;
                 entry.settled = true;
@@ -158,9 +159,9 @@ function makeStorageScope({ storageSdk, storage, createObjectUrl = globalThis.UR
     return { loadObjectUrl, revokeAll, close: revokeAll };
 }
 
-function createRepository({ storageSdk, storage, uploader, journal = {}, cleanup = {}, role,
+function createRepository({ storageSdk, storage, uploader, journal = {}, cleanup = {}, role, diskCache = null,
     createObjectUrl, revokeObjectUrl } = {}) {
-    const scope = makeStorageScope({ storageSdk, storage, createObjectUrl, revokeObjectUrl });
+    const scope = makeStorageScope({ storageSdk, storage, diskCache, createObjectUrl, revokeObjectUrl });
     const isMj = role === 'mj';
 
     async function upload(kind, ownerId, file, options = {}) {

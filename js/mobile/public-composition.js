@@ -1,6 +1,7 @@
 import { createPublicMobileClient } from '../data/firebase-clients.js';
 // Les anciennes pièces quittent les abonnements anonymes avec le remplacement V2.
 import { createPublicImagesRepository } from '../data/images-repository.js';
+import { createImageDiskCache, PUBLIC_SCOPE } from '../data/image-disk-cache.js';
 import { createPublicPnjRepository } from '../data/pnjs-repository.js';
 import { createPublicRelationsRepository } from '../data/relations-repository.js';
 import { createPublicMobileSession } from './session.js';
@@ -12,6 +13,21 @@ const DEFAULT_BUILDERS = Object.freeze({
     indices: () => ({ subscribeDiscovered(onData) { onData([], { fromCache: false, hasPendingWrites: false }); return () => {}; } }),
     images: createPublicImagesRepository,
 });
+
+// Un portrait repassé en secret quitte l'appareil dès que le serveur confirme la liste visible.
+function forgetHiddenPortraits(repository, diskCache) {
+    if (typeof repository?.subscribeVisible !== 'function') return repository;
+    return Object.freeze({
+        ...repository,
+        subscribeVisible: (onData, onError) => repository.subscribeVisible((items, metadata) => {
+            if (metadata?.fromCache === false) {
+                const visible = new Set(items.map(item => item?.image?.path).filter(Boolean));
+                void diskCache.retain(path => visible.has(path));
+            }
+            onData(items, metadata);
+        }, onError),
+    });
+}
 
 function cancelled(operation) {
     return Object.assign(new Error('public runtime cancelled'), { code: 'aborted', operation });
@@ -44,7 +60,9 @@ export function createPublicSessionComposition({
         };
         if (typeof builders.images === 'function') {
             if (!storageSdk) throw new TypeError('storageSdk public requis');
-            repositories.images = builders.images({ storageSdk, storage: client.storage });
+            const diskCache = createImageDiskCache({ scope: PUBLIC_SCOPE });
+            repositories.images = builders.images({ storageSdk, storage: client.storage, diskCache });
+            repositories.pnjs = forgetHiddenPortraits(repositories.pnjs, diskCache);
         }
         return repositories;
     };

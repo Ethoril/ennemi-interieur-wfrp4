@@ -5,6 +5,7 @@ import { collection, doc, query, where, onSnapshot, runTransaction, serverTimest
 import { httpsCallable } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-functions.js';
 import { checkSource, checkReduced } from './enquetes-upload-limits.js';
 import { ref, uploadBytesResumable, getBlob, deleteObject } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-storage.js';
+import { clearPrivateImages, createImageDiskCache, enqueteScope } from './data/image-disk-cache.js';
 import { ENQUETE_PROTOCOL, TYPES, normalizeRecord, zonePath } from './data/enquetes-domain.js';
 const invoke=name=>async data=>(await httpsCallable(functions,name)(data)).data;
 const callCommand=invoke('executeEnqueteCommand'),callRead=invoke('readEnqueteContent'),callFile=invoke('finalizeEnqueteFile'),callSession=invoke('getEnqueteSession');
@@ -40,11 +41,20 @@ async function resolveEnqueteSession(user,{force=false}={}){
 }
 export function createEnqueteClient({onChange,onError=()=>{},enablePersistence=true,subscribePnjs=true,types=TYPES}={}) {
   const activeTypes=(Array.isArray(types)?types:TYPES).filter(t=>TYPES.includes(t));
-  let active=true,generation=0,dataEpoch=0,authState='loading',authError=null,session=null,records=new Map(),pnjs=[],stops=[],urls=new Set(),started=false,persisted=isDefaultFirestorePersisted(),unsubscribeControl=()=>{},refreshing=false;
+  let active=true,generation=0,dataEpoch=0,authState='loading',authError=null,session=null,records=new Map(),pnjs=[],stops=[],urls=new Set(),started=false,persisted=isDefaultFirestorePersisted(),unsubscribeControl=()=>{},refreshing=false,diskCache=null,confirmedDocuments=new Set();
   const refreshSession=async()=>{if(refreshing||!auth.currentUser||!active)return;refreshing=true;try{const next=await resolveEnqueteSession(auth.currentUser,{force:true});if(active&&next.uid===auth.currentUser?.uid){session=next;authState='ready';authError=null;attach(generation);}}catch(error){onError(error);}finally{refreshing=false;}};
   const getState=()=>({authState,session,dataEpoch,error:authError,records:[...records.values()],pnjs});
   const emit=()=>{if(active)onChange(getState());};
-  const stopData=()=>{dataEpoch++;stops.splice(0).forEach(s=>s());records.clear();pnjs=[];urls.forEach(u=>URL.revokeObjectURL(u));urls.clear();};
+  const stopData=()=>{dataEpoch++;confirmedDocuments.clear();stops.splice(0).forEach(s=>s());records.clear();pnjs=[];urls.forEach(u=>URL.revokeObjectURL(u));urls.clear();};
+  // Les images d'un document qui n'est plus visible quittent l'appareil, une fois toutes les listes confirmées par le serveur.
+  const forgetHiddenImages=zone=>{
+    confirmedDocuments.add(zone);
+    if(!diskCache||session?.maintenance)return;
+    const shared=session.active&&session.role!=='ancien'?(session.role==='mj'?['commun','mj']:['commun']):[];
+    if(![`user:${session.uid}`,...shared].every(z=>confirmedDocuments.has(z)))return;
+    const visible=new Set([...records.values()].filter(r=>r.type==='documents').map(r=>r.id));
+    void diskCache.retain(path=>visible.has(path.split('/')[1]));
+  };
   const subscribe=(zone,type,token)=>{
     const path=zone.startsWith('user:')?`enq_users/${zone.slice(5)}/${type}`:`enq_${zone}/data/${type}`;
     let ids=new Set();
@@ -53,6 +63,7 @@ export function createEnqueteClient({onChange,onError=()=>{},enablePersistence=t
       for(const id of ids)records.delete(`${zone}/${type}/${id}`);
       ids=new Set(snapshot.docs.map(d=>d.id));
       for(const d of snapshot.docs)records.set(`${zone}/${type}/${d.id}`,{...d.data(),id:d.id,type,zone,fromCache:snapshot.metadata.fromCache});
+      if(type==='documents'&&snapshot.metadata.fromCache===false)forgetHiddenImages(zone);
       emit();
     },error=>{if(!active||generation!==token)return;for(const id of ids)records.delete(`${zone}/${type}/${id}`);ids.clear();emit();onError(error);if(error.code?.includes('permission-denied'))refreshSession();});
     stops.push(stop);
@@ -72,7 +83,8 @@ export function createEnqueteClient({onChange,onError=()=>{},enablePersistence=t
   };
   const activateUser=async(user,token,{force=false}={})=>{
     unsubscribeControl();unsubscribeControl=()=>{};stopData();session=null;authError=null;
-    if(!user){cachedSession=null;authState='signed-out';emit();return;}
+    diskCache=user?createImageDiskCache({scope:enqueteScope(user.uid)}):null;
+    if(!user){void clearPrivateImages();cachedSession=null;authState='signed-out';emit();return;}
     const hasFreshCache=!force&&cachedSession&&cachedSession.uid===user.uid&&(Date.now()-cachedSession.fetchedAt)<SESSION_CACHE_TTL_MS;
     if(!hasFreshCache){authState='loading';emit();}
     try{
@@ -145,7 +157,13 @@ export function createEnqueteClient({onChange,onError=()=>{},enablePersistence=t
       if(!active||generation!==token)throw new Error('Session changée');
       return blob;
     },
-    async objectUrl(file,options){const blob=await api.blob(file,options),url=URL.createObjectURL(blob);urls.add(url);return {url,release:()=>{urls.delete(url);URL.revokeObjectURL(url);}};},
+    async objectUrl(file,options){
+      const token=generation;assertSession();
+      const path=options?.thumbnail&&file.thumbnailPath?file.thumbnailPath:file.path,download=()=>api.blob(file,options);
+      const blob=await(diskCache?diskCache.load(path,download):download());
+      if(!active||generation!==token)throw new Error('Session changée');
+      const url=URL.createObjectURL(blob);urls.add(url);return {url,release:()=>{urls.delete(url);URL.revokeObjectURL(url);}};
+    },
     async upload(docId,file,{onProgress=()=>{},version=1}={}){
       const captured=assertSession(),uploadId=newEnqueteId();
       checkSource(file);

@@ -1,6 +1,7 @@
 import { createMjMobileClient } from '../data/firebase-clients.js';
 import { createMjIndicesRepository } from '../data/indices-repository.js';
 import { createMjImagesRepository } from '../data/images-repository.js';
+import { createImageDiskCache } from '../data/image-disk-cache.js';
 import { createMjPnjRepository } from '../data/pnjs-repository.js';
 import { createMjRelationsRepository } from '../data/relations-repository.js';
 import { createMjSession } from './session.js';
@@ -58,7 +59,8 @@ export function createMjSessionComposition({
             };
             const repositories = {};
             if (typeof builders.images === 'function') {
-                const baseImages = builders.images({ storageSdk, storage: client.storage, client, user, ...imageServiceOptions });
+                const baseImages = builders.images({ storageSdk, storage: client.storage, client, user,
+                    diskCache: createImageDiskCache({ scope: 'mj' }), ...imageServiceOptions });
                 repositories.images = baseImages && typeof baseImages.cleanupPnjImages !== 'function'
                     && typeof baseImages.cleanupImage === 'function' ? Object.freeze({ ...baseImages,
                     cleanupPnjImages: async ({ pnjId, imagePaths = [] } = {}) => {

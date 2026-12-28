@@ -120,6 +120,12 @@ la version cliente et les règles Firebase correspondantes sont publiées.
 Les objets créés ou migrés portent également `Cache-Control: no-store`, afin que le cache HTTP du
 navigateur ne conserve pas un blob après un passage public → secret.
 
+Depuis la v2.48.11 (choix de David, 28/12/2026), l’app garde elle-même les images déjà vues dans une
+réserve séparée, `wfrp-images-v1` (`js/data/image-disk-cache.js`), rangée par compte. Les règles
+Storage et `no-store` ne changent pas. Limite acceptée : une image repassée en secret reste sur un
+appareil déjà servi jusqu’à sa prochaine ouverture en ligne, puis elle est effacée. Les pages PNJ du
+site pour ordinateur n’utilisent pas cette réserve.
+
 ## Règles et rollback applicatif
 
 Le contrôle Firebase/Google Cloud du 24 août 2026 confirme que l’intégration des règles Storage

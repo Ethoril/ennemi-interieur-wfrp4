@@ -429,6 +429,42 @@ test('T-02b §1.1 runtime: dataEpoch changes on every stopData (maintenance, ref
     }
 });
 
+test('images des Enquêtes : gardées par compte, effacées quand le document disparaît de toutes les listes serveur, puis à la déconnexion', async () => {
+    const stub = installRuntimeStubs();
+    const { createEnqueteClient } = await import('../js/enquetes-runtime.js');
+    const base = 'https://images.invalid/enq-u1/documents/', entries = new Map(['garde', 'retire'].map(id => [`${base}${id}/f/1`, true]));
+    const previous = Object.getOwnPropertyDescriptor(globalThis, 'caches');
+    Object.defineProperty(globalThis, 'caches', { configurable: true, value: { open: async () => ({
+        keys: async () => [...entries.keys()].map(url => ({ url })), delete: async request => entries.delete(request.url),
+        match: async url => entries.has(url) ? new globalThis.Response('gardée', { headers: { 'content-type': 'image/jpeg' } }) : undefined,
+    }) } });
+    const client = createEnqueteClient({ onChange: () => {}, onError: () => {}, enablePersistence: false });
+    const pause = () => new Promise(resolve => { globalThis.setTimeout(resolve, 10); });
+    try {
+        stub.auth.currentUser = { uid: 'u1' };
+        await stub.authCallback(stub.auth.currentUser);
+        await settle();
+        const send = (path, ids, fromCache = false) => stub.active(path).next({ docs: ids.map(id => ({ id, data: () => ({}) })), metadata: { fromCache } });
+        send('enq_commun/data/documents', ['garde'], true);
+        send('enq_users/u1/documents', []);
+        await pause();
+        assert.equal(entries.size, 2, 'liste commune non confirmée : rien n’est effacé');
+        send('enq_commun/data/documents', ['garde']);
+        await pause();
+        assert.deepEqual([...entries.keys()], [`${base}garde/f/1`]);
+        const handle = await client.objectUrl({ path: 'documents/garde/f/1' });
+        assert.equal((await (await globalThis.fetch(handle.url)).text()), 'gardée');
+        handle.release();
+        stub.auth.currentUser = null;
+        await stub.authCallback(null);
+        await pause();
+        assert.equal(entries.size, 0);
+    } finally {
+        client.close();
+        if (previous) Object.defineProperty(globalThis, 'caches', previous); else delete globalThis.caches;
+    }
+});
+
 // =================================================================== § 1 rendu du moteur sur faux DOM
 test('T-02b board renders typed cards, semantic edges, markers and pattern without any style attribute', async () => {
     const b = await mountBoard();

@@ -1,3 +1,9 @@
+## [2.48.11] - 2026-12-28
+
+### Application
+- Les portraits et les photos des Enquêtes déjà vus restent sur l’appareil, même après fermeture : ils ne sont plus retéléchargés à chaque affichage. Une image redevenue secrète est effacée à la prochaine ouverture avec du réseau ; les images d’un compte sont effacées à sa déconnexion.
+- Cache de l’application actualisé.
+
 ## [2.48.10] - 2026-12-23
 
 ### Corrigé

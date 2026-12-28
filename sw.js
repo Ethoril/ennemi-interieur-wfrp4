@@ -1,7 +1,10 @@
 // sw.js, en tête. Doit rester identique à APP_VERSION de js/layout.js :
 // la CI le vérifie (.github/workflows/validate.yml).
-const APP_VERSION = 'v2.48.10';
+const APP_VERSION = 'v2.48.11';
 const CACHE_NAME  = 'wfrp-cache-' + APP_VERSION;
+
+// Réserve d'images de l'app (js/data/image-disk-cache.js) : elle survit aux changements de version.
+const IMAGE_CACHE_NAME = 'wfrp-images-v1';
 
 const ASSETS_LOCAUX = [
   './',
@@ -48,6 +51,7 @@ const ASSETS_LOCAUX = [
   './js/data/firebase-clients.js',
   './js/data/firebase-errors.js',
   './js/data/firebase-normalizers.js',
+  './js/data/image-disk-cache.js',
   './js/data/images-repository.js',
   './js/data/indices-repository.js',
   './js/data/pnjs-repository.js',
@@ -273,6 +277,7 @@ self.addEventListener('activate', event => {
   event.waitUntil((async () => {
     const keys = await caches.keys();
     await Promise.all(keys.map(async key => {
+      if (key === IMAGE_CACHE_NAME) return false;
       if (key !== CACHE_NAME) return caches.delete(key);
       // Une version antérieure a pu mettre en cache une URL protégée ou opaque.
       // Le worker mis à jour purge aussi son cache courant, même sans bump.

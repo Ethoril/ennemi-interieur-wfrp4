@@ -1,6 +1,8 @@
 import { auth, ADMIN_EMAIL } from './firebase-init.js';
 import { signInWithPopup, GoogleAuthProvider, signOut, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js';
 
+import { clearPrivateImages } from './data/image-disk-cache.js';
+
 export { auth, ADMIN_EMAIL };
 
 /**
@@ -41,5 +43,6 @@ export async function loginWithGoogle() {
  * @returns {Promise} Resolves when signed out.
  */
 export async function logout() {
-    return signOut(auth);
+    await signOut(auth);
+    await clearPrivateImages();
 }
