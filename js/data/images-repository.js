@@ -122,10 +122,20 @@ function makeStorageScope({ storageSdk, storage, diskCache = null, makeThumbnail
         if (!entry) {
             entry = { url: null, closed: false };
             const download = () => storageSdk.getBlob(storageSdk.ref(storage, path));
-            const reduce = async () => makeThumbnail(await (diskCache ? diskCache.load(path, download) : download()));
-            entry.promise = (async () => {
-                const blob = await (diskCache ? diskCache.load(thumbnailKey(path), reduce) : reduce());
+            const assertOpen = () => {
                 if (entry.closed) throw new FirebaseClientError(ERROR_KINDS.UNKNOWN, { operation: 'image-load-closed' });
+            };
+            let full = null;
+            const reduce = async () => {
+                assertOpen();
+                full = await (diskCache ? diskCache.load(path, download) : download());
+                return makeThumbnail(full);
+            };
+            // Réduction ratée : l'image entière est affichée mais jamais gardée comme vignette.
+            const shouldStore = blob => blob !== full;
+            entry.promise = (async () => {
+                const blob = await (diskCache ? diskCache.load(thumbnailKey(path), reduce, { shouldStore }) : reduce());
+                assertOpen();
                 entry.url = createObjectUrl(blob);
                 return entry.url;
             })().catch(error => {

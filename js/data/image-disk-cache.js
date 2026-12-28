@@ -66,7 +66,7 @@ export function createImageDiskCache({ scope, cachesRef = defaultCaches(), readD
         } catch { /* Stockage plein ou refusé : l'image reste affichée depuis le réseau. */ }
     }
 
-    async function load(path, fetchBlob) {
+    async function load(path, fetchBlob, { shouldStore = () => true } = {}) {
         if (!cachesRef || silent) return fetchBlob();
         const startedAt = epoch;
         const reading = read(path);
@@ -75,7 +75,7 @@ export function createImageDiskCache({ scope, cachesRef = defaultCaches(), readD
         if (cached) return cached;
         const download = async () => {
             const blob = await fetchBlob();
-            void write(path, blob, startedAt);
+            if (shouldStore(blob)) void write(path, blob, startedAt);
             return blob;
         };
         if (!timedOut) return download();
