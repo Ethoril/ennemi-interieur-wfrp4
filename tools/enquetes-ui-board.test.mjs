@@ -432,7 +432,8 @@ test('T-02b §1.1 runtime: dataEpoch changes on every stopData (maintenance, ref
 test('images des Enquêtes : gardées par compte, effacées quand le document disparaît de toutes les listes serveur, puis à la déconnexion', async () => {
     const stub = installRuntimeStubs();
     const { createEnqueteClient } = await import('../js/enquetes-runtime.js');
-    const base = 'https://images.invalid/enq-u1/documents/', entries = new Map(['garde', 'retire'].map(id => [`${base}${id}/f/1`, true]));
+    const root = 'https://images.invalid/enq-u1/', base = `${root}documents/`;
+    const entries = new Map(['documents/garde/f/1', 'documents/retire/f/1', 'portraits/vu/1.webp', 'portraits/secret/1.webp'].map(path => [root + path, true]));
     const previous = Object.getOwnPropertyDescriptor(globalThis, 'caches');
     Object.defineProperty(globalThis, 'caches', { configurable: true, value: { open: async () => ({
         keys: async () => [...entries.keys()].map(url => ({ url })), delete: async request => entries.delete(request.url),
@@ -448,10 +449,18 @@ test('images des Enquêtes : gardées par compte, effacées quand le document di
         send('enq_commun/data/documents', ['garde'], true);
         send('enq_users/u1/documents', []);
         await pause();
-        assert.equal(entries.size, 2, 'liste commune non confirmée : rien n’est effacé');
+        assert.equal(entries.size, 4, 'liste commune non confirmée : rien n’est effacé');
         send('enq_commun/data/documents', ['garde']);
         await pause();
-        assert.deepEqual([...entries.keys()], [`${base}garde/f/1`]);
+        assert.deepEqual([...entries.keys()], ['documents/garde/f/1', 'portraits/vu/1.webp', 'portraits/secret/1.webp'].map(path => root + path), 'les portraits ne dépendent pas des documents');
+        const pnjs = fromCache => stub.active('pnjs').next({ docs: [{ id: 'vu', data: () => ({ visibleJoueurs: true, imagePath: 'portraits/vu/1.webp' }) }], metadata: { fromCache } });
+        pnjs(true); await pause();
+        assert.equal(entries.size, 3);
+        pnjs(false); await pause();
+        assert.deepEqual([...entries.keys()], [`${base}garde/f/1`, `${root}portraits/vu/1.webp`]);
+        stub.active('enq_commun/data/documents').error({ code: 'unavailable' });
+        send('enq_users/u1/documents', []); await pause();
+        assert.equal(entries.size, 2, 'une liste en erreur n’efface rien');
         const handle = await client.objectUrl({ path: 'documents/garde/f/1' });
         assert.equal((await (await globalThis.fetch(handle.url)).text()), 'gardée');
         handle.release();

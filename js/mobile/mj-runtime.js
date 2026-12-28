@@ -26,8 +26,16 @@ async function signOutSharedAuth(targetAuth = auth) {
     }
 }
 
+// Session perdue sans passer par le bouton (compte révoqué, déconnexion ailleurs) : même effacement.
+function watchAuthState(targetAuth, callback) {
+    return onAuthStateChanged(targetAuth, user => {
+        if (!user) void clearPrivateImages();
+        callback(user);
+    });
+}
+
 const sdk = Object.freeze({
-    getRedirectResult, onAuthStateChanged, signInWithPopup, signInWithRedirect,
+    getRedirectResult, onAuthStateChanged: watchAuthState, signInWithPopup, signInWithRedirect,
     signOut: signOutSharedAuth, GoogleAuthProvider, arrayRemove, collection, deleteField, doc,
     documentId, getDoc, getDocs, query, runTransaction, serverTimestamp, where, writeBatch, onSnapshot,
     ref, getBlob, httpsCallable,

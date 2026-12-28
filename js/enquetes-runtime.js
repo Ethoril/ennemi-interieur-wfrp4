@@ -53,7 +53,11 @@ export function createEnqueteClient({onChange,onError=()=>{},enablePersistence=t
     const shared=session.active&&session.role!=='ancien'?(session.role==='mj'?['commun','mj']:['commun']):[];
     if(![`user:${session.uid}`,...shared].every(z=>confirmedDocuments.has(z)))return;
     const visible=new Set([...records.values()].filter(r=>r.type==='documents').map(r=>r.id));
-    void diskCache.retain(path=>visible.has(path.split('/')[1]));
+    void diskCache.retain(path=>!path.startsWith('documents/')||visible.has(path.split('/')[1]));
+  };
+  const forgetHiddenPortraits=()=>{
+    const visible=new Set(pnjs.map(p=>p.imagePath||p.image?.path).filter(Boolean));
+    void diskCache?.retain(path=>!path.startsWith('portraits/')||visible.has(path));
   };
   const subscribe=(zone,type,token)=>{
     const path=zone.startsWith('user:')?`enq_users/${zone.slice(5)}/${type}`:`enq_${zone}/data/${type}`;
@@ -65,7 +69,7 @@ export function createEnqueteClient({onChange,onError=()=>{},enablePersistence=t
       for(const d of snapshot.docs)records.set(`${zone}/${type}/${d.id}`,{...d.data(),id:d.id,type,zone,fromCache:snapshot.metadata.fromCache});
       if(type==='documents'&&snapshot.metadata.fromCache===false)forgetHiddenImages(zone);
       emit();
-    },error=>{if(!active||generation!==token)return;for(const id of ids)records.delete(`${zone}/${type}/${id}`);ids.clear();emit();onError(error);if(error.code?.includes('permission-denied'))refreshSession();});
+    },error=>{if(!active||generation!==token)return;if(type==='documents')confirmedDocuments.delete(zone);for(const id of ids)records.delete(`${zone}/${type}/${id}`);ids.clear();emit();onError(error);if(error.code?.includes('permission-denied'))refreshSession();});
     stops.push(stop);
   };
   const attach=token=>{
@@ -76,7 +80,7 @@ export function createEnqueteClient({onChange,onError=()=>{},enablePersistence=t
       for(const zone of session.role==='mj'?['commun','mj']:['commun'])for(const type of activeTypes.filter(t=>t!=='notes'))subscribe(zone,type,token);
       if(subscribePnjs){
         const target=session.role==='mj'?collection(db,'pnjs'):query(collection(db,'pnjs'),where('visibleJoueurs','==',true));
-        stops.push(onSnapshot(target,s=>{if(active&&generation===token){pnjs=s.docs.map(d=>({...d.data(),id:d.id,type:'pnjs',zone:d.data().visibleJoueurs?'commun':'mj'}));emit();}},error=>{pnjs=[];emit();onError(error);}));
+        stops.push(onSnapshot(target,{includeMetadataChanges:true},s=>{if(active&&generation===token){pnjs=s.docs.map(d=>({...d.data(),id:d.id,type:'pnjs',zone:d.data().visibleJoueurs?'commun':'mj'}));if(s.metadata.fromCache===false)forgetHiddenPortraits();emit();}},error=>{pnjs=[];emit();onError(error);}));
       }
     }
     emit();
