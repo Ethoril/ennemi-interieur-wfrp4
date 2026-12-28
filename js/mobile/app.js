@@ -4,7 +4,7 @@ import { createAppLifecycle } from './lifecycle.js';
 import { createRouter, documentTitleForRoute, parseRoute, ROUTE_NAMES } from './router.js';
 import { createDefaultPublicSession } from './public-runtime.js';
 import { createDefaultMjSession } from './mj-runtime.js';
-import { announce, createDialogController, publicStatusKind, publicStatusMessage, renderState, signalerStockage } from './ui.js';
+import { announce, createDialogController, fondreOnglet, publicStatusKind, publicStatusMessage, renderState, signalerStockage } from './ui.js';
 import { createPnjsListView, forgetOpenedPnjCard } from './views/pnjs-list.js';
 import { createMjPnjsView } from './mj-pnjs-view.js';
 import { createPnjDetailView } from './views/pnj-detail.js';
@@ -357,6 +357,7 @@ function boot(documentRef = globalThis.document, windowRef = globalThis.window) 
     const bottomNav = documentRef.querySelector('.m-bottom-nav');
     let router;
     let currentView = null;
+    let sectionAffichee = null;
     let pendingInitialRoute = null;
     const mjSession = createDefaultMjSession({
         windowRef,
@@ -524,6 +525,9 @@ function boot(documentRef = globalThis.document, windowRef = globalThis.window) 
         getScrollY: () => container.scrollTop,
         onRoute: (route, view) => {
             const section = sectionForRoute(route);
+            // Ni au premier affichage, ni en restant dans le même onglet.
+            if (sectionAffichee && sectionAffichee !== section) fondreOnglet(container, windowRef);
+            sectionAffichee = section;
             // Quitter la section PNJs périme la carte ouverte : au retour, le focus va au h1.
             if (section !== 'pnjs') forgetOpenedPnjCard();
             documentRef.title = documentTitleForRoute(route);

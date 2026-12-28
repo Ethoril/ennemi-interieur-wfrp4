@@ -5,7 +5,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createRouter, parseRoute, routeKey, routeToHash, ROUTE_NAMES } from '../js/mobile/router.js';
 import { createMobileSession } from '../js/mobile/session.js';
-import { createDialogController, focusableElements } from '../js/mobile/ui.js';
+import { createDialogController, focusableElements, fondreOnglet, FONDU_ONGLET_MS } from '../js/mobile/ui.js';
 import { createFicheAccessView } from '../js/mobile/views/fiche-access.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -338,4 +338,19 @@ test('le dialogue verrouille le fond, piège le focus et restaure le déclencheu
     assert.equal(last.focusCalled, 1);
     controller.close();
     assert.equal(trigger.focusCalled, 1);
+});
+
+test('le fondu d’onglet est très court, sans déplacement, et respecte le mouvement réduit', () => {
+    const calls = [];
+    const container = { animate: (frames, options) => { calls.push({ frames, options }); return {}; } };
+    fondreOnglet(container, { matchMedia: () => ({ matches: false }) });
+    assert.equal(calls.length, 1);
+    assert.deepEqual(calls[0].frames, [{ opacity: 0 }, { opacity: 1 }]);
+    assert.equal(calls[0].options.duration, FONDU_ONGLET_MS);
+    assert.ok(FONDU_ONGLET_MS <= 200);
+    assert.equal(fondreOnglet(container, { matchMedia: () => ({ matches: true }) }), null);
+    assert.equal(calls.length, 1);
+    assert.equal(fondreOnglet({}, {}), null);
+    const app = read('js/mobile/app.js');
+    assert.match(app, /if \(sectionAffichee && sectionAffichee !== section\) fondreOnglet\(container, windowRef\);/u);
 });

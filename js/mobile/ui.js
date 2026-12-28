@@ -130,3 +130,15 @@ export function createDialogController({ dialog, documentRef = globalThis.docume
     };
     return Object.freeze({ show, close, isOpen: () => open });
 }
+
+export const FONDU_ONGLET_MS = 160;
+
+/**
+ * Fondu très court du contenu quand on change d'onglet dans la barre du bas, comme entre les onglets d'une fiche.
+ * Opacité seule : un déplacement décalerait les boutons fixes contenus dans la zone.
+ */
+export function fondreOnglet(container, windowRef = globalThis.window) {
+    if (typeof container?.animate !== 'function') return null;
+    if (windowRef?.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches) return null;
+    return container.animate([{ opacity: 0 }, { opacity: 1 }], { duration: FONDU_ONGLET_MS, easing: 'ease-out' });
+}
