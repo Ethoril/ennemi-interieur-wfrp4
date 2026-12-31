@@ -1,6 +1,6 @@
 // sw.js, en tête. Doit rester identique à APP_VERSION de js/layout.js :
 // la CI le vérifie (.github/workflows/validate.yml).
-const APP_VERSION = 'v2.48.14';
+const APP_VERSION = 'v2.48.15';
 const CACHE_NAME  = 'wfrp-cache-' + APP_VERSION;
 
 // Réserve d'images de l'app (js/data/image-disk-cache.js) : elle survit aux changements de version.
@@ -35,7 +35,7 @@ const ASSETS_LOCAUX = [
   './css/base.css',
   './css/components.css',
   './css/theme-parchment.css',
-  './css/hero3d.css',
+  './css/accueil.css',
   './css/fiche.css',
   './css/doodle.css',
   './css/carnaval.css',
@@ -149,14 +149,12 @@ const ASSETS_LOCAUX = [
   './js/ui-confirm.js',
   './js/utils.js',
   './js/visibility.js',
-  './js/hero3d/comet.js',
-  './js/hero3d/index.js',
-  './js/hero3d/morrslieb.js',
-  './js/hero3d/scene.js',
-  './js/hero3d/scroll-timeline.js',
-  './js/hero3d/skyline.js',
-  './js/hero3d/starfield.js',
-  './js/hero3d/textures.js',
+  // La ville dessinée (en réserve) et les images de l'accueil ne sont pas préchargées : l'app n'en a pas besoin.
+  './js/accueil/ciel.js',
+  './js/accueil/illustrations.js',
+  './js/accueil/index.js',
+  './js/accueil/lunes.js',
+  './js/accueil/ville-peinte.js',
   './js/data/careers.json',
   './js/data/skills.json',
   './img/Bhelgi.webp',
@@ -257,7 +255,6 @@ const ASSETS_LOCAUX = [
 ];
 
 const ASSETS_CDN = [
-  'https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js',
   'https://cdn.jsdelivr.net/npm/cropperjs@1.6.2/dist/cropper.esm.js',
   'https://cdn.jsdelivr.net/npm/cropperjs@1.6.2/dist/cropper.min.css',
   'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js',

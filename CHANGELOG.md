@@ -1,3 +1,12 @@
+## [2.48.15] - 2026-12-31
+
+### Site
+- Nouvel accueil : au défilement, on passe de la comète au-dessus d'une ville peinte au calendrier et à ses deux lunes, au groupe, aux rubriques, puis à Morrslieb.
+- Les cinq personnages y sont en pied, à l'échelle de leur taille ; un clic ouvre leur fiche.
+- Le thème parchemin a sa propre version, avec la ville en gravure.
+- L'accueil ne télécharge plus de bibliothèque 3D, et l'application ne la garde plus sur le téléphone.
+- Cache de l'application actualisé.
+
 ## [2.48.14] - 2026-12-31
 
 ### Application

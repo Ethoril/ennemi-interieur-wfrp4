@@ -1,0 +1,566 @@
+/* ═══════════════════════════════════════════════════
+   Accueil : décor fixe (ciel, ville) derrière une page
+   qui défile. Tout est limité à body.accueil.
+   ═══════════════════════════════════════════════════ */
+
+.accueil {
+  --nuit: #080b14;
+  --os: #efe4cf;
+  --cendre: #b9ae9b;
+  --or: #d9b45f;
+  --titre: #f4e8cd;
+  --trait: rgba(217, 180, 95, 0.28);
+  --g: max(5vw, 20px);
+  --got: "Grenze Gotisch", "Cinzel", Georgia, serif;
+  background: var(--nuit);
+  color: var(--os);
+  font-size: 19px;
+  line-height: 1.5;
+  overflow-x: clip;
+}
+
+[data-theme="parchment"] .accueil {
+  --nuit: #dccfae;
+  --os: var(--text-primary);
+  --cendre: var(--text-secondary);
+  --or: var(--gold);
+  --titre: var(--text-heading);
+  --trait: var(--border-gold);
+}
+
+/* La texture fixe du site ferait double emploi avec le ciel. */
+.accueil::before {
+  display: none;
+}
+
+.accueil main a {
+  color: inherit;
+  text-decoration: none;
+}
+
+/* ── Barre du site : fondue dans le ciel, pleine dès qu'on défile ── */
+:root:not([data-theme="parchment"]) .accueil .navbar:not(.scrolled) {
+  background: linear-gradient(rgba(8, 11, 20, 0.7), transparent);
+  border-color: transparent;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+.accueil h1,
+.accueil h2,
+.accueil h3 {
+  font-family: var(--got);
+  font-weight: 500;
+  margin: 0;
+  line-height: 1;
+  text-wrap: balance;
+  text-transform: none;
+  letter-spacing: normal;
+}
+
+.accueil p {
+  margin: 0;
+}
+
+.accueil #ciel,
+.accueil #ville,
+.accueil #voile {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.accueil .ville-dessinee canvas {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 100%;
+  will-change: transform;
+}
+
+.accueil .ville-peinte img {
+  position: absolute;
+  bottom: 0;
+  right: 0;
+  width: max(100%, 125vh);
+  height: auto;
+  will-change: transform;
+}
+
+.accueil .ville-peinte img:last-child {
+  filter: brightness(1.18);
+}
+
+.accueil .ville-peinte img:first-child {
+  filter: brightness(1.08) saturate(0.95);
+}
+
+.accueil .ville-peinte i {
+  position: absolute;
+  inset: auto 0 0;
+  height: 42vh;
+  background: linear-gradient(
+    transparent,
+    rgba(24, 30, 50, 0.5) 55%,
+    rgba(14, 18, 32, 0.95)
+  );
+  will-change: transform;
+}
+
+.accueil .ville-peinte::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  height: 34vh;
+  background: linear-gradient(transparent, rgba(8, 11, 20, 0.88));
+}
+
+.accueil #voile {
+  background: #080b14;
+  opacity: 0;
+}
+
+.accueil main {
+  position: relative;
+}
+
+.accueil section {
+  padding-inline: var(--g);
+}
+
+.accueil #presage {
+  height: 135vh;
+  padding-top: 15vh;
+}
+
+.accueil h1 {
+  /* Annule le dégradé doré des titres du site. */
+  background: none;
+  -webkit-text-fill-color: currentColor;
+  filter: none;
+  font-size: clamp(64px, 10.2vw, 190px);
+  line-height: 0.8;
+  max-width: 5.2em;
+  letter-spacing: -0.012em;
+  color: var(--titre);
+  text-shadow: 0 2px 50px rgba(8, 11, 20, 0.55);
+}
+
+.accueil .sous {
+  margin-top: 30px;
+  font-size: 22px;
+  color: var(--os);
+}
+
+.accueil .session {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  align-items: baseline;
+  margin-top: 14px;
+  font-size: 20px;
+}
+
+.accueil .session span {
+  color: var(--cendre);
+}
+
+.accueil .session b {
+  font: 500 28px var(--got);
+  color: var(--or);
+}
+
+.accueil .session a,
+.accueil .lien {
+  border-bottom: 1px solid var(--or);
+  padding-bottom: 1px;
+}
+
+.accueil .session a:hover,
+.accueil .lien:hover {
+  color: var(--or);
+}
+
+.accueil #imperial-calendar-widget {
+  min-height: 125vh;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 4vw;
+  text-align: center;
+}
+
+.accueil figure {
+  margin: 0;
+  justify-self: center;
+}
+
+.accueil figure:last-child {
+  margin-top: 16vh;
+}
+
+.accueil figure:first-child {
+  margin-top: -10vh;
+}
+
+.accueil figure canvas {
+  width: clamp(130px, 16vw, 260px);
+  height: auto;
+  display: block;
+  margin: auto;
+}
+
+.accueil figcaption {
+  margin-top: 14px;
+  display: grid;
+}
+
+.accueil figcaption b {
+  font: 500 28px/1.2 var(--got);
+}
+
+.accueil figcaption span {
+  color: var(--cendre);
+}
+
+.accueil .jour,
+.accueil .annee {
+  font-size: 24px;
+  color: var(--cendre);
+}
+
+.accueil .quantieme {
+  font-size: clamp(60px, 8.4vw, 150px);
+  line-height: 0.9;
+  color: var(--or);
+  margin: 10px 0 18px;
+}
+
+.accueil .quantieme span {
+  display: block;
+  font-size: 1.55em;
+  line-height: 0.8;
+  color: var(--titre);
+}
+
+.accueil #groupe {
+  min-height: 118vh;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding-top: 34vh;
+  padding-bottom: 5vh;
+  position: relative;
+}
+
+.accueil .tete {
+  margin-bottom: 2vh;
+  max-width: 30em;
+}
+
+.accueil h2 {
+  font-size: clamp(46px, 5.4vw, 92px);
+  color: var(--titre);
+}
+
+.accueil .tete p {
+  margin: 12px 0 10px;
+}
+
+.accueil .heros {
+  --h: min(60vh, 31vw);
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  max-width: calc(var(--h) * 3.35);
+  width: 100%;
+  margin-inline: auto;
+}
+
+.accueil .heros a {
+  position: relative;
+  text-align: center;
+}
+
+.accueil .heros img {
+  display: block;
+  height: calc(var(--h) * var(--m) / 2);
+  width: auto;
+  max-width: none;
+  margin-inline: calc(var(--h) * var(--m) * -0.05);
+  transition: transform 0.35s ease-out;
+}
+
+.accueil .heros a::before {
+  content: "";
+  position: absolute;
+  left: 8%;
+  right: 8%;
+  bottom: 38px;
+  height: 34px;
+  background: radial-gradient(closest-side, rgba(0, 0, 0, 0.8), transparent);
+}
+
+.accueil .heros b {
+  display: block;
+  font: 500 27px/1.2 var(--got);
+  margin-top: 8px;
+  transition: color 0.2s;
+}
+
+.accueil .heros a:hover img {
+  transform: translateY(-8px);
+}
+
+.accueil .heros a:hover b {
+  color: var(--or);
+}
+
+.accueil #campagne {
+  padding-top: 16vh;
+}
+
+.accueil #campagne h2,
+.accueil #table h2 {
+  margin-bottom: 34px;
+}
+
+.accueil .volets {
+  display: grid;
+  grid-template-columns: 1.55fr 1fr;
+  grid-template-rows: 1fr 1fr;
+  gap: 18px;
+  height: min(74vh, 820px);
+  min-height: 540px;
+}
+
+.accueil .grand {
+  grid-row: span 2;
+}
+
+.accueil .volet {
+  position: relative;
+  overflow: hidden;
+  background: #0d1220;
+  display: flex;
+  align-items: flex-end;
+}
+
+.accueil .volet::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: 1px solid var(--trait);
+  transition: border-color 0.25s;
+}
+
+.accueil .volet:hover::after {
+  border-color: var(--or);
+}
+
+.accueil .art {
+  position: absolute;
+  inset: 0;
+  transition: transform 0.7s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+.accueil .volet:hover .art {
+  transform: scale(1.035);
+}
+
+.accueil .art svg,
+.accueil .art img {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+}
+
+.accueil .carte img {
+  height: 190%;
+  object-position: 50% 40%;
+  filter: sepia(1) saturate(1.25) hue-rotate(-8deg) brightness(0.66)
+    contrast(1.15);
+  transform: rotate(-5deg) scale(1.15);
+  margin-top: -14%;
+}
+
+.accueil .txt {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  padding: 90px 28px 22px;
+  background: linear-gradient(transparent, rgba(7, 9, 17, 0.93) 62%);
+}
+
+.accueil .txt h3 {
+  font-size: clamp(30px, 2.7vw, 46px);
+  color: #f4e8cd;
+}
+
+.accueil .txt p {
+  color: #d3c8b4;
+  margin-top: 4px;
+}
+
+.accueil #table {
+  padding-top: 15vh;
+  padding-bottom: 12vh;
+}
+
+.accueil #table ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--trait);
+}
+
+.accueil #table li a {
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr) minmax(0, 1.25fr) 40px;
+  align-items: center;
+  gap: 20px;
+  padding: 21px 6px;
+  border-bottom: 1px solid var(--trait);
+  transition:
+    background 0.2s,
+    padding 0.3s;
+}
+
+.accueil #table li a:hover {
+  background: linear-gradient(90deg, rgba(217, 180, 95, 0.13), transparent);
+  padding-left: 20px;
+}
+
+.accueil #table li h3 {
+  font-size: 38px;
+  color: var(--titre);
+}
+
+.accueil #table li p {
+  color: var(--cendre);
+}
+
+.accueil #table li svg {
+  width: 44px;
+  height: 44px;
+  fill: none;
+  stroke: var(--or);
+  stroke-width: 1.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.accueil #table li svg:last-child {
+  width: 30px;
+}
+
+.accueil #veille {
+  height: 150vh;
+}
+
+.accueil .footer {
+  position: relative;
+  margin-top: 0;
+  border-top: 0;
+  padding: 26px var(--g);
+  font-size: 16px;
+  color: var(--cendre);
+  background: linear-gradient(transparent, rgba(5, 7, 13, 0.95) 50%);
+}
+
+@media (max-width: 760px) {
+  .accueil #imperial-calendar-widget {
+    grid-template-columns: 1fr 1fr;
+    padding-block: 20vh;
+  }
+
+  .accueil .date {
+    grid-column: 1/-1;
+    grid-row: 1;
+  }
+
+  .accueil figure,
+  .accueil figure:first-child,
+  .accueil figure:last-child {
+    margin: 0;
+  }
+
+  .accueil .heros {
+    --h: 31vw;
+  }
+
+  .accueil .heros b {
+    font-size: 19px;
+  }
+
+  .accueil .volets {
+    display: block;
+    height: auto;
+  }
+
+  .accueil .volet {
+    height: 320px;
+    margin-bottom: 16px;
+  }
+
+  .accueil #table li a {
+    grid-template-columns: 44px 1fr;
+  }
+
+  .accueil #table li p {
+    grid-column: 2;
+  }
+
+  .accueil #table li svg:last-child {
+    display: none;
+  }
+
+  .accueil #table li h3 {
+    font-size: 30px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .accueil main a,
+  .accueil img,
+  .accueil .art,
+  .accueil .volet::after {
+    transition: none;
+  }
+}
+
+/* ── Parchemin : pas de ciel nocturne, la ville devient une gravure ── */
+[data-theme="parchment"] .accueil #ciel,
+[data-theme="parchment"] .accueil #voile,
+[data-theme="parchment"] .accueil #veille,
+[data-theme="parchment"] .accueil .ville-dessinee {
+  display: none;
+}
+
+[data-theme="parchment"] .accueil .ville-peinte {
+  opacity: 0.5;
+}
+
+[data-theme="parchment"] .accueil .ville-peinte img {
+  filter: sepia(1) saturate(0.9) brightness(1.7) contrast(1.05);
+}
+
+[data-theme="parchment"] .accueil .ville-peinte i {
+  display: none;
+}
+
+[data-theme="parchment"] .accueil .ville-peinte::after {
+  background: linear-gradient(transparent, var(--nuit));
+}
+
+[data-theme="parchment"] .accueil h1 {
+  text-shadow: none;
+}
+
+[data-theme="parchment"] .accueil .footer {
+  background: none;
+}

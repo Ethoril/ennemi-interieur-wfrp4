@@ -1,3 +1,5 @@
+import { dessinerLune } from './accueil/lunes.js';
+
 // ── Constants & Calendar Structure ──────────────────────────────────────────
 // Le calendrier impérial compte 400 jours, l'année civile 365 ou 366. On étire
 // linéairement, de sorte que le 1er janvier tombe sur le jour 1 et le 31 décembre
@@ -76,17 +78,6 @@ const MORRSLIEB_PHASES = [
     "Premier Quartier",
     "Gibbeuse Croissante"
 ];
-
-const PHASE_EMOJIS = {
-    "Pleine Lune": "🌕",
-    "Gibbeuse Décroissante": "🌖",
-    "Dernier Quartier": "🌗",
-    "Dernier Croissant": "🌘",
-    "Nouvelle Lune": "🌑",
-    "Premier Croissant": "🌒",
-    "Premier Quartier": "🌓",
-    "Gibbeuse Croissante": "🌔"
-};
 
 // ── Helper Logic ────────────────────────────────────────────────────────────
 function dateImperiale(maintenant = new Date()) {
@@ -187,40 +178,27 @@ function updateCalendarUI() {
     const mannsliebPhase = getMannsliebPhase(jourImperial);
     const morrsliebPhase = getMorrsliebPhase(globalDay, details.isFestival);
 
-    const mannsliebEmoji = PHASE_EMOJIS[mannsliebPhase];
-    const morrsliebEmoji = PHASE_EMOJIS[morrsliebPhase];
-
-    // Build the date HTML
-    let dateHtml = '';
-    let weekdayHtml = '';
-    if (details.isFestival) {
-        weekdayHtml = `<div class="calendar-weekday">Jour de Fête</div>`;
-        dateHtml = `<div class="calendar-date">${details.name}</div>`;
-    } else {
-        weekdayHtml = `<div class="calendar-weekday">${weekday}</div>`;
-        dateHtml = `<div class="calendar-date">${details.day} ${details.month}</div>`;
-    }
+    // Tout vient des tables ci-dessus : aucun texte extérieur n'entre dans ce HTML.
+    const date = details.isFestival
+        ? details.name
+        : `<span>${details.day}</span> ${details.month}`;
+    const lune = (cle, nom, phase) => `
+        <figure>
+            <canvas data-lune="${cle}" width="440" height="440" aria-hidden="true"></canvas>
+            <figcaption><b>${nom}</b> <span>${phase.charAt(0)}${phase.slice(1).toLowerCase()}</span></figcaption>
+        </figure>`;
 
     widget.innerHTML = `
-        <div class="calendar-header">Calendrier de l'Empire</div>
-        ${weekdayHtml}
-        <div class="calendar-date-container">
-            ${dateHtml}
-            <div class="calendar-year">An ${anneeImperiale} C.I.</div>
+        ${lune('mannslieb', 'Mannslieb', mannsliebPhase)}
+        <div class="date">
+            <p class="jour">${weekday || 'Jour de fête'}</p>
+            <h2 class="quantieme">${date}</h2>
+            <p class="annee">An ${anneeImperiale} du calendrier impérial</p>
         </div>
-        <div class="calendar-moons">
-            <div class="moon-card mannslieb">
-                <span class="moon-name">Mannslieb</span>
-                <span class="moon-icon" title="${mannsliebPhase}">${mannsliebEmoji}</span>
-                <span class="moon-phase">${mannsliebPhase}</span>
-            </div>
-            <div class="moon-card morrslieb">
-                <span class="moon-name">Morrslieb</span>
-                <span class="moon-icon" title="${morrsliebPhase}">${morrsliebEmoji}</span>
-                <span class="moon-phase">${morrsliebPhase}</span>
-            </div>
-        </div>
+        ${lune('morrslieb', 'Morrslieb', morrsliebPhase)}
     `;
+    dessinerLune(widget.querySelector('[data-lune="mannslieb"]'), mannsliebPhase, 'mannslieb');
+    dessinerLune(widget.querySelector('[data-lune="morrslieb"]'), morrsliebPhase, 'morrslieb');
 }
 
 function programmerMinuit() {

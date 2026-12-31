@@ -1,6 +1,6 @@
 import { redirectLegacyStandaloneEntry } from './pwa-entry.js';
 
-const APP_VERSION = 'v2.48.14';
+const APP_VERSION = 'v2.48.15';
 
 const NAV_ITEMS = [
     { href: 'index.html',   label: 'Accueil' },
@@ -115,7 +115,10 @@ async function loadNextSession() {
         const firstRow = (await res.text()).trim().split('\n')[0];
         // B1 = second CSV field, strip surrounding quotes
         const b1 = firstRow.replace(/^[^,]*,\s*/, '').replace(/^"|"$/g, '').trim();
-        if (b1) el.textContent = `🗡️ Prochaine session ${b1} 🗡️`;
+        if (b1) {
+            el.textContent = b1;
+            document.getElementById('session-libelle')?.removeAttribute('hidden');
+        }
     } catch {}
 }
 
