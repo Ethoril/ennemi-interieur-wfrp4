@@ -599,7 +599,7 @@ export function createFicheDetailView({
             return nom ? `Fiche de ${nom}` : null;
         },
         openMenu(trigger) { menu.show(trigger); },
-        // Une modification pas encore reçue par le serveur : un rechargement la mettrait de côté.
-        saisieEnCours() { return !!controller?.getState().hasDraft; },
+        // Une modification ou un achat pas encore confirmé par le serveur : un rechargement le mettrait de côté.
+        saisieEnCours() { const etat = controller?.getState(); return !!(etat?.hasDraft || etat?.pendingOperationId); },
     });
 }

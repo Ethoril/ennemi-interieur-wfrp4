@@ -1118,8 +1118,10 @@ test('T-03 §1.3 indicateur de modifications non enregistrées', async () => {
     nodeFor(h.svg(), 'Témoin Discret').dispatch('keydown', { key: 'ArrowRight' });
     await settle();
     assert.equal(isHidden(dirty()), false, 'une carte déplacée affiche l’indicateur');
+    assert.equal(h.view.saisieEnCours(), true, 'la mise à jour automatique attend l’enregistrement');
     await saveDisposition(h);
     assert.equal(isHidden(dirty()), true, 'indicateur effacé après enregistrement');
+    assert.equal(h.view.saisieEnCours(), false);
     h.view.unmount();
 });
 

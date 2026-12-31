@@ -301,3 +301,19 @@ test('les onglets vivent hors du défilement et sont retirés à la déconnexion
     f.view.unmount();
     assert.deepEqual(f.navigationContainer.children, [globalNav]);
 });
+
+test('une modification en attente d\'envoi retient la mise à jour automatique', async () => {
+    const { view, container, windowRef } = setup();
+    windowRef.navigator = { ...windowRef.navigator, onLine: false };
+    assert.equal(view.saisieEnCours(), false, 'avant le chargement');
+    view.mount({});
+    await settle();
+    assert.equal(view.saisieEnCours(), false);
+    view.openMenu(null);
+    const genre = container.querySelectorAll('select').find(node => node.id === 'm-fiche-genre');
+    genre.value = 'feminin';
+    genre.dispatch('change');
+    await settle();
+    assert.equal(view.saisieEnCours(), true);
+    view.unmount();
+});

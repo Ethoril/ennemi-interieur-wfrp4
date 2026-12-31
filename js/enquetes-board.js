@@ -1041,6 +1041,8 @@ export function createEnqueteBoard({
     update({ enquete, records, pnjs, linksIndex });
     fit();
     return {
+        // Des déplacements pas encore enregistrés, ou en cours d'envoi : un rechargement les perdrait.
+        saisieEnCours: () => dirty || framesDirty || saving,
         update,
         setDisposition: key => selectDisposition(key),
         setCardPosition(nodeId, point) {
