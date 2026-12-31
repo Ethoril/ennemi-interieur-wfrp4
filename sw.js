@@ -1,6 +1,6 @@
 // sw.js, en tête. Doit rester identique à APP_VERSION de js/layout.js :
 // la CI le vérifie (.github/workflows/validate.yml).
-const APP_VERSION = 'v2.48.15';
+const APP_VERSION = 'v2.48.16';
 const CACHE_NAME  = 'wfrp-cache-' + APP_VERSION;
 
 // Réserve d'images de l'app (js/data/image-disk-cache.js) : elle survit aux changements de version.
@@ -361,12 +361,25 @@ self.addEventListener('fetch', event => {
     url.pathname.endsWith('.js')
   );
 
+  const navigation = event.request.mode === 'navigate';
+  const chemin = isSameOrigin ? cheminPrecache(url) : null;
+  const verifiees = navigation || !chemin ? null : empreintesVerifiees;
+
   if (isCodeAsset) {
-    // Stratégie Network First avec contournement du cache HTTP du navigateur pour garantir la fraîcheur
+    // Stratégie Network First avec contournement du cache HTTP du navigateur pour garantir la fraîcheur.
+    // Une copie dont le contenu est exactement celui du site évite seulement de le redemander.
+    const demander = () => fetch(new Request(event.request, { cache: 'no-cache' }));
+    const reseau = verifiees
+      ? copieVerifiee(chemin, verifiees).then(copie => copie || demander())
+      : demander();
+    if (navigation) {
+      empreintesVerifiees = chemin === './app/index.html' ? verifierEmpreintes(chemin, reseau.then(page => page.clone())) : null;
+      if (empreintesVerifiees) event.waitUntil(empreintesVerifiees);
+    }
     event.respondWith(
-      fetch(new Request(event.request, { cache: 'no-cache' }))
+      reseau
         .then(response => {
-          if (isCacheableResponse(response, event.request.url)) {
+          if (!copiesServies.has(response) && isCacheableResponse(response, event.request.url)) {
             const resClone = response.clone();
             return caches.open(CACHE_NAME)
               .then(cache => cache.put(event.request, resClone))
@@ -391,12 +404,16 @@ self.addEventListener('fetch', event => {
           }
           return new Response('', { status: 504, statusText: 'Hors ligne' });
         })
+        .then(response => navigation ? response : aRedemander(response))
     );
   } else {
     // Stratégie Stale-While-Revalidate pour les autres ressources (images, CDNs, etc.)
-    const updatePromise = fetch(event.request)
+    const demande = verifiees
+      ? copieVerifiee(chemin, verifiees).then(copie => copie || fetch(event.request))
+      : fetch(event.request);
+    const updatePromise = demande
       .then(async response => {
-        if (isCacheableResponse(response, event.request.url)) {
+        if (!copiesServies.has(response) && isCacheableResponse(response, event.request.url)) {
           try {
             const cache = await caches.open(CACHE_NAME);
             await cache.put(event.request, response.clone());
@@ -432,19 +449,11 @@ async function reprendreInchanges(cache) {
     const reponse = await fetch(new Request('./empreintes.json', { cache: 'reload' }));
     const { version, fichiers } = await reponse.json();
     if (version !== APP_VERSION) return ASSETS_LOCAUX;
-    const anciens = await Promise.all((await caches.keys())
-      .filter(nom => nom.startsWith('wfrp-cache-')).map(nom => caches.open(nom)));
+    const anciens = await reservesDeCode();
     const repris = await Promise.all(ASSETS_LOCAUX.map(async url => {
-      for (const ancien of anciens) {
-        const copie = await ancien.match(url, { ignoreVary: true });
-        if (!copie?.ok) continue;
-        const condense = await self.crypto.subtle.digest('SHA-256', await copie.clone().arrayBuffer());
-        const empreinte = [...new Uint8Array(condense)].map(o => o.toString(16).padStart(2, '0')).join('').slice(0, 16);
-        if (empreinte !== fichiers[url]) continue;
-        await cache.put(new Request(url), copie);
-        return true;
-      }
-      return false;
+      const copie = await copieIdentique(anciens, url, fichiers[url]);
+      if (copie) await cache.put(new Request(url), copie);
+      return Boolean(copie);
     }));
     return ASSETS_LOCAUX.filter((_, i) => !repris[i]);
   } catch { return ASSETS_LOCAUX; }
@@ -454,4 +463,70 @@ async function reprendreInchanges(cache) {
 async function reprendreOuAjouter(cache, url) {
   const copie = await caches.match(url);
   return copie?.ok && copie.type !== 'opaque' ? cache.put(url, copie) : cache.add(url);
+}
+
+async function reservesDeCode() {
+  return Promise.all((await caches.keys()).filter(nom => nom.startsWith('wfrp-cache-')).map(nom => caches.open(nom)));
+}
+
+async function empreinteDe(reponse) {
+  const condense = await self.crypto.subtle.digest('SHA-256', await reponse.arrayBuffer());
+  return [...new Uint8Array(condense)].map(o => o.toString(16).padStart(2, '0')).join('').slice(0, 16);
+}
+
+async function copieIdentique(reserves, url, empreinte) {
+  if (!empreinte) return null;
+  for (const reserve of reserves) {
+    const copie = await reserve.match(url, { ignoreVary: true });
+    if (copie?.ok && await empreinteDe(copie.clone()) === empreinte) return copie;
+  }
+  return null;
+}
+
+// À chaque ouverture de l'app, les empreintes en ligne disent quels fichiers ont changé : seuls ceux-là sont redemandés.
+// Elles ne valent que si la page reçue du réseau porte la sienne ; sinon (publication en cours, liste oubliée, lenteur),
+// null : tout est redemandé au site. Perdues quand le navigateur arrête le worker, elles reviennent à l'ouverture suivante.
+const DELAI_EMPREINTES_MS = 2000;
+const copiesServies = new WeakSet();
+let empreintesVerifiees = null;
+
+function verifierEmpreintes(chemin, page) {
+  const verification = Promise.all([
+    fetch(new Request('./empreintes.json', { cache: 'no-cache' })).then(reponse => reponse.json()),
+    page.then(empreinteDe),
+    caches.open(CACHE_NAME),
+    reservesDeCode(),
+  ]).then(([{ fichiers }, empreinte, courante, reserves]) => fichiers[chemin] === empreinte ? { fichiers, courante, reserves } : null);
+  // Le délai court à partir de la page : un réseau lent ne fait pas perdre la liste, une liste perdue ne bloque rien.
+  const delai = page.then(() => new Promise(resolve => { self.setTimeout(resolve, DELAI_EMPREINTES_MS, null); }));
+  return Promise.race([verification, delai]).catch(() => null);
+}
+
+async function copieVerifiee(chemin, verifiees) {
+  try {
+    const connues = await verifiees;
+    if (!connues) return null;
+    const empreinte = connues.fichiers[chemin];
+    const copie = await copieIdentique([connues.courante], chemin, empreinte);
+    if (copie) copiesServies.add(copie);
+    // Prise dans la réserve d'une autre version, elle doit rejoindre celle-ci : sans cela, hors ligne, l'ancienne reviendrait.
+    return copie || await copieIdentique(connues.reserves, chemin, empreinte);
+  } catch { return null; }
+}
+
+// « ./js/auth.js » pour un fichier d'ASSETS_LOCAUX, null pour tout autre.
+function cheminPrecache(url) {
+  const racine = new URL('./', self.location.href).pathname;
+  if (url.search || !url.pathname.startsWith(racine)) return null;
+  const chemin = './' + url.pathname.slice(racine.length);
+  const fichier = chemin.endsWith('/app/') ? chemin + 'index.html' : chemin;
+  return ASSETS_LOCAUX.includes(fichier) ? fichier : null;
+}
+
+// GitHub Pages autorise le navigateur à garder un fichier 10 minutes. Sans ceci, une page rechargée reprenait l'ancien
+// code en mémoire sans même consulter ce worker : nouvelle page, ancien code.
+function aRedemander(reponse) {
+  if (!reponse?.ok) return reponse;
+  const headers = { ...Object.fromEntries(reponse.headers || []), 'cache-control': 'no-cache' };
+  return new Response(reponse.body, { status: reponse.status, statusText: reponse.statusText, headers });
 }

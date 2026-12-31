@@ -1,5 +1,5 @@
 {
- "version": "v2.48.15",
+ "version": "v2.48.16",
  "fichiers": {
   "./": "85dc01905dfcfab6",
   "./index.html": "85dc01905dfcfab6",
@@ -70,7 +70,7 @@
   "./css/enquetes-workspace.css": "fb8a9035b1781c9e",
   "./js/firebase-config.js": "c8f97d9c7e4feb29",
   "./js/firebase-init.js": "4dd8e79917cb3953",
-  "./js/layout.js": "2d70abfc3cc3ba11",
+  "./js/layout.js": "914f3415f12295ce",
   "./js/pwa-entry.js": "75afd8bcbae9fbe5",
   "./js/load-generation.js": "8f157908ff932337",
   "./js/main.js": "90511502322a7785",
@@ -171,7 +171,7 @@
   "./icons/icon-512.png": "d222b6c263ba42c6",
   "./icons/icon-maskable-512.png": "1b6117fb84e743c9",
   "./icons/apple-touch-icon.png": "3a8a907d1ad76c92",
-  "./app/index.html": "e7e43b4a6076e79d",
+  "./app/index.html": "b75ba044830e5e2c",
   "./css/fonts.css": "1443cab045c8c07f",
   "./fonts/cinzel-latin.woff2": "09941fb1c169c38f",
   "./fonts/crimson-text-latin-400.woff2": "538c7067580f457d",

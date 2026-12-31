@@ -1,4 +1,4 @@
-/* global URL, Request, Response, structuredClone */
+/* global Headers, URL, Request, Response, structuredClone */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -248,8 +248,8 @@ test('l installation reprend les fichiers inchangés et ne télécharge que les 
 
 test('la version en ligne ne vient jamais d une copie du worker', () => {
     let surFetch;
-    vm.runInNewContext(lire('sw.js'), { URL, Promise, Request, fetch: async () => new Response(''), caches: { open: async () => ({ put: async () => {} }) },
-        self: { location: { origin: 'https://example.test' }, addEventListener: (type, f) => { if (type === 'fetch') surFetch = f; } } });
+    vm.runInNewContext(lire('sw.js'), { URL, Promise, Request, Response, fetch: async () => new Response(''), caches: { keys: async () => [], open: async () => ({ put: async () => {} }) },
+        self: { location: { origin: 'https://example.test', href: 'https://example.test/jdr/sw.js' }, addEventListener: (type, f) => { if (type === 'fetch') surFetch = f; } } });
     const intercepte = nom => {
         let pris = false;
         surFetch({ request: new Request(`https://example.test/jdr/${nom}`), respondWith: () => { pris = true; }, waitUntil() {} });
@@ -257,4 +257,114 @@ test('la version en ligne ne vient jamais d une copie du worker', () => {
     };
     assert.equal(intercepte('sw.js'), false);
     assert.equal(intercepte('js/auth.js'), true);
+});
+
+// Ouverture de l'app par le worker : `site` est en ligne, `copies` est déjà sur l'appareil, `attente` est la réserve
+// d'une version installée mais pas encore active. `muet` : adresses dont la réponse n'arrive jamais.
+const VERSION = lire('sw.js').match(/APP_VERSION = '([^']+)'/)[1];
+function ouvrir({ site, copies, manifeste, attente = {}, coupe = false, muet = [], lent = 0 }) {
+    const base = 'https://example.test/jdr/';
+    const demandes = [];
+    const etat = { coupe, muet };
+    const adresse = r => (typeof r === 'string' ? new URL(r, base).href : r.url);
+    const boite = contenu => {
+        const m = new Map(Object.entries(contenu).map(([k, texte]) => [base + k, new Response(texte)]));
+        return { match: async r => m.get(adresse(r))?.clone(), put: async (r, v) => { m.set(adresse(r), v); } };
+    };
+    const reserves = new Map([['wfrp-cache-' + VERSION, boite(copies)], ['wfrp-cache-v9', boite(attente)]]);
+    class Requete { constructor(r, init) { Object.assign(this, typeof r === 'string' ? { url: adresse(r) } : r, init); } }
+    let surFetch;
+    vm.runInNewContext(lire('sw.js'), { URL, Promise, Uint8Array, Object, WeakSet, Response, Request: Requete,
+        fetch: async r => {
+            const nom = r.url.slice(base.length); demandes.push(nom);
+            if (etat.coupe) throw new Error('hors ligne');
+            if (etat.muet.includes(nom)) return new Promise(() => {});
+            if (nom === 'empreintes.json') { if (!manifeste) throw new Error('absent'); return new Response(JSON.stringify(manifeste)); }
+            if (nom === 'app/' && lent) await new Promise(resolve => { setTimeout(resolve, lent); });
+            return new Response(site[nom === 'app/' ? 'app/index.html' : nom], { headers: { 'cache-control': 'max-age=600' } });
+        },
+        caches: { keys: async () => [...reserves.keys()], open: async nom => reserves.get(nom),
+            match: async r => { for (const b of reserves.values()) { const v = await b.match(r); if (v) return v; } } },
+        // Le délai de 2 s du worker est ramené à 40 ms.
+        self: { crypto: webcrypto, setTimeout: (f, ms, ...a) => setTimeout(f, ms / 50, ...a),
+            location: { origin: 'https://example.test', href: base + 'sw.js' }, addEventListener: (type, f) => { if (type === 'fetch') surFetch = f; } } });
+    const demander = async (nom, mode = 'cors') => {
+        let reponse; const attentes = [];
+        surFetch({ request: { url: base + nom, method: 'GET', mode, headers: new Headers() }, respondWith: r => { reponse = r; }, waitUntil: p => attentes.push(p) });
+        const r = await reponse; const texte = await r.text();
+        if (!etat.muet.length) await Promise.all(attentes);
+        return { texte, garde: r.headers.get('cache-control') };
+    };
+    return { demandes, demander, etat };
+}
+const SITE = { 'app/index.html': 'page neuve', 'js/auth.js': 'même', 'js/utils.js': 'neuf', 'js/data/skills.json': 'mêmes données' };
+const COPIES = { 'app/index.html': 'vieille page', 'js/auth.js': 'même', 'js/utils.js': 'vieux', 'js/data/skills.json': 'mêmes données' };
+const listeDe = site => ({ version: 'v9', fichiers: Object.fromEntries(Object.entries(site).map(([k, v]) => ['./' + k, empreinte(v)])) });
+
+test('ouverture : seuls les fichiers changés sont redemandés', async () => {
+    const o = ouvrir({ site: SITE, copies: COPIES, manifeste: listeDe(SITE) });
+    assert.equal((await o.demander('app/', 'navigate')).texte, 'page neuve');
+    assert.equal((await o.demander('js/auth.js')).texte, 'même');
+    assert.equal((await o.demander('js/utils.js')).texte, 'neuf');
+    assert.equal((await o.demander('js/data/skills.json')).texte, 'mêmes données');
+    assert.deepEqual(o.demandes.sort(), ['app/', 'empreintes.json', 'js/utils.js']);
+});
+
+test('ouverture : liste absente, d une autre publication, ou page d ordinateur : tout est redemandé', async () => {
+    const cas = [
+        [{ manifeste: null }, 'app/'],
+        [{ manifeste: listeDe(COPIES) }, 'app/'],
+        [{ manifeste: listeDe(SITE) }, 'groupe.html'],
+    ];
+    for (const [options, page] of cas) {
+        const o = ouvrir({ site: { ...SITE, 'groupe.html': 'groupe' }, copies: COPIES, ...options });
+        await o.demander(page, 'navigate');
+        assert.equal((await o.demander('js/auth.js')).texte, 'même');
+        assert.equal((await o.demander('js/utils.js')).texte, 'neuf');
+        assert.ok(o.demandes.includes('js/auth.js'), page);
+    }
+});
+
+test('ouverture hors ligne : les copies de l appareil, comme avant', async () => {
+    const o = ouvrir({ site: SITE, copies: COPIES, manifeste: listeDe(SITE), coupe: true });
+    assert.equal((await o.demander('app/', 'navigate')).texte, 'vieille page');
+    assert.equal((await o.demander('js/utils.js')).texte, 'vieux');
+});
+
+test('le code n est jamais réutilisé de mémoire après un rechargement', async () => {
+    // Le navigateur garderait sinon l'ancien code 10 minutes : nouvelle page, ancien code.
+    const o = ouvrir({ site: SITE, copies: COPIES, manifeste: listeDe(SITE) });
+    await o.demander('app/', 'navigate');
+    for (const nom of ['js/auth.js', 'js/utils.js']) assert.equal((await o.demander(nom)).garde, 'no-cache', nom);
+});
+
+test('ouverture : image ou données déjà là, affichées tout de suite même si le réseau ne répond pas', async () => {
+    const o = ouvrir({ site: SITE, copies: { ...COPIES, 'img/carte.webp': 'carte' }, manifeste: listeDe(SITE),
+        muet: ['empreintes.json', 'img/carte.webp', 'js/data/skills.json'] });
+    await o.demander('app/', 'navigate');
+    for (const [nom, attendu] of [['img/carte.webp', 'carte'], ['js/data/skills.json', 'mêmes données']]) {
+        const debut = Date.now();
+        assert.equal((await o.demander(nom)).texte, attendu);
+        assert.ok(Date.now() - debut < 30, nom);
+    }
+});
+
+test('ouverture : une copie prise dans la version en attente reste la bonne hors ligne', async () => {
+    const o = ouvrir({ site: SITE, copies: COPIES, attente: SITE, manifeste: listeDe(SITE) });
+    await o.demander('app/', 'navigate');
+    assert.equal((await o.demander('js/utils.js')).texte, 'neuf');
+    assert.ok(!o.demandes.includes('js/utils.js'));
+    o.etat.coupe = true;
+    assert.equal((await o.demander('app/', 'navigate')).texte, 'page neuve');
+    assert.equal((await o.demander('js/utils.js')).texte, 'neuf');
+});
+
+test('ouverture : page lente, la liste sert quand même ; liste muette, rien n est bloqué', async () => {
+    const lente = ouvrir({ site: SITE, copies: COPIES, manifeste: listeDe(SITE), lent: 120 });
+    await lente.demander('app/', 'navigate');
+    await lente.demander('js/auth.js');
+    assert.ok(!lente.demandes.includes('js/auth.js'));
+    const muette = ouvrir({ site: SITE, copies: COPIES, manifeste: listeDe(SITE), muet: ['empreintes.json'] });
+    await muette.demander('app/', 'navigate');
+    assert.equal((await muette.demander('js/utils.js')).texte, 'neuf');
 });

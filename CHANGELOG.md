@@ -1,3 +1,10 @@
+## [2.48.16] - 2026-12-31
+
+### Application
+- L’application s’ouvre avec les fichiers déjà présents sur l’appareil quand ils sont identiques à ceux du site : elle ne redemande que ceux qui ont changé, à chaque ouverture comme après une mise à jour.
+- Juste après une mise à jour, l’application ne peut plus garder l’ancien code en mémoire : le navigateur vérifie chaque fichier avant de le réutiliser.
+- Cache de l’application actualisé.
+
 ## [2.48.15] - 2026-12-31
 
 ### Site
