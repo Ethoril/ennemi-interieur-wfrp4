@@ -1,3 +1,11 @@
+## [2.48.14] - 2026-12-31
+
+### Application
+- L’application se met à jour seule : quand on y revient, elle se recharge aussitôt si une nouvelle version est en ligne, puis se remet sur le même écran et à la même hauteur. Elle attend le retour suivant si une saisie est en cours ou si l’écran a déjà été touché.
+- Le bandeau « Mise à jour disponible » n’apparaît plus que si cette mise à jour automatique n’a pas abouti. Le bouton de Réglages reste.
+- Une mise à jour ne télécharge plus que les fichiers qui ont changé, au lieu de tout le site.
+- Cache de l’application actualisé.
+
 ## [2.48.13] - 2026-12-28
 
 ### Enquêtes

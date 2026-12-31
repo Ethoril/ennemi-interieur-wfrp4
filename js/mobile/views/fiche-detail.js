@@ -599,5 +599,7 @@ export function createFicheDetailView({
             return nom ? `Fiche de ${nom}` : null;
         },
         openMenu(trigger) { menu.show(trigger); },
+        // Une modification pas encore reçue par le serveur : un rechargement la mettrait de côté.
+        saisieEnCours() { return !!controller?.getState().hasDraft; },
     });
 }

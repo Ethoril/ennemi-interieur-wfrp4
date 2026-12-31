@@ -11,7 +11,8 @@ export function createPwaBanner({ documentRef, pwa }) {
     let lifecycle = 0;
 
     const render = state => {
-        const hasUpdate = state.updateAvailable === true;
+        // Rien à demander quand l'app se mettra à jour seule au prochain retour.
+        const hasUpdate = state.updateAvailable === true && state.updateQuiet !== true;
         banner.hidden = !hasUpdate;
         text.textContent = hasUpdate ? 'Mise à jour disponible.' : '';
         update.hidden = !hasUpdate;

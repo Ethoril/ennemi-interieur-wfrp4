@@ -7,6 +7,12 @@ import { resolveBoardDisposition, sanitizeBoardPositions, mostRestrictiveZone } 
 let mobileSpace={uid:null,section:'enquetes',filter:'',category:'',search:'',scope:''};
 // Onglet « Enquêtes » de la barre du bas : le prochain affichage repart de l’accueil (pas du dernier sous-écran).
 export function resetMobileEnquetesHome(){mobileSpace={...mobileSpace,section:'enquetes',filter:'',category:'',search:'',scope:''};}
+// Accueil Enquêtes (onglet, recherche, filtres) à garder pendant un rechargement automatique de l’app.
+export function lireMemoireEnquetes(){return {espace:mobileSpace,contextes:[...mobileContexts]};}
+export function remettreMemoireEnquetes(memoire){
+  if(typeof memoire?.espace?.uid==='string')mobileSpace={...mobileSpace,...Object.fromEntries(Object.keys(mobileSpace).filter(cle=>typeof memoire.espace[cle]==='string').map(cle=>[cle,memoire.espace[cle]]))};
+  if(Array.isArray(memoire?.contextes))for(const paire of memoire.contextes)if(Array.isArray(paire))mobileContexts.set(paire[0],paire[1]);
+}
 const SESSION_NOTICES=['Réorganisation des accès en cours. Tes notes personnelles restent accessibles.','Accès au groupe retiré. Tes notes personnelles restent consultables et exportables.','Hors connexion : textes en cache et brouillons locaux.'];
 const FILE_ACCEPT='image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp,.pdf,.txt,.md';
 const mobileTabs=new Map(),mobileContexts=new Map();
@@ -57,7 +63,7 @@ function createPortraitCache(request){
 export function createEnqueteWorkspaceView({container,id=null,initialAction=null,loadRuntime=()=>import('./enquetes-runtime.js'),onOpen=()=>{},onOpenPnj=()=>{},onMenuLabelChange=()=>{},layout='desktop'}={}) {
   const d=container.ownerDocument;
   let initialOpened=false,legacyResolved=false,detailSignature='',linksIndex=new Map();
-  let client=null,state={authState:'loading',session:null,error:null,records:[],pnjs:[]},mounted=false,token=0,section='enquetes',selected=id,search='',scope='',filter='',category='',editor=null,timer=null,graph=null,handles=[],busy=false;
+  let client=null,state={authState:'loading',session:null,error:null,records:[],pnjs:[]},mounted=false,token=0,section='enquetes',selected=id,search='',scope='',filter='',category='',editor=null,timer=null,graph=null,handles=[],busy=false,attente=false;
   const node=(tag,text='',className='')=>{const e=d.createElement(tag);e.textContent=text;e.className=className;return e;};
   function icon(kind){
     const svg=d.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('width','16');svg.setAttribute('height','16');svg.setAttribute('fill','none');svg.setAttribute('stroke','currentColor');svg.setAttribute('stroke-width','2');svg.setAttribute('aria-hidden','true');svg.setAttribute('focusable','false');
@@ -153,7 +159,7 @@ export function createEnqueteWorkspaceView({container,id=null,initialAction=null
         if(client?.signOut)toolbar.append(button('Déconnexion',()=>client.signOut(),'quiet'));
         list.replaceChildren(node('p',msg));detail.replaceChildren(node('p',msg));return;
       }
-      toolbar.append(button('Se connecter avec Google',()=>client?.signIn()));
+      toolbar.append(button('Se connecter avec Google',async()=>{attente=true;try{await client?.signIn();}finally{attente=false;}}));
       list.replaceChildren(node('p','Connecte-toi pour retrouver les documents du groupe et tes notes.'));detail.replaceChildren(node('p','Connecte-toi pour retrouver les documents du groupe et tes notes.'));return;
     }
     if(!state.session.active){status.textContent='Le nouvel espace sera disponible après sa mise en service.';detailSignature='';release();list.replaceChildren();detail.replaceChildren(node('p',status.textContent));notebook.replaceChildren();return;}
@@ -636,8 +642,8 @@ export function createEnqueteWorkspaceView({container,id=null,initialAction=null
     if(viewToken===token)host.append(wrap);
   }
   async function replaceFile(r,f){
-    const input=node('input');input.type='file';input.accept=FILE_ACCEPT;
-    input.addEventListener('change',async()=>{if(!input.files[0])return;try{busy=true;const next=await client.upload(r.id,input.files[0],{version:f.version+1,onProgress:p=>{status.textContent='Remplacement : '+Math.round(p*100)+' %';}});await client.save({type:r.type,id:r.id,zone:r.zone,baseRevision:r.revision,body:editableBody({...r,files:r.files.map(id=>id===f.id?next.id:id)})});busy=false;render();}catch(error){busy=false;showError(error);}});input.click();
+    const input=node('input');input.type='file';input.accept=FILE_ACCEPT;attente=true;input.addEventListener('cancel',()=>{attente=false;});
+    input.addEventListener('change',async()=>{attente=false;if(!input.files[0])return;try{busy=true;const next=await client.upload(r.id,input.files[0],{version:f.version+1,onProgress:p=>{status.textContent='Remplacement : '+Math.round(p*100)+' %';}});await client.save({type:r.type,id:r.id,zone:r.zone,baseRevision:r.revision,body:editableBody({...r,files:r.files.map(id=>id===f.id?next.id:id)})});busy=false;render();}catch(error){busy=false;showError(error);}});input.click();
   }
   function editableBody(r){
     const fields={documents:['titre','description','texte','etiquettes','categorie','origine','provenance','files'],enquetes:['titre','description','question','etat','archive','etiquettes','conclusion','ordre'],notes:['titre','texte','etiquettes'],
@@ -902,6 +908,8 @@ export function createEnqueteWorkspaceView({container,id=null,initialAction=null
     openMenu(anchor){const previous=menus.find(menu=>menu.element.className.includes('enq-header-menu'));if(previous){const open=!previous.element.children[1].hidden;previous.close();previous.element.remove();menus=menus.filter(menu=>menu!==previous);if(open)return;}const r=current();if(!r||editor)return;const menu=actionMenu(r.type==='enquetes'?'Actions de l’enquête':'Actions du document',objectActions(r,token));menu.element.className+=' enq-header-menu';menu.element.firstChild.hidden=true;root.append(menu.element);menu.open(anchor);},
     goHome(){if(section==='enquetes'&&!selected&&!editor&&!filter&&!search){container.scrollTop=0;return;}if(editor&&!globalThis.confirm('Conserver le brouillon et quitter l’éditeur ?'))return;closeEditor();section='enquetes';filter='';category='';scope='';search='';mobileSearchOpen=false;selected=null;contextDossier=null;mobileContexts.clear();detailSignature='';resetMobileEnquetesHome();render();},
     menuLabel(){return current()?.type==='enquetes'?'Actions de l’enquête':'Actions du document';},
+    // Sans question ni effet : un rechargement ferait-il perdre quelque chose maintenant ?
+    saisieEnCours(){return busy||attente||!!editor||[...(root?.querySelectorAll('textarea')||[])].some(champ=>champ.value);},
     beforeLeave(){return !busy&&(!editor||globalThis.confirm('Quitter en conservant le brouillon local ?'));},
     unmount(){if(!mounted)return;mounted=false;for(const cleanup of zoomHandles)cleanup();for(const dialog of root?.querySelectorAll('dialog')||[])if(dialog.open)dialog.close();d.removeEventListener('keydown',searchShortcut);++token;if(timer)globalThis.clearTimeout(timer);release();portraitCache.clear();fileCache.clear();client?.close();editor=null;container.replaceChildren();}
   };

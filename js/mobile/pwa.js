@@ -40,12 +40,15 @@ export function createPwaController({
     router = null,
     announce = () => {},
     now = () => Date.now(),
+    // Vrai quand la mise à jour automatique (mise-a-jour.js) appliquera cette version au prochain retour.
+    majAutomatique = () => false,
     storage = (() => { try { return windowRef?.localStorage; } catch { return null; } })(),
 } = {}) {
     let registration = null;
     let waiting = null;
     let deferredPrompt = null;
     let updateAvailable = false;
+    let updateQuiet = false;
     let updateRequested = false;
     let reloadScheduled = false;
     let started = false;
@@ -70,6 +73,7 @@ export function createPwaController({
         supported: Boolean(navigatorRef?.serviceWorker),
         registered: Boolean(registration),
         updateAvailable,
+        updateQuiet,
         updateRequested,
         checkingForUpdate,
         updateCheckMessage,
@@ -88,9 +92,8 @@ export function createPwaController({
         return () => listeners.delete(listener);
     };
 
-    const askWorkerVersion = async (token = generation) => {
-        if (stopped || !started || token !== generation) return null;
-        const target = registration?.active || registration?.waiting;
+    const pageVersion = () => documentRef?.querySelector?.('meta[name="app-version"]')?.content || null;
+    const askVersion = async target => {
         if (!target || typeof target.postMessage !== 'function') return null;
         if (typeof windowRef?.MessageChannel !== 'function' && typeof globalThis.MessageChannel !== 'function') return null;
         const Channel = windowRef?.MessageChannel || globalThis.MessageChannel;
@@ -108,21 +111,36 @@ export function createPwaController({
             windowRef?.setTimeout?.(() => finish(null), 800);
         });
         try { target.postMessage({ type: 'GET_VERSION' }, [channel.port2]); } catch { return null; }
-        workerVersion = await result;
+        return result;
+    };
+    const askWorkerVersion = async (token = generation) => {
+        if (stopped || !started || token !== generation) return null;
+        const target = registration?.active || registration?.waiting;
+        if (!target) return null;
+        workerVersion = await askVersion(target);
         if (stopped || !started || token !== generation) return null;
         emit();
         return workerVersion;
     };
 
-    const markWaiting = (worker, token = generation) => {
+    const markWaiting = async (worker, token = generation) => {
         if (!worker || stopped || !started || token !== generation) return;
         waiting = worker;
-        if (navigatorRef?.serviceWorker?.controller) {
+        if (!navigatorRef?.serviceWorker?.controller) return;
+        const signaler = quiet => {
             updateAvailable = true;
+            updateQuiet = quiet;
             if (updateCheckMessage && !checkingForUpdate) updateCheckMessage = 'Mise à jour disponible.';
-            safeMessage(announce, 'Mise à jour disponible. Vous pouvez l’appliquer depuis Réglages.');
+            if (!quiet) safeMessage(announce, 'Mise à jour disponible. Vous pouvez l’appliquer depuis Réglages.');
             emit();
-        }
+        };
+        const page = pageVersion();
+        if (!page) { signaler(false); return; }
+        const version = await askVersion(worker);
+        if (stopped || !started || token !== generation || waiting !== worker || updateRequested) return;
+        // La page ouverte est déjà la nouvelle (le code vient du réseau d'abord) : le worker prend le relais sans rien demander.
+        if (version === page) { try { worker.postMessage({ type: 'SKIP_WAITING' }); } catch { /* au prochain lancement */ } return; }
+        signaler(majAutomatique(version) === true);
     };
 
     const watchInstalling = (worker, token = generation) => {
@@ -131,7 +149,7 @@ export function createPwaController({
         if (previous) worker.removeEventListener('statechange', previous);
         const onStateChange = () => {
             if (stopped || !started || token !== generation) return;
-            if (worker.state === 'installed') markWaiting(worker, token);
+            if (worker.state === 'installed') void markWaiting(worker, token);
             if (worker.state === 'activated' && waiting === worker) completeUpdate();
         };
         worker.addEventListener('statechange', onStateChange);
@@ -143,6 +161,7 @@ export function createPwaController({
         const previous = waiting;
         waiting = null;
         updateAvailable = false;
+        updateQuiet = false;
         updateRequested = false;
         const listener = installingListeners.get(previous);
         if (listener) {
@@ -206,7 +225,7 @@ export function createPwaController({
             registration = candidate;
             error = null;
             registration.addEventListener?.('updatefound', onUpdateFound);
-            if (registration.waiting) markWaiting(registration.waiting, token);
+            if (registration.waiting) void markWaiting(registration.waiting, token);
             watchInstalling(registration.waiting, token);
             watchInstalling(registration.installing, token);
             emit();
@@ -267,7 +286,7 @@ export function createPwaController({
                 await waitForInstalled(installing);
                 if (stopped || !started || checkToken !== checkGeneration) return false;
             }
-            if (currentRegistration.waiting) markWaiting(currentRegistration.waiting, generation);
+            if (currentRegistration.waiting) await markWaiting(currentRegistration.waiting, generation);
             if (stopped || !started || checkToken !== checkGeneration) return false;
             if (updateAvailable) report('Mise à jour disponible.');
             else if (installing?.state === 'installing') report('Mise à jour en cours de téléchargement : elle sera proposée dès qu’elle sera prête.');
@@ -304,7 +323,7 @@ export function createPwaController({
             const checked = await checkForUpdate();
             if (stopped || !started) return false;
             const activeWaiting = registration?.waiting || waiting;
-            if (activeWaiting && waiting !== activeWaiting) markWaiting(activeWaiting, generation);
+            if (activeWaiting && waiting !== activeWaiting) void markWaiting(activeWaiting, generation);
             if (!checked && !activeWaiting) { clearWaiting(); return false; }
             if (!waiting) return false;
             return applyUpdate();
@@ -376,6 +395,6 @@ export function createPwaController({
 
     return Object.freeze({
         start, stop, subscribe, getState, checkForUpdate, applyUpdate, requestUpdate, promptInstall, dismissInstall,
-        getInstallationHint, getDiagnostics: () => ({ appVersion: documentRef?.querySelector?.('meta[name="app-version"]')?.content || null, workerVersion }),
+        getInstallationHint, getDiagnostics: () => ({ appVersion: pageVersion(), workerVersion }),
     });
 }

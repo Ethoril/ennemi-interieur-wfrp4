@@ -1,6 +1,6 @@
 // sw.js, en tête. Doit rester identique à APP_VERSION de js/layout.js :
 // la CI le vérifie (.github/workflows/validate.yml).
-const APP_VERSION = 'v2.48.13';
+const APP_VERSION = 'v2.48.14';
 const CACHE_NAME  = 'wfrp-cache-' + APP_VERSION;
 
 // Réserve d'images de l'app (js/data/image-disk-cache.js) : elle survit aux changements de version.
@@ -235,6 +235,7 @@ const ASSETS_LOCAUX = [
   './js/mobile/stockage-secours.js',
   './js/mobile/store.js',
   './js/mobile/ui.js',
+  './js/mobile/mise-a-jour.js',
   './js/mobile/pwa.js',
   './js/mobile/pwa-banner.js',
   './js/mobile/components/bottom-sheet.js',
@@ -266,12 +267,13 @@ const ASSETS_CDN = [
 self.addEventListener('install', event => {
   event.waitUntil((async () => {
     const cache = await caches.open(CACHE_NAME);
+    const aTelecharger = await reprendreInchanges(cache);
     // Ressources locales : l'échec doit faire échouer l'installation.
     // cache: 'reload' contourne le cache HTTP (10 min sur GitHub Pages) : sans lui, une
     // version publiée juste après une visite précachait les anciens fichiers.
-    await cache.addAll(ASSETS_LOCAUX.map(url => new Request(url, { cache: 'reload' })));
+    await cache.addAll(aTelecharger.map(url => new Request(url, { cache: 'reload' })));
     // CDN : une panne ne doit pas empêcher l'installation du worker.
-    await Promise.allSettled(ASSETS_CDN.map(u => cache.add(u)));
+    await Promise.allSettled(ASSETS_CDN.map(u => reprendreOuAjouter(cache, u)));
   })());
 });
 
@@ -349,6 +351,8 @@ self.addEventListener('fetch', event => {
   const url = new URL(event.request.url);
   const acceptHeader = event.request.headers.get('accept');
   const isSameOrigin = url.origin === self.location.origin;
+  // La mise à jour automatique lit ici la version en ligne : une copie la tromperait hors connexion.
+  if (isSameOrigin && url.pathname.endsWith('/sw.js')) return;
 
   // Détection des fichiers de code locaux (HTML, CSS, JS) qui changent à chaque mise à jour
   const isCodeAsset = isSameOrigin && (
@@ -422,3 +426,35 @@ self.addEventListener('message', event => {
     event.ports[0].postMessage({ version: APP_VERSION, cacheName: CACHE_NAME });
   }
 });
+
+// Reprend dans `cache` les fichiers inchangés, depuis les copies déjà sur l'appareil, et renvoie ceux qui restent à
+// télécharger. GitHub Pages redate tous les fichiers à chaque publication : sans ce tri, chaque version retéléchargeait
+// tout le site. Le contenu de la copie est vérifié, pas seulement son nom. Au moindre doute, on télécharge.
+async function reprendreInchanges(cache) {
+  try {
+    const reponse = await fetch(new Request('./empreintes.json', { cache: 'reload' }));
+    const { version, fichiers } = await reponse.json();
+    if (version !== APP_VERSION) return ASSETS_LOCAUX;
+    const anciens = await Promise.all((await caches.keys())
+      .filter(nom => nom.startsWith('wfrp-cache-')).map(nom => caches.open(nom)));
+    const repris = await Promise.all(ASSETS_LOCAUX.map(async url => {
+      for (const ancien of anciens) {
+        const copie = await ancien.match(url, { ignoreVary: true });
+        if (!copie?.ok) continue;
+        const condense = await self.crypto.subtle.digest('SHA-256', await copie.clone().arrayBuffer());
+        const empreinte = [...new Uint8Array(condense)].map(o => o.toString(16).padStart(2, '0')).join('').slice(0, 16);
+        if (empreinte !== fichiers[url]) continue;
+        await cache.put(new Request(url), copie);
+        return true;
+      }
+      return false;
+    }));
+    return ASSETS_LOCAUX.filter((_, i) => !repris[i]);
+  } catch { return ASSETS_LOCAUX; }
+}
+
+// Bibliothèques externes : leur adresse porte leur version, une copie déjà présente est encore la bonne.
+async function reprendreOuAjouter(cache, url) {
+  const copie = await caches.match(url);
+  return copie?.ok && copie.type !== 'opaque' ? cache.put(url, copie) : cache.add(url);
+}

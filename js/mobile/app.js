@@ -1,5 +1,5 @@
 import { observeMobileNavigation } from './navigation-layout.js';
-import { createEnqueteWorkspaceView, resetMobileEnquetesHome } from '../enquetes-workspace.js';
+import { createEnqueteWorkspaceView, lireMemoireEnquetes, remettreMemoireEnquetes, resetMobileEnquetesHome } from '../enquetes-workspace.js';
 import { createAppLifecycle } from './lifecycle.js';
 import { createRouter, documentTitleForRoute, parseRoute, ROUTE_NAMES } from './router.js';
 import { createDefaultPublicSession } from './public-runtime.js';
@@ -15,11 +15,12 @@ import { createEnqueteEditView } from './views/enquete-edit.js';
 import { createPnjEditView } from './views/pnj-edit.js';
 import { createFicheAccessView } from './views/fiche-access.js';
 import { createFicheDetailView } from './views/fiche-detail.js';
-import { getContributionClient, signInContribution } from './contribution-runtime.js';
+import { getContributionClient, signInContribution as ouvrirConnexion } from './contribution-runtime.js';
 import { createAdminRouteController } from './admin-route-controller.js';
 import { createPublicDraftStore } from './drafts-store.js';
 import { createWarmEnquetes } from './enquetes-warm.js';
 import { createEnquetesDraftStore } from './enquetes-drafts-store.js';
+import { createMiseAJourAuto, remettreHauteur } from './mise-a-jour.js';
 import { createPwaController } from './pwa.js';
 import { createPwaBanner } from './pwa-banner.js';
 
@@ -360,6 +361,11 @@ function boot(documentRef = globalThis.document, windowRef = globalThis.window) 
     let currentView = null;
     let sectionAffichee = null;
     let pendingInitialRoute = null;
+    let connexions = 0;
+    const signInContribution = async () => {
+        connexions += 1;
+        try { return await ouvrirConnexion(); } finally { connexions -= 1; }
+    };
     const mjSession = createDefaultMjSession({
         windowRef,
         onNavigate: target => {
@@ -563,7 +569,23 @@ function boot(documentRef = globalThis.document, windowRef = globalThis.window) 
             }
         },
     });
+    // Un rechargement ferait-il perdre quelque chose ? Ne pose aucune question (contrairement à beforeLeave).
+    const estOccupe = () => connexions > 0
+        || ['checking', 'signing-in', 'signing-out'].includes(mjSession.getState().status)
+        || [ROUTE_NAMES.PNJ_NEW, ROUTE_NAMES.PNJ_EDIT, ROUTE_NAMES.ENQUETE_NEW, ROUTE_NAMES.ENQUETE_EDIT].includes(router.getRoute()?.name)
+        || Boolean(documentRef.querySelector('dialog[open]'))
+        || Boolean(documentRef.activeElement?.matches?.('input, textarea, select, [contenteditable]'))
+        || currentView?.saisieEnCours?.() === true;
+    const majAuto = createMiseAJourAuto({
+        windowRef,
+        documentRef,
+        estOccupe,
+        lireEcran: () => ({ hauteur: container.scrollTop, enquetes: lireMemoireEnquetes() }),
+    });
+    const reprise = majAuto.reprendre();
+    if (reprise) remettreMemoireEnquetes(reprise.enquetes);
     pwa = createPwaController({
+        majAutomatique: majAuto.seChargeDe,
         windowRef,
         navigatorRef: windowRef.navigator,
         documentRef,
@@ -610,6 +632,8 @@ function boot(documentRef = globalThis.document, windowRef = globalThis.window) 
 
     const stopRouter = router.start();
     void pwa.start();
+    majAuto.start();
+    const arreterHauteur = remettreHauteur({ container, hauteur: reprise?.hauteur, documentRef, windowRef });
     const unsubscribeSession = session.subscribe(state => {
         announce(status, publicStatusMessage(state));
         if (status) status.dataset.kind = publicStatusKind(state);
@@ -643,6 +667,8 @@ function boot(documentRef = globalThis.document, windowRef = globalThis.window) 
         stopPromise = (async () => {
             stopRouter();
             pwa.stop();
+            majAuto.stop();
+            arreterHauteur();
             pwaBanner.stop();
             clearEnquetesMjListMemory();
             unsubscribeSession();
