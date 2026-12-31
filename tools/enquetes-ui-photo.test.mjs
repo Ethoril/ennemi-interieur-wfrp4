@@ -22,7 +22,9 @@ for (const role of ['joueur', 'mj']) test(`Photo (${role}) : l’éditeur propos
     assert.ok(visible(input) || form.querySelectorAll('label').some(l => visible(l) && l.querySelectorAll('input').includes(input)), 'champ photo visible');
     assert.match(input.accept, /image\//, 'accepte les photos du téléphone');
     const photo = { name: 'Lettre.jpg', type: 'image/jpeg', size: 1000 };
+    assert.equal(f.view.perteSiRechargement(), false, 'le brouillon garde le texte');
     input.files = [photo]; input.dispatch('change'); await flush();
+    assert.equal(f.view.perteSiRechargement(), true, 'mais pas la photo : le bouton du bandeau prévient');
     form.querySelectorAll('input').find(i => i.type !== 'file').value = 'Lettre reçue';
     form.dispatch('submit'); await flush(); await flush();
     assert.equal(f.uploads.length, 1, 'une photo envoyée');
