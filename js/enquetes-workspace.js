@@ -910,6 +910,8 @@ export function createEnqueteWorkspaceView({container,id=null,initialAction=null
     menuLabel(){return current()?.type==='enquetes'?'Actions de l’enquête':'Actions du document';},
     // Sans question ni effet : un rechargement ferait-il perdre quelque chose maintenant ?
     saisieEnCours(){return busy||attente||!!editor||graph?.saisieEnCours?.()===true||[...(root?.querySelectorAll('textarea')||[])].some(champ=>champ.value);},
+    // Ce que beforeLeave ne protège pas : tableau déplacé, photo en cours de choix, texte hors éditeur.
+    perteSiRechargement(){return !editor&&this.saisieEnCours();},
     beforeLeave(){return !busy&&(!editor||globalThis.confirm('Quitter en conservant le brouillon local ?'));},
     unmount(){if(!mounted)return;mounted=false;for(const cleanup of zoomHandles)cleanup();for(const dialog of root?.querySelectorAll('dialog')||[])if(dialog.open)dialog.close();d.removeEventListener('keydown',searchShortcut);++token;if(timer)globalThis.clearTimeout(timer);release();portraitCache.clear();fileCache.clear();client?.close();editor=null;container.replaceChildren();}
   };

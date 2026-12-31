@@ -576,7 +576,11 @@ function boot(documentRef = globalThis.document, windowRef = globalThis.window) 
         || Boolean(documentRef.querySelector('dialog[open]'))
         || Boolean(documentRef.activeElement?.matches?.('input, textarea, select, [contenteditable]'))
         || currentView?.saisieEnCours?.() === true;
+    // Bouton « Mettre à jour » : la vue protège déjà ses formulaires (beforeLeave) ; pour le reste, on demande.
+    const peutQuitter = () => router.canLeaveCurrent() !== false && (currentView?.perteSiRechargement?.() !== true
+        || windowRef.confirm('Une modification n’est pas encore enregistrée. Mettre à jour maintenant peut la faire perdre. Continuer ?'));
     const majAuto = createMiseAJourAuto({
+        onReport: version => pwa.signalerVersion(version),
         windowRef,
         documentRef,
         estOccupe,
@@ -586,10 +590,11 @@ function boot(documentRef = globalThis.document, windowRef = globalThis.window) 
     if (reprise) remettreMemoireEnquetes(reprise.enquetes);
     pwa = createPwaController({
         majAutomatique: majAuto.seChargeDe,
+        recharger: majAuto.recharger,
         windowRef,
         navigatorRef: windowRef.navigator,
         documentRef,
-        router,
+        router: { canLeaveCurrent: peutQuitter },
         announce: message => announce(routeStatus, message),
     });
     const pwaBanner = createPwaBanner({ documentRef, pwa });

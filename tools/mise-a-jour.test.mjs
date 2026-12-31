@@ -27,11 +27,12 @@ function memoire(initial = {}) {
     return { m, getItem: k => m.get(k) ?? null, setItem: (k, v) => m.set(k, String(v)), removeItem: k => m.delete(k) };
 }
 function banc({ page = 'v1', enLigne = 'v2', storage = memoire(), occupe = false, reponse } = {}) {
-    const etat = { recharges: 0, heure: 1000, occupe, enLigne, demandes: 0 };
+    const etat = { reports: [], recharges: 0, heure: 1000, occupe, enLigne, demandes: 0 };
     const documentRef = Object.assign(cible(), { visibilityState: 'visible', querySelector: () => ({ content: page }) });
     const windowRef = { document: documentRef, location: { hash: '#/fiches/a/journal', reload: () => { etat.recharges += 1; } } };
     const maj = createMiseAJourAuto({
         windowRef, documentRef, storage, now: () => etat.heure, estOccupe: () => etat.occupe, lireEcran: () => ({ hauteur: 420 }),
+        onReport: version => etat.reports.push(version),
         fetchRef: reponse || (async () => { etat.demandes += 1; return { ok: true, text: async () => `const APP_VERSION = '${etat.enLigne}';` }; }),
     });
     maj.start();
@@ -77,8 +78,11 @@ test('aucun rechargement : même version, hors ligne, site en erreur, saisie, mo
     })) {
         const b = banc(options); await b.revenir();
         assert.equal(b.etat.recharges, 0, nom);
+        assert.deepEqual(b.etat.reports, ['saisie', 'secours', 'memoire'].includes(nom) ? ['v2'] : [], nom);
     }
     const b = banc({ occupe: true }); await b.revenir();
+    assert.deepEqual(b.etat.reports, ['v2'], 'bandeau tout de suite');
+    assert.equal(b.maj.seChargeDe('v2'), false);
     b.etat.occupe = false; await b.revenir();
     assert.equal(b.etat.recharges, 1, 'nouvel essai au retour suivant');
 });
@@ -92,6 +96,7 @@ test('un geste, une réponse lente ou un nouveau départ pendant la vérificatio
         const b = banc({ reponse: () => new Promise(resolve => { repondre = () => resolve({ ok: true, text: async () => "APP_VERSION = 'v2'" }); }) });
         await b.revenir(); gene(b); repondre(); await pause();
         assert.equal(b.etat.recharges, 0, gene.toString());
+        assert.deepEqual(b.etat.reports, /hidden|stop/u.test(gene.toString()) ? [] : ['v2'], gene.toString());
     }
 });
 
@@ -139,7 +144,7 @@ test('la mémoire de l accueil Enquêtes survit au rechargement et ignore un con
 });
 
 // Worker en attente : `version` est ce qu'il annonce, la page ouverte est en v2.
-async function pwaAvecWorker(version, majAutomatique) {
+async function pwaAvecWorker(version, majAutomatique, options = {}) {
     const documentRef = Object.assign(cible(), { visibilityState: 'visible', querySelector: () => ({ content: 'v2' }) });
     const messages = []; const annonces = []; let recharges = 0;
     const worker = Object.assign(cible(), { state: 'installed', postMessage(message, ports) {
@@ -150,7 +155,7 @@ async function pwaAvecWorker(version, majAutomatique) {
     const windowRef = Object.assign(cible(), { document: documentRef, navigator: { serviceWorker, userAgent: 'Android' }, setTimeout, clearTimeout,
         MessageChannel: class { constructor() { const p1 = { close() {} }; this.port1 = p1; this.port2 = { close() {}, postMessage: data => p1.onmessage({ data }) }; } },
         location: { reload: () => { recharges += 1; } } });
-    const pwa = createPwaController({ windowRef, documentRef, majAutomatique, announce: texte => annonces.push(texte) });
+    const pwa = createPwaController({ windowRef, documentRef, majAutomatique, ...options, announce: texte => annonces.push(texte) });
     await pwa.start(); await pause();
     return { pwa, messages, annonces, serviceWorker, recharges: () => recharges };
 }
@@ -175,6 +180,25 @@ test('page ancienne : silence si la mise à jour automatique s en charge, bandea
     assert.equal(echec.pwa.getState().updateQuiet, false);
     assert.match(echec.annonces.at(-1), /Mise à jour disponible/u);
     calme.pwa.stop(); echec.pwa.stop();
+});
+
+test('version signalée : bandeau immédiat, puis rechargement direct sans attendre le worker', async () => {
+    let quitter = false; let appels = 0;
+    const b = await pwaAvecWorker('v3', () => true, { router: { canLeaveCurrent: () => quitter }, recharger: () => { appels += 1; return true; } });
+    assert.equal(b.pwa.getState().updateQuiet, true);
+    b.pwa.signalerVersion('v3'); b.pwa.signalerVersion('v3');
+    assert.equal(b.pwa.getState().updateQuiet, false);
+    assert.equal(b.annonces.length, 1);
+    // Le worker pris en charge par une autre fenêtre ne fait pas disparaître le bandeau : la page est toujours ancienne.
+    b.serviceWorker.emettre('controllerchange');
+    assert.equal(b.pwa.getState().updateAvailable, true);
+    assert.equal(await b.pwa.requestUpdate(), false);
+    assert.equal(appels, 0, 'une saisie à garder retient le bouton');
+    quitter = true;
+    assert.equal(await b.pwa.requestUpdate(), true);
+    assert.equal(appels, 1);
+    assert.ok(!b.messages.includes('SKIP_WAITING'));
+    b.pwa.stop();
 });
 
 test('empreintes.json est à jour et couvre tout le précache', async () => {

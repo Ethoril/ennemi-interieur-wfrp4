@@ -42,6 +42,8 @@ export function createPwaController({
     now = () => Date.now(),
     // Vrai quand la mise à jour automatique (mise-a-jour.js) appliquera cette version au prochain retour.
     majAutomatique = () => false,
+    // Recharge la page tout de suite ; le code vient du réseau d'abord, inutile d'attendre le worker.
+    recharger = () => windowRef?.location?.reload?.(),
     storage = (() => { try { return windowRef?.localStorage; } catch { return null; } })(),
 } = {}) {
     let registration = null;
@@ -49,6 +51,7 @@ export function createPwaController({
     let deferredPrompt = null;
     let updateAvailable = false;
     let updateQuiet = false;
+    let versionEnLigne = null;
     let updateRequested = false;
     let reloadScheduled = false;
     let started = false;
@@ -72,8 +75,8 @@ export function createPwaController({
     const getState = () => Object.freeze({
         supported: Boolean(navigatorRef?.serviceWorker),
         registered: Boolean(registration),
-        updateAvailable,
-        updateQuiet,
+        updateAvailable: updateAvailable || Boolean(versionEnLigne),
+        updateQuiet: updateQuiet && !versionEnLigne,
         updateRequested,
         checkingForUpdate,
         updateCheckMessage,
@@ -317,8 +320,23 @@ export function createPwaController({
         return true;
     };
 
+    // Une version plus récente est en ligne et l'app ne s'est pas rechargée seule : le bandeau apparaît sans attendre le worker.
+    const signalerVersion = version => {
+        if (stopped || !started || !version || versionEnLigne === version) return;
+        versionEnLigne = version;
+        safeMessage(announce, 'Mise à jour disponible.');
+        emit();
+    };
+
     const requestUpdate = () => {
         if (updateActionPromise) return updateActionPromise;
+        if (versionEnLigne && !stopped) {
+            if (router?.canLeaveCurrent?.() === false) {
+                safeMessage(announce, 'Mise à jour différée : terminez ou enregistrez votre saisie.');
+                return Promise.resolve(false);
+            }
+            return Promise.resolve(recharger() !== false);
+        }
         updateActionPromise = (async () => {
             const checked = await checkForUpdate();
             if (stopped || !started) return false;
@@ -394,7 +412,7 @@ export function createPwaController({
     };
 
     return Object.freeze({
-        start, stop, subscribe, getState, checkForUpdate, applyUpdate, requestUpdate, promptInstall, dismissInstall,
+        start, stop, subscribe, getState, checkForUpdate, applyUpdate, requestUpdate, signalerVersion, promptInstall, dismissInstall,
         getInstallationHint, getDiagnostics: () => ({ appVersion: pageVersion(), workerVersion }),
     });
 }

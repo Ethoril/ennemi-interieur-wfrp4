@@ -1119,6 +1119,7 @@ test('T-03 §1.3 indicateur de modifications non enregistrées', async () => {
     await settle();
     assert.equal(isHidden(dirty()), false, 'une carte déplacée affiche l’indicateur');
     assert.equal(h.view.saisieEnCours(), true, 'la mise à jour automatique attend l’enregistrement');
+    assert.equal(h.view.perteSiRechargement(), true, 'le bouton du bandeau demande confirmation');
     await saveDisposition(h);
     assert.equal(isHidden(dirty()), true, 'indicateur effacé après enregistrement');
     assert.equal(h.view.saisieEnCours(), false);

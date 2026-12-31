@@ -601,5 +601,6 @@ export function createFicheDetailView({
         openMenu(trigger) { menu.show(trigger); },
         // Une modification ou un achat pas encore confirmé par le serveur : un rechargement le mettrait de côté.
         saisieEnCours() { const etat = controller?.getState(); return !!(etat?.hasDraft || etat?.pendingOperationId); },
+        perteSiRechargement() { return this.saisieEnCours(); },
     });
 }

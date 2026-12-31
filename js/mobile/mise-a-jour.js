@@ -1,6 +1,6 @@
 // Mise à jour sans bouton : au retour sur l'app, elle compare sa version à celle en ligne et se recharge aussitôt,
-// sur le même écran et à la même hauteur. Elle attend le retour suivant si la personne a déjà touché l'écran,
-// si une saisie est en cours ou si le site tarde à répondre.
+// sur le même écran et à la même hauteur. Si la personne a déjà touché l'écran, si une saisie est en cours ou si le
+// site tarde à répondre, elle ne coupe rien : `onReport` affiche aussitôt le bandeau « Mettre à jour ».
 const DEJA = 'wfrp-maj-version';
 const REPRISE = 'wfrp-maj-reprise';
 // Posé par stockage-secours.js : pas de rechargement automatique tant que le stockage du téléphone est en panne.
@@ -17,6 +17,7 @@ export function createMiseAJourAuto({
     storage = (() => { try { return windowRef?.sessionStorage; } catch { return null; } })(),
     estOccupe = () => false,
     lireEcran = () => ({}),
+    onReport = () => {},
     now = () => Date.now(),
 } = {}) {
     let gestes = 0;
@@ -24,6 +25,7 @@ export function createMiseAJourAuto({
     let choixFichier = false;
     let actif = false;
     let recharge = false;
+    let reportee = null;
     const lire = cle => { try { return storage?.getItem?.(cle) ?? null; } catch { return null; } };
     // Relit ce qu'elle écrit : sans mémoire fiable, recharger pourrait tourner en boucle.
     const ecrire = (cle, valeur) => {
@@ -39,14 +41,21 @@ export function createMiseAJourAuto({
     const verifier = async () => {
         const debut = retour = now();
         const avant = gestes;
-        // Le choix d'une photo fait quitter puis retrouver l'app : son arrivée ne doit pas être coupée.
-        if (choixFichier || recharge || lire(SECOURS)) return false;
         let version = null;
         try { version = await versionEnLigne(); } catch { return false; /* hors ligne : au prochain retour */ }
-        if (!actif || recharge || retour !== debut || !version || version === pageVersion() || lire(DEJA) === version) return false;
-        if (documentRef.visibilityState !== 'visible' || gestes !== avant || choixFichier
-            || now() - debut > DELAI_MS || estOccupe()) return false;
-        if (!ecrire(DEJA, version)) return false;
+        if (!actif || recharge || retour !== debut || !version || version === pageVersion()
+            || documentRef.visibilityState !== 'visible') return false;
+        // Le choix d'une photo fait quitter puis retrouver l'app : son arrivée ne doit pas être coupée.
+        if (gestes !== avant || choixFichier || now() - debut > DELAI_MS || lire(SECOURS) || lire(DEJA) === version
+            || estOccupe() || !ecrire(DEJA, version)) {
+            reportee = version;
+            onReport(version);
+            return false;
+        }
+        return recharger();
+    };
+    const recharger = () => {
+        if (recharge) return false;
         ecrire(REPRISE, JSON.stringify({ ...lireEcran(), hash: windowRef.location.hash, le: now() }));
         recharge = true;
         windowRef.location.reload();
@@ -72,8 +81,11 @@ export function createMiseAJourAuto({
             for (const [type, ecouteur] of ecouteurs) documentRef.removeEventListener(type, ecouteur, { capture: true });
         },
         verifier,
+        // Bouton du bandeau : mêmes écran et hauteur après le rechargement.
+        recharger,
         // Vrai si un prochain retour appliquera cette version tout seul : le bandeau n'a alors rien à dire.
-        seChargeDe: version => Boolean(version) && Boolean(storage) && !lire(SECOURS) && lire(DEJA) !== version,
+        seChargeDe: version => Boolean(version) && Boolean(storage) && !lire(SECOURS)
+            && lire(DEJA) !== version && reportee !== version,
         // Écran quitté par le dernier rechargement automatique, rendu une seule fois.
         reprendre() {
             const brut = lire(REPRISE);
