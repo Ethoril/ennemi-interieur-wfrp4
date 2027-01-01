@@ -1,3 +1,11 @@
+## [2.48.17] - 2027-01-01
+
+### Sécurité
+- Graphe des PNJ : seuls les joueurs de la campagne et le MJ, connectés avec leur compte, peuvent déplacer les personnages et courber les liens. Un visiteur peut toujours le regarder.
+- Un visiteur qui essaie est invité à se connecter, et la page Personnages affiche maintenant « Connexion » ou « Déconnexion » pour tout le monde.
+- Le sondage du calendrier reste ouvert sans compte.
+- Cache de l’application actualisé.
+
 ## [2.48.16] - 2026-12-31
 
 ### Application

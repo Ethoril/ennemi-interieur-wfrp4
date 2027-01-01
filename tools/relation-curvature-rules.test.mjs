@@ -20,6 +20,7 @@ before(async () => {
     player = env.authenticatedContext('player', { email: 'player@example.test', email_verified: true }).firestore();
     await env.withSecurityRulesDisabled(async context => {
         const db = context.firestore();
+        await setDoc(doc(db, 'campagne', 'acces'), { wren: ['player@example.test'] });
         await setDoc(doc(db, 'pnjs', 'a'), { nom: 'Ada', visibleJoueurs: true });
         await setDoc(doc(db, 'pnjs', 'b'), { nom: 'Bob', visibleJoueurs: true });
         await setDoc(doc(db, 'pnjs', 'hidden'), { nom: 'Secret', visibleJoueurs: false });
@@ -84,17 +85,31 @@ test('les bornes, NaN, timestamp client et changement de visibilité sont refus�
     await assert.rejects(updateDoc(doc(gm, 'relations', 'public'), { curvature: 7, updatedAt: serverTimestamp() }));
 });
 
-test('un visiteur partage le tracé sans pouvoir créer, supprimer ni toucher les fiches', async () => {
-    const guest = env.unauthenticatedContext().firestore();
-    const target = doc(guest, 'relations', 'public');
+test('sans compte, compte non invité ou adresse non vérifiée : tracé lisible mais jamais modifiable', async () => {
+    const outsiders = [
+        env.unauthenticatedContext(),
+        env.authenticatedContext('stranger', { email: 'stranger@example.test', email_verified: true }),
+        env.authenticatedContext('unverified', { email: 'player@example.test', email_verified: false }),
+        env.authenticatedContext('fake-gm', { email: 'ethoril@gmail.com', email_verified: false }),
+    ];
+    for (const context of outsiders) {
+        const target = doc(context.firestore(), 'relations', 'public');
+        const previous = (await getDoc(target)).data().curvature;
+        await assert.rejects(updateDoc(target, { curvature: 1.25, updatedAt: serverTimestamp() }), { code: 'permission-denied' });
+        assert.equal((await getDoc(target)).data().curvature, previous);
+    }
+});
+
+test('un joueur partage le tracé sans pouvoir créer, supprimer ni toucher les fiches', async () => {
+    const target = doc(player, 'relations', 'public');
     await updateDoc(target, { curvature: 1.25, updatedAt: serverTimestamp() });
     assert.equal((await getDoc(target)).data().curvature, 1.25);
     await assert.rejects(deleteDoc(target));
-    await assert.rejects(setDoc(doc(guest, 'relations', 'new'), {
+    await assert.rejects(setDoc(doc(player, 'relations', 'new'), {
         source: 'a', cible: 'b', type: 'allié', visibleJoueurs: true,
         curvature: 1, createdAt: serverTimestamp(), updatedAt: serverTimestamp(),
     }));
-    await assert.rejects(updateDoc(doc(guest, 'pnjs', 'a'), { nom: 'Altéré', updatedAt: serverTimestamp() }));
+    await assert.rejects(updateDoc(doc(player, 'pnjs', 'a'), { nom: 'Altéré', updatedAt: serverTimestamp() }));
     await env.withSecurityRulesDisabled(async context => {
         await updateDoc(doc(context.firestore(), 'pnjs', 'b'), { suppressionEnCours: true });
     });

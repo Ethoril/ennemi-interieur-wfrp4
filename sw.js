@@ -1,6 +1,6 @@
 // sw.js, en tête. Doit rester identique à APP_VERSION de js/layout.js :
 // la CI le vérifie (.github/workflows/validate.yml).
-const APP_VERSION = 'v2.48.16';
+const APP_VERSION = 'v2.48.17';
 const CACHE_NAME  = 'wfrp-cache-' + APP_VERSION;
 
 // Réserve d'images de l'app (js/data/image-disk-cache.js) : elle survit aux changements de version.

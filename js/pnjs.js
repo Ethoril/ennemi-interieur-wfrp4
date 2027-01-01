@@ -423,7 +423,7 @@ function handleAuth(user, isAdmin) {
         retryPendingPnjCleanupIfNeeded();
         void recoverGlobalPnjDeletionLock();
     }
-    document.getElementById('auth-btn').textContent = state.isAdmin ? '🔓 Déconnexion' : '🔑 Admin';
+    document.getElementById('auth-btn').textContent = user ? '🔓 Déconnexion' : '🔑 Connexion';
     document.getElementById('add-pnj-btn').style.display = state.isAdmin ? '' : 'none';
     document.getElementById('pnj-private-fields').style.display = state.isAdmin ? '' : 'none';
     if (roleChanged || identityChanged) {
@@ -499,7 +499,7 @@ let unsubscribeAuth = watchAuth(handleAuth);
 
 
 document.getElementById('auth-btn').addEventListener('click', async () => {
-    if (state.isAdmin) {
+    if (authSessionKey) {
         await logout();
     } else {
         try { await loginWithGoogle(); }
@@ -1619,6 +1619,11 @@ function subscribeGraphPositions() {
     } catch (error) { onError(error); }
 }
 
+// Les règles Firestore réservent le graphe partagé aux comptes de la campagne.
+const graphDeniedHint = () => authSessionKey
+    ? 'Ce compte ne peut pas faire cette modification.'
+    : 'Connectez-vous avec un compte de la campagne pour modifier le graphe.';
+
 async function saveGraphPosition(node) {
     if (node._dragGeneration !== positionsGeneration || !state.nodes.some(item => item.id === node.id)) return;
     const repository = bureauData?.positions;
@@ -1632,9 +1637,11 @@ async function saveGraphPosition(node) {
         if (!repository) throw new Error('Positions indisponibles');
         await repository.save(node.id, point);
         if (generation === positionsGeneration && sequence === positionSaveSequence) graphPositionStatus('');
-    } catch {
+    } catch (error) {
         if (generation === positionsGeneration && sequence === positionSaveSequence) {
-            graphPositionStatus('Position non enregistrée. Déplacez de nouveau le personnage pour réessayer.', 'error');
+            graphPositionStatus(error?.kind === 'permission'
+                ? `Position non enregistrée. ${graphDeniedHint()}`
+                : 'Position non enregistrée. Déplacez de nouveau le personnage pour réessayer.', 'error');
         }
     }
 }
@@ -1744,7 +1751,7 @@ async function saveCurve(id, value) {
             if (curvePreviews.get(memberId)?.sequence === sequence) curvePreviews.delete(memberId);
         });
         if (selectedCurveId === id) curveStatus('Courbure enregistrée et partagée.');
-    } catch {
+    } catch (error) {
         if (generation !== curveGeneration || curvePreviews.get(id)?.sequence !== sequence) return;
         memberIds.forEach(memberId => {
             if (curvePreviews.get(memberId)?.sequence !== sequence) return;
@@ -1755,7 +1762,8 @@ async function saveCurve(id, value) {
         assignCurveLanes(state.links);
         state.redrawCurves?.();
         updateCurveControls();
-        if (selectedCurveId === id) curveStatus('Courbure non enregistrée. Réessayez.', 'error');
+        if (selectedCurveId === id) curveStatus(error?.kind === 'permission'
+            ? `Courbure non enregistrée. ${graphDeniedHint()}` : 'Courbure non enregistrée. Réessayez.', 'error');
     }
 }
 

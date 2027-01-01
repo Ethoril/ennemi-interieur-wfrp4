@@ -455,7 +455,7 @@ service cloud.firestore {
     match /pnj_positions/{id} {
       allow read: if isGM() || positionPnjVisible(id);
       allow create, update: if validGraphPosition(request.resource.data)
-          && ((isGM() && positionPnjExists(id)) || positionPnjVisible(id));
+          && ((isGM() && positionPnjExists(id)) || (enqMember() && positionPnjVisible(id)));
       allow delete: if isGM();
     }
 
@@ -503,7 +503,8 @@ service cloud.firestore {
           && relationEndpointsExist(request.resource.data)
           && (request.resource.data.visibleJoueurs != true
               || publicRelationEndpointsExist(request.resource.data)))
-        || (!isGM() && validRelation(request.resource.data)
+        // Courbure : partagée par les joueurs de la campagne, jamais par un visiteur.
+        || (!isGM() && enqMember() && validRelation(request.resource.data)
           && resource.data.visibleJoueurs == true
           && request.resource.data.visibleJoueurs == true
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['curvature', 'updatedAt'])

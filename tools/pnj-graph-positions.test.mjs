@@ -163,3 +163,20 @@ test('MJ seul peut écouter tous les documents de position', () => {
     publicRepository.close();
     mj.close();
 });
+
+test('un refus de droits invite à se connecter ; une autre panne invite à réessayer', async () => {
+    const source = await readFile('js/pnjs.js', 'utf8');
+    for (const [kind, authSessionKey, expected] of [
+        ['permission', '', /Connectez-vous avec un compte de la campagne/u],
+        ['permission', 'uid-1', /Ce compte ne peut pas/u],
+        ['network', '', /Déplacez de nouveau/u],
+    ]) {
+        const f = await pageFixture();
+        f.context.authSessionKey = authSessionKey;
+        f.context.bureauData.positions.save = async () => { throw Object.assign(new Error('refus'), { kind }); };
+        vm.runInContext(source.slice(source.indexOf('async function saveGraphPosition('), source.indexOf('function curveRelationName(')), f.context);
+        await f.context.saveGraphPosition({ id: 'a', fx: 1, fy: 2, _dragGeneration: f.context.positionsGeneration });
+        assert.match(f.status.textContent, expected);
+        assert.equal(f.status.dataset.kind, 'error');
+    }
+});

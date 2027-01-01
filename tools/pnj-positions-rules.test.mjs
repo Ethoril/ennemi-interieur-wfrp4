@@ -15,24 +15,32 @@ const env = await initializeTestEnvironment({ projectId: 'demo-carnaval', firest
 const gm = env.authenticatedContext('gm', { email: 'ethoril@gmail.com', email_verified: true }).firestore();
 const player = env.authenticatedContext('player', { email: 'player@example.test', email_verified: true }).firestore();
 const guest = env.unauthenticatedContext().firestore();
+const stranger = env.authenticatedContext('stranger', { email: 'stranger@example.test', email_verified: true }).firestore();
+const unverified = env.authenticatedContext('unverified', { email: 'player@example.test', email_verified: false }).firestore();
+const fakeGm = env.authenticatedContext('fake-gm', { email: 'ethoril@gmail.com', email_verified: false }).firestore();
 const position = (db, id) => doc(db, 'pnj_positions', id);
 const pnj = (db, id) => doc(db, 'pnjs', id);
 const point = (x = 120, y = -30, updatedAt = serverTimestamp()) => ({ x, y, updatedAt });
 const chunks = (ids, size) => Array.from({ length: Math.ceil(ids.length / size) }, (_, index) => ids.slice(index * size, (index + 1) * size));
 
 try {
-    await test('les positions restent séparées et joueurs ou invités peuvent les partager pour un PNJ visible', async () => {
+    await test('les positions restent séparées et seuls les joueurs de la campagne et le MJ les partagent', async () => {
         await env.withSecurityRulesDisabled(async context => {
+            await setDoc(doc(context.firestore(), 'campagne', 'acces'), { wren: ['player@example.test'] });
             await setDoc(pnj(context.firestore(), 'visible'), { nom: 'Visible', visibleJoueurs: true });
             await setDoc(pnj(context.firestore(), 'hidden'), { nom: 'Secret', visibleJoueurs: false });
         });
         await assertSucceeds(setDoc(position(player, 'visible'), point()));
         await assertSucceeds(getDoc(position(guest, 'visible')));
-        await assertSucceeds(setDoc(position(guest, 'visible'), point(200, 400)));
+        for (const outsider of [guest, stranger, unverified, fakeGm]) {
+            await assertSucceeds(getDoc(position(outsider, 'visible')));
+            await assertFails(setDoc(position(outsider, 'visible'), point(200, 400)));
+        }
         await assertSucceeds(getDoc(position(gm, 'visible')));
         await assertFails(getDoc(position(player, 'hidden')));
         await assertFails(setDoc(position(player, 'hidden'), point()));
         await assertFails(setDoc(position(guest, 'unknown'), point()));
+        await assertFails(setDoc(position(player, 'unknown'), point()));
         await assertSucceeds(setDoc(position(gm, 'hidden'), point(-1000000, 1000000)));
         await assertFails(setDoc(position(gm, 'unknown'), point()));
     });
@@ -82,7 +90,7 @@ try {
             await setDoc(pnj(context.firestore(), 'query-0'), { nom: 'query-0', visibleJoueurs: false });
         });
         await assertFails(getDoc(position(player, 'query-0')));
-        await assertFails(setDoc(position(guest, 'query-0'), point(3, 4)));
+        await assertFails(setDoc(position(player, 'query-0'), point(3, 4)));
         await assertSucceeds(getDoc(position(gm, 'query-0')));
     });
 } finally { await env.cleanup(); }
